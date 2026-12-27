@@ -98,8 +98,8 @@ A flow may have any number of stages, and a stage any number of steps, in any or
 human. The default flow is Plan, TDD, Develop, Review and Merge, and comes with two helpers that
 every agent can use:
 
-- the **`t-flow:tdd` skill**: write the tests first, commit them alone, stop for approval, then
-  build without weakening them;
+- the **`t-flow:tdd` skill**: write the tests first, as Given/When/Then features you can read
+  without reading code, commit them alone, stop for approval, then build without weakening them;
 - the **`t-flow:code-reviewer` agent**, which reviews a branch before you do.
 
 ## Settings
