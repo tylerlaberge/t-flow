@@ -85,7 +85,9 @@ export class AgentPool {
     if (!record || record.worktree === null) {
       throw new Error('This work has no worktree for an agent to work in.');
     }
-    const assignment = { work, title: record.title, worktree: record.worktree };
+    const { title, usage } = record;
+    const worktree = record.worktree;
+    const assignment = { work, title, worktree, usage };
     const listener = this.listenerOf(work);
     const session =
       record.agentReference === null

@@ -1,0 +1,171 @@
+import type { CanUseTool, PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
+import type { Answer, Question } from '@t-flow/contract';
+import { z } from 'zod';
+import { Refusal } from '../../errors/refusal.js';
+import type { Permissions as PermissionsSetting } from '../../settings/settings.js';
+import type { AgentListener, QuestionDraft } from '../agent-runtime.js';
+import type { ReportLine } from './report-line.js';
+import { TFlowTools } from './t-flow-tools.js';
+import type { ToolLines } from './tool-lines.js';
+
+const ALLOW_ONCE = 'Allow once';
+const DENY = 'Deny';
+
+/** The questions the model asks the human with its own question tool. */
+const Questions = z.object({
+  questions: z.array(
+    z.object({
+      question: z.string(),
+      options: z.array(z.object({ label: z.string(), description: z.string().optional() })),
+    }),
+  ),
+});
+
+/** Claude Code's own permission mode under each of T-Flow's settings. */
+const MODE: Record<PermissionsSetting, PermissionMode> = {
+  // Claude Code asks for everything that changes something, and T-Flow passes each ask on.
+  ask: 'default',
+  // The same, but T-Flow itself lets file edits in the worktree through: see `decide`.
+  'accept-edits': 'default',
+  bypass: 'bypassPermissions',
+};
+
+/** What the human answered, or `null` when the wait was cut short before they did. */
+type Answered = Answer | null;
+
+/**
+ * Decides whether a tool call of a Claude agent may run. T-Flow's own tools always may. A
+ * question the model asks the human is passed on, and answered with what they pick. Any other
+ * call that Claude Code does not let through by itself is either let through by T-Flow's
+ * setting, or put to the human as a permission to allow once or deny.
+ *
+ * Under `accept-edits` Claude Code's own mode of that name is not used: it also lets shell
+ * commands through when they write inside the worktree, and T-Flow asks before every command
+ * that changes something.
+ */
+export class Permissions {
+  /** Whoever waits for the human's answer to an open question, by the question's id. */
+  private readonly waiting = new Map<string, (answer: Answered) => void>();
+  /** Calls the human allowed when nobody waited any more: let through once when made again. */
+  private readonly allowedOnce = new Set<string>();
+  /** One question is open at a time: each ask goes after the one before it is answered. */
+  private lastAsk: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly setting: PermissionsSetting,
+    private readonly tools: ToolLines,
+    private readonly listener: AgentListener,
+    private readonly line: ReportLine,
+  ) {}
+
+  /** The mode Claude Code itself runs in. */
+  get mode(): PermissionMode {
+    return MODE[this.setting];
+  }
+
+  /** What Claude Code calls for every tool call it does not decide by itself. */
+  readonly decide: CanUseTool = (tool, input, { toolUseID, signal }) => {
+    if (TFlowTools.owns(tool)) return Promise.resolve({ behavior: 'allow', updatedInput: input });
+    if (tool === 'AskUserQuestion') return this.putQuestions(input, toolUseID, signal);
+    const call = `${this.tools.nameOf(tool)} ${this.tools.wholeCallOf(tool, input)}`.trim();
+    const editInWorktree = this.tools.changesOnlyAFileOfTheWorktree(tool, input);
+    if ((this.setting === 'accept-edits' && editInWorktree) || this.allowedOnce.delete(call)) {
+      return Promise.resolve({ behavior: 'allow', updatedInput: input });
+    }
+    return this.askPermission(call, this.tools.purposeOf(tool, input), input, toolUseID, signal);
+  };
+
+  /** Gives the human's answer to whoever waits for it. False: nobody does, as after a restart. */
+  answer(question: Question, answer: Answer): boolean {
+    const waiting = this.waiting.get(question.id);
+    if (waiting) {
+      waiting(answer);
+      return true;
+    }
+    if (question.kind === 'permission' && this.allows(answer))
+      this.allowedOnce.add(question.question);
+    return false;
+  }
+
+  /** True for the answer that lets a call run. Anything else, the human's own words too, denies it. */
+  allows(answer: Answer): boolean {
+    return 'option' in answer && answer.option === ALLOW_ONCE;
+  }
+
+  private async askPermission(
+    call: string,
+    purpose: string | null,
+    input: Record<string, unknown>,
+    toolUse: string,
+    signal: AbortSignal,
+  ): Promise<PermissionResult> {
+    const options = [ALLOW_ONCE, DENY].map((label) => ({ label, description: null }));
+    const asked = await this.ask(
+      { kind: 'permission', question: call, detail: purpose, options },
+      toolUse,
+      signal,
+    );
+    if (asked.refused !== undefined) return { behavior: 'deny', message: asked.refused };
+    if (asked.answer === null)
+      return { behavior: 'deny', message: 'The human stopped you before answering.' };
+    if (this.allows(asked.answer)) return { behavior: 'allow', updatedInput: input };
+    const instead = 'text' in asked.answer ? ` They said: ${asked.answer.text}` : '';
+    return { behavior: 'deny', message: `The human did not allow this.${instead}` };
+  }
+
+  /** Puts each of the model's questions to the human in turn, and answers the tool with their picks. */
+  private async putQuestions(
+    input: Record<string, unknown>,
+    toolUse: string,
+    signal: AbortSignal,
+  ): Promise<PermissionResult> {
+    const { questions } = Questions.parse(input);
+    const answers: Record<string, string> = {};
+    for (const { question, options } of questions) {
+      const draft: QuestionDraft = {
+        kind: 'question',
+        question,
+        detail: null,
+        options: options.map(({ label, description }) => ({
+          label,
+          description: description ?? null,
+        })),
+      };
+      const asked = await this.ask(draft, toolUse, signal);
+      if (asked.refused !== undefined) return { behavior: 'deny', message: asked.refused };
+      if (asked.answer === null)
+        return { behavior: 'deny', message: 'The human stopped you before answering.' };
+      answers[question] = 'option' in asked.answer ? asked.answer.option : asked.answer.text;
+    }
+    return { behavior: 'allow', updatedInput: { ...input, answers } };
+  }
+
+  /**
+   * Asks the human one thing and waits for the answer, however long they take. T-Flow may refuse
+   * the question, when the work is not the agent's to ask about just now: then the agent is told.
+   */
+  private ask(
+    draft: QuestionDraft,
+    toolUse: string,
+    signal: AbortSignal,
+  ): Promise<{ answer: Answered; refused?: string }> {
+    const asking = this.lastAsk.then(async () => {
+      if (signal.aborted) return { answer: null };
+      let question: Question;
+      try {
+        question = await this.line.addAfter(toolUse, () => this.listener.asked(draft));
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return { answer: null, refused: `You cannot ask the human now: ${error.message}` };
+      }
+      const answer = await new Promise<Answered>((resolve) => {
+        this.waiting.set(question.id, resolve);
+        signal.addEventListener('abort', () => resolve(null), { once: true });
+      });
+      this.waiting.delete(question.id);
+      return { answer };
+    });
+    this.lastAsk = asking.catch(() => undefined);
+    return asking;
+  }
+}

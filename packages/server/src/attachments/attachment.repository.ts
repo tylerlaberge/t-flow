@@ -5,6 +5,8 @@ import type { Database } from '../store/database.js';
 /** An attachment as it is kept: what the API shows of it, less the address made from its id. */
 export interface StoredAttachment extends Omit<Attachment, 'url'> {
   work: string;
+  /** The digest of its bytes. `null`: it was kept before digests were. */
+  digest: string | null;
 }
 
 const AttachmentRow = z
@@ -18,6 +20,7 @@ const AttachmentRow = z
     stage: z.string().nullable(),
     cycle: z.number(),
     caption: z.string().nullable(),
+    digest: z.string().nullable(),
   })
   .transform(
     (row): StoredAttachment => ({
@@ -30,10 +33,11 @@ const AttachmentRow = z
       stage: row.stage,
       cycle: row.cycle,
       caption: row.caption,
+      digest: row.digest,
     }),
   );
 
-const COLUMNS = 'id, work_id, name, media_type, size, added_by, stage, cycle, caption';
+const COLUMNS = 'id, work_id, name, media_type, size, added_by, stage, cycle, caption, digest';
 
 /** The attachments of every piece of work, oldest first. */
 export class AttachmentRepository {
@@ -41,7 +45,7 @@ export class AttachmentRepository {
 
   insert(attachment: StoredAttachment): void {
     this.database.run(
-      `INSERT INTO attachments (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO attachments (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       attachment.id,
       attachment.work,
       attachment.name,
@@ -51,6 +55,7 @@ export class AttachmentRepository {
       attachment.stage,
       attachment.cycle,
       attachment.caption,
+      attachment.digest,
     );
   }
 
@@ -63,6 +68,24 @@ export class AttachmentRepository {
     return this.database
       .all(`SELECT ${COLUMNS} FROM attachments WHERE work_id = ? ORDER BY seq`, work)
       .map((row) => AttachmentRow.parse(row));
+  }
+
+  /** The file with these bytes that the same hand attached under this name at this step, if any. */
+  findSame(
+    file: Omit<StoredAttachment, 'id' | 'caption' | 'mediaType' | 'size'>,
+  ): StoredAttachment | undefined {
+    const row = this.database.first(
+      `SELECT ${COLUMNS} FROM attachments
+        WHERE work_id = ? AND name = ? AND added_by = ? AND stage IS ? AND cycle = ? AND digest = ?
+        ORDER BY seq LIMIT 1`,
+      file.work,
+      file.name,
+      file.by,
+      file.stage,
+      file.cycle,
+      file.digest,
+    );
+    return row && AttachmentRow.parse(row);
   }
 
   countOfWork(work: string): number {

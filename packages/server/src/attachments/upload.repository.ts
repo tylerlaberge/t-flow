@@ -7,18 +7,18 @@ export interface StoredUpload {
   name: string;
   mediaType: string;
   size: number;
+  digest: string;
 }
 
 const UploadRow = z
-  .object({ id: z.string(), name: z.string(), media_type: z.string(), size: z.number() })
-  .transform(
-    (row): StoredUpload => ({
-      id: row.id,
-      name: row.name,
-      mediaType: row.media_type,
-      size: row.size,
-    }),
-  );
+  .object({
+    id: z.string(),
+    name: z.string(),
+    media_type: z.string(),
+    size: z.number(),
+    digest: z.string(),
+  })
+  .transform(({ media_type, ...upload }): StoredUpload => ({ ...upload, mediaType: media_type }));
 
 /** The uploads that nothing has claimed yet. */
 export class UploadRepository {
@@ -26,17 +26,18 @@ export class UploadRepository {
 
   insert(upload: StoredUpload): void {
     this.database.run(
-      'INSERT INTO uploads (id, name, media_type, size) VALUES (?, ?, ?, ?)',
+      'INSERT INTO uploads (id, name, media_type, size, digest) VALUES (?, ?, ?, ?, ?)',
       upload.id,
       upload.name,
       upload.mediaType,
       upload.size,
+      upload.digest,
     );
   }
 
   find(id: string): StoredUpload | undefined {
     const row = this.database.first(
-      'SELECT id, name, media_type, size FROM uploads WHERE id = ?',
+      'SELECT id, name, media_type, size, digest FROM uploads WHERE id = ?',
       id,
     );
     return row && UploadRow.parse(row);

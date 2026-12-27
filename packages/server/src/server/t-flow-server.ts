@@ -32,6 +32,7 @@ import { Handoffs } from '../handoffs/handoffs.js';
 import { ErrorReplies } from '../http/error-replies.js';
 import { HttpServer } from '../http/http-server.js';
 import { Input } from '../http/input.js';
+import { OwnAddress } from '../http/own-address.js';
 import type { Routes } from '../http/routes.js';
 import { WebApp } from '../http/web-app.js';
 import { FollowThrough } from '../moves/follow-through.js';
@@ -116,7 +117,7 @@ export class TFlowServer {
     const baseBranch = new BaseBranch(repository);
 
     const puppets = settings.agents.runtime === 'puppet' ? new PuppetRuntime(ids) : null;
-    const runtime = puppets ?? (await TFlowServer.claude());
+    const runtime = puppets ?? (await TFlowServer.claude(served, machine));
     const checks = new StartupChecks(runtime, github, worktrees, limit);
     const takeover = new Takeover();
     const project = new ProjectSummary({
@@ -197,7 +198,7 @@ export class TFlowServer {
       ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
     ];
     const errors = new ErrorReplies(log);
-    const http = new HttpServer(routes, errors, new WebApp(errors));
+    const http = new HttpServer(routes, errors, new WebApp(errors), new OwnAddress());
 
     await Promise.all([checks.make(), baseBranch.read()]);
     await new Restoration(moves, works, takeover).restore();
@@ -215,8 +216,16 @@ export class TFlowServer {
   }
 
   /** Claude's runtime is loaded only where it runs: tests with puppets never pay for it. */
-  private static async claude(): Promise<AgentRuntime> {
+  private static async claude(served: Served, machine: Machine): Promise<AgentRuntime> {
     const { ClaudeRuntime } = await import('../agents/claude/claude-runtime.js');
-    return new ClaudeRuntime();
+    const { PluginRoot } = await import('../agents/claude/plugin-root.js');
+    const { model, permissions } = served.settings.agents;
+    const setup = {
+      model,
+      permissions,
+      plugin: new PluginRoot(import.meta.dirname).find(),
+      readable: [served.folder.files],
+    };
+    return new ClaudeRuntime(setup, machine, served.repository.root);
   }
 }

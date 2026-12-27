@@ -11,6 +11,11 @@ export interface AgentAssignment {
   title: string;
   /** The folder the agent works in: the work's own git worktree. */
   worktree: string;
+  /**
+   * What the work has cost so far, every earlier run of its agent counted. A runtime whose own
+   * count starts again when an agent is picked up goes on from here, so that `used` stays a total.
+   */
+  usage: Usage;
 }
 
 /** A file T-Flow keeps that an agent may read: an attachment of the work, or of a message. */
@@ -122,8 +127,13 @@ export abstract class AgentListener {
   abstract stopped(): Promise<void>;
   /** The agent stopped with an error it cannot recover from. */
   abstract failed(message: string): Promise<void>;
-  /** What the agent's work has cost so far, in all. */
+  /** What the work has cost so far, in all: `AgentAssignment.usage` and what the agent spent since. */
   abstract used(usage: Usage): Promise<void>;
+  /**
+   * What must be stored of the agent to pick it up again has changed: this is its reference
+   * now. A runtime tells it whenever it would pick the agent up differently than before.
+   */
+  abstract noted(reference: string): Promise<void>;
 }
 
 /**
@@ -133,7 +143,9 @@ export abstract class AgentListener {
 export abstract class AgentSession {
   /**
    * What T-Flow stores to pick this agent up again after a restart, with
-   * `AgentRuntime.resume`. It is known as soon as the session exists.
+   * `AgentRuntime.resume`. It is known as soon as the session exists, and T-Flow stores it
+   * then. A runtime may keep in it whatever it must remember of the session: when that
+   * changes, it tells the new reference with `AgentListener.noted`.
    */
   abstract readonly reference: string;
 

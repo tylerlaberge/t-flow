@@ -71,14 +71,16 @@ export class AgentReports extends AgentListener {
     const staged = await this.staged(worktree, draft.attachments);
     try {
       const pullRequest = await this.parts.pullRequests.linkedIn(draft.links);
-      await this.parts.moves.make((move) => {
+      const kept = await this.parts.moves.make((move) => {
         const work = move.work(this.work);
         const files = staged.map((file) =>
           this.parts.attachments.keep(work, file, { by: 'agent', caption: null }),
         );
         work.handOver(this.parts.handoffs.keep(work, draft, files));
         if (pullRequest) work.linkPullRequest(pullRequest);
+        return files;
       });
+      await this.unstageUnless(staged, kept);
     } catch (error) {
       await this.parts.attachments.unstage(staged);
       throw error;
@@ -89,12 +91,14 @@ export class AgentReports extends AgentListener {
     const [file] = await this.staged(this.worktree(), [draft.path]);
     if (!file) throw new Refusal('file_not_found', `There is no file ${draft.path} to attach.`);
     try {
-      return await this.parts.moves.make((move) =>
+      const kept = await this.parts.moves.make((move) =>
         this.parts.attachments.keep(move.work(this.work), file, {
           by: 'agent',
           caption: draft.caption,
         }),
       );
+      await this.unstageUnless([file], [kept]);
+      return kept;
     } catch (error) {
       await this.parts.attachments.unstage([file]);
       throw error;
@@ -119,6 +123,17 @@ export class AgentReports extends AgentListener {
       const spent = move.work(this.work).reportUsage(usage);
       this.parts.usage.add(this.work, this.parts.clock.timestamp(), spent);
     });
+  }
+
+  /** The agent is picked up differently from now on: what is stored of it is replaced. */
+  async noted(reference: string): Promise<void> {
+    this.parts.works.keepAgentReference(this.work, reference);
+  }
+
+  /** Throws away the copies that were not kept after all: the same file was attached already. */
+  private unstageUnless(staged: readonly StagedFile[], kept: readonly Attachment[]): Promise<void> {
+    const keptIds = new Set(kept.map((file) => file.id));
+    return this.parts.attachments.unstage(staged.filter((file) => !keptIds.has(file.id)));
   }
 
   /** Copies of these files of the worktree, as they are now. All of them, or none. */

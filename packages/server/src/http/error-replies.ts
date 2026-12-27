@@ -26,6 +26,7 @@ const STATUS: Record<ErrorCode, number> = {
   already_delivered: 409,
   outside_worktree: 400,
   file_not_found: 400,
+  not_this_server: 403,
   internal_error: 500,
 };
 

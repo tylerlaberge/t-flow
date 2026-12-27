@@ -39,7 +39,7 @@ flows:
           - by: agent
             name: Write the tests first
             guidance: |
-              Use the tdd skill, first half. Write failing tests that pin what the plan promises.
+              Use the t-flow:tdd skill, first half. Write failing tests that pin what the plan promises.
               Commit them alone, as the first commit, and open a draft pull request. Do not implement.
           - by: human
             name: Review the tests
@@ -50,7 +50,7 @@ flows:
           - by: agent
             name: Implement
             guidance: |
-              Use the tdd skill, second half. Make the tests pass without changing them. Record a
+              Use the t-flow:tdd skill, second half. Make the tests pass without changing them. Record a
               video or screenshots that show the feature working, and attach them.
       - id: review
         name: Review
@@ -58,7 +58,7 @@ flows:
           - by: agent
             name: Run the code-review agent
             guidance: |
-              Start the code-reviewer agent on the diff against the base branch. Fix what it finds
+              Start the t-flow:code-reviewer agent on the diff against the base branch. Fix what it finds
               that belongs to this work. List what does not.
           - by: human
             name: Approve the code

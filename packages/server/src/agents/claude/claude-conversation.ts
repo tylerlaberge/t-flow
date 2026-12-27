@@ -1,0 +1,83 @@
+import { type Options, type Query, query, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import { z } from 'zod';
+import { UserInput } from './user-input.js';
+
+/** What Claude Code says of the account it would call the model with. */
+const Account = z.object({
+  email: z.string().optional(),
+  subscriptionType: z.string().optional(),
+  tokenSource: z.string().optional(),
+  apiKeySource: z.string().optional(),
+  apiProvider: z.string().optional(),
+});
+
+/** Whether Claude Code has a way to call the model here, and under which plan if it says. */
+export interface SignIn {
+  signedIn: boolean;
+  plan: string | null;
+}
+
+/** The most of what the process prints for itself that is kept, to say why it ended. */
+const MOST_PRINTED_CHARACTERS = 2_000;
+
+/**
+ * One running Claude Code process and the conversation with it: the one place a `query` of the
+ * Agent SDK is made and held. Messages go in through its input, everything the process tells
+ * comes out as its messages, and it can be cut short or ended.
+ */
+export class ClaudeConversation {
+  private readonly input = new UserInput();
+  private readonly running: Query;
+  private printedLast = '';
+
+  constructor(options: Options) {
+    this.running = query({
+      prompt: this.input,
+      options: { ...options, stderr: (printed) => this.keep(printed) },
+    });
+  }
+
+  /** Everything the process tells, in order, until it ends. Throws if it ends badly. */
+  get messages(): AsyncIterable<SDKMessage> {
+    return this.running;
+  }
+
+  /** The last of what the process printed for itself: its own words on why it ended. */
+  get printed(): string {
+    return this.printedLast;
+  }
+
+  /**
+   * Whether Claude Code is signed in, asked of the process itself with no call to the model. A
+   * cloud provider signs in its own way, outside Claude Code: it is taken to be signed in.
+   */
+  async signIn(): Promise<SignIn> {
+    const { account } = await this.running.initializationResult();
+    const { email, subscriptionType, tokenSource, apiKeySource, apiProvider } =
+      Account.parse(account);
+    const elsewhere = apiProvider !== undefined && apiProvider !== 'firstParty';
+    const here =
+      email !== undefined || apiKeySource !== undefined || (tokenSource ?? 'none') !== 'none';
+    return { signedIn: elsewhere || here, plan: subscriptionType ?? null };
+  }
+
+  /** Gives the agent a message to read. */
+  tell(id: string, text: string): void {
+    this.input.put(id, text);
+  }
+
+  /** Stops the turn that is running. The conversation stays open for what comes next. */
+  async interrupt(): Promise<void> {
+    await this.running.interrupt();
+  }
+
+  /** Ends the process. Claude Code saves what it must to go on from here later. */
+  end(): void {
+    this.input.close();
+    this.running.close();
+  }
+
+  private keep(printed: string): void {
+    this.printedLast = `${this.printedLast}${printed}`.slice(-MOST_PRINTED_CHARACTERS);
+  }
+}

@@ -20,6 +20,7 @@ export type ErrorCode =
   | 'already_delivered'
   | 'outside_worktree'
   | 'file_not_found'
+  | 'not_this_server'
   | 'internal_error';
 
 /** The body of every refusal. */

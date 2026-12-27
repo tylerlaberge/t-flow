@@ -2,7 +2,9 @@ import multipart from '@fastify/multipart';
 import fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
+import { Refusal } from '../errors/refusal.js';
 import type { ErrorReplies } from './error-replies.js';
+import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
 import type { WebApp } from './web-app.js';
 
@@ -13,14 +15,21 @@ const MOST_BODY_BYTES = 16 * 1024 * 1024;
 
 const PortInUse = z.object({ code: z.literal('EADDRINUSE') });
 const Listening = z.object({ port: z.number() });
+const Addressing = z.object({ host: z.string().optional(), origin: z.string().optional() });
 
 /** The one address T-Flow serves: its API, the stream of events, and the app. */
 export class HttpServer {
   private readonly app: FastifyInstance;
 
-  constructor(routes: readonly Routes[], errors: ErrorReplies, webApp: WebApp) {
+  constructor(
+    routes: readonly Routes[],
+    errors: ErrorReplies,
+    webApp: WebApp,
+    private readonly ownAddress: OwnAddress,
+  ) {
     // Open event streams never end by themselves: closing the server closes them.
     this.app = fastify({ forceCloseConnections: true, bodyLimit: MOST_BODY_BYTES });
+    this.letInOnlyThisMachine();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
     errors.register(this.app);
     for (const group of routes) group.register(this.app);
@@ -40,5 +49,18 @@ export class HttpServer {
 
   close(): Promise<void> {
     return this.app.close();
+  }
+
+  /** Every request, to any route, is first asked whether it was meant for this server. */
+  private letInOnlyThisMachine(): void {
+    this.app.addHook('onRequest', async (request) => {
+      const { host, origin } = Addressing.parse(request.headers);
+      const port = request.raw.socket.localPort ?? 0;
+      if (this.ownAddress.allows({ host, origin, port })) return;
+      throw new Refusal(
+        'not_this_server',
+        'T-Flow answers only requests made to its own address, from this machine.',
+      );
+    });
   }
 }

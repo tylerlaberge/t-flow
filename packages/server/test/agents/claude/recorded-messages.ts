@@ -1,0 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+
+// What the tests read the reader with: one turn recorded from Claude Code as it sent it, and
+// shorter exchanges written by hand in the shape Claude Code sends them.
+
+const folder = join(import.meta.dirname, 'recorded');
+
+/** One whole turn recorded from a real agent: it writes a file with a command, thinks, and hands over. */
+export function handOverTurn(): SDKMessage[] {
+  return JSON.parse(readFileSync(join(folder, 'hand-over-turn.json'), 'utf8'));
+}
+
+/** A shorter exchange written by hand, in the shape Claude Code sends it, by its name. */
+export function recorded(
+  name: 'edit' | 'failedCommand' | 'subagent' | 'todos' | 'notSignedIn',
+): SDKMessage[] {
+  return JSON.parse(readFileSync(join(folder, 'edits-and-errors.json'), 'utf8'))[name];
+}

@@ -14,6 +14,8 @@ export interface StagedFile {
   name: string;
   mediaType: string;
   size: number;
+  /** The digest of its bytes. */
+  digest: string;
 }
 
 /** Who attached a file, and what they said of it. */
@@ -40,15 +42,15 @@ export class Attachments {
   /** Takes in the bytes a stream carries. */
   async stage(name: string, bytes: Readable): Promise<StagedFile> {
     const id = this.ids.next();
-    const size = await this.files.keep(id, name, bytes);
-    return { id, name, mediaType: this.kindOf(name), size };
+    const kept = await this.files.keep(id, name, bytes);
+    return { id, name, mediaType: this.kindOf(name), ...kept };
   }
 
   /** Takes in a copy of a file of an agent's worktree, as it is now. */
   async stageCopy(file: WorktreeFile): Promise<StagedFile> {
     const id = this.ids.next();
-    const size = await this.files.keepCopy(id, file.name, file.path);
-    return { id, name: file.name, mediaType: this.kindOf(file.name), size };
+    const kept = await this.files.keepCopy(id, file.name, file.path);
+    return { id, name: file.name, mediaType: this.kindOf(file.name), ...kept };
   }
 
   /** Throws away staged files that were not kept after all. */
@@ -56,7 +58,11 @@ export class Attachments {
     await Promise.all(files.map((file) => this.files.discard(file.id)));
   }
 
-  /** Keeps a staged file as an attachment of the work, at the stage the work is in now. */
+  /**
+   * Keeps a staged file as an attachment of the work, at the stage the work is in now. A file
+   * the agent attached at this step already, with the same name and the same bytes, is not kept
+   * twice: an agent often attaches its proof and then names it again in its handoff.
+   */
   keep(work: Work, file: StagedFile, attribution: Attribution): Attachment {
     const attachment: StoredAttachment = {
       ...file,
@@ -66,6 +72,8 @@ export class Attachments {
       stage: attribution.cameWithTheWork ? null : work.stageNow,
       cycle: work.record.cycle,
     };
+    const there = attribution.by === 'agent' ? this.attachments.findSame(attachment) : undefined;
+    if (there) return this.shown(there);
     this.attachments.insert(attachment);
     return this.shown(attachment);
   }
@@ -95,7 +103,7 @@ export class Attachments {
     return { name: attachment.name, path: this.files.path(attachment.id, attachment.name) };
   }
 
-  private shown({ work: _work, ...attachment }: StoredAttachment): Attachment {
+  private shown({ work: _work, digest: _digest, ...attachment }: StoredAttachment): Attachment {
     return { ...attachment, url: `/api/attachments/${attachment.id}` };
   }
 

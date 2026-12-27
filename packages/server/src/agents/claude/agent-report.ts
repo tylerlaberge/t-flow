@@ -1,0 +1,35 @@
+import type { Usage } from '@t-flow/contract';
+import type { Todo, ToolCallFinished, ToolCallStarted } from '../agent-runtime.js';
+
+/** One look at what the agent's process has spent. */
+export type UsageReading =
+  /** One request to the model, while its turn still runs: its tokens, as far as they are known. */
+  | { at: 'request'; request: string; inputTokens: number; outputTokens: number }
+  /** The process's own running count, told when a turn ends. */
+  | { at: 'turn-end'; count: Usage };
+
+/**
+ * One thing a Claude agent did or said, read from what Claude Code tells of it, in words T-Flow
+ * has for it. Nothing of the Agent SDK's own shapes is left in a report.
+ */
+export type AgentReport =
+  /** Claude Code started the agent, with these plugins loaded. */
+  | { kind: 'started'; plugins: string[] }
+  | { kind: 'said'; text: string }
+  | { kind: 'thought'; seconds: number; text: string | null }
+  | { kind: 'tool-started'; call: ToolCallStarted }
+  | { kind: 'tool-finished'; call: ToolCallFinished }
+  | { kind: 'planned'; todos: Todo[] }
+  | { kind: 'spent'; reading: UsageReading }
+  /**
+   * A turn of the agent's ended. `answered` are the ids of the messages the turn read;
+   * `failure` says what went wrong, in words for a person, when the turn did not end well.
+   */
+  | { kind: 'turn-ended'; answered: string[]; failure: string | null };
+
+/** What reading one message of Claude Code's came to. */
+export interface Reading {
+  reports: AgentReport[];
+  /** The ids of the tool calls the message makes, whether or not a report shows them. */
+  calls: string[];
+}

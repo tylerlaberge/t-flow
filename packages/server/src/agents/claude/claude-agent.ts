@@ -1,0 +1,251 @@
+import type { Answer, Question, Usage } from '@t-flow/contract';
+import { Refusal } from '../../errors/refusal.js';
+import type { Clock } from '../../system/clock.js';
+import type { IdGenerator } from '../../system/id-generator.js';
+import type { Log } from '../../system/log.js';
+import {
+  type AgentAssignment,
+  type AgentListener,
+  AgentSession,
+  type MessageForAgent,
+} from '../agent-runtime.js';
+import type { AgentReport } from './agent-report.js';
+import { ClaudeConversation } from './claude-conversation.js';
+import { ClaudeLaunch, type ClaudeSetup } from './claude-launch.js';
+import { FailureWords } from './failure-words.js';
+import { MessageReader } from './message-reader.js';
+import { Permissions } from './permissions.js';
+import { ReportLine } from './report-line.js';
+import { SessionReference } from './session-reference.js';
+import { TFlowTools } from './t-flow-tools.js';
+import { ToolLines } from './tool-lines.js';
+import { Turns } from './turns.js';
+import { UsageMeter } from './usage-meter.js';
+import { WordsForAgent } from './words-for-agent.js';
+
+/** What an agent takes from the machine it runs on. */
+export interface AgentMachine {
+  ids: IdGenerator;
+  clock: Clock;
+  log: Log;
+}
+
+/** The name T-Flow's plugin has in Claude Code. */
+const PLUGIN = 't-flow';
+/** What Claude Code prints when asked to go on from a session it does not have. */
+const NO_SUCH_SESSION = /no conversation found/i;
+
+/**
+ * One Claude agent, at work on one piece of work in its worktree. It is a Claude Code process
+ * kept alive across turns: what T-Flow tells the agent goes in as messages, and what Claude Code
+ * tells of the agent comes out as reports to T-Flow, in the order it happened. A process that
+ * ends by itself is started again, from the same session, the next time the agent is told
+ * something.
+ */
+export class ClaudeAgent extends AgentSession {
+  private readonly line = new ReportLine();
+  private readonly failures = new FailureWords();
+  private readonly lines: ToolLines;
+  private readonly permissions: Permissions;
+  private readonly launch: ClaudeLaunch;
+  private conversation: ClaudeConversation | null = null;
+  private meter: UsageMeter | null = null;
+
+  /** The id of the agent's Claude Code session, and whether Claude Code has it to go on from. */
+  private session: string;
+  private sessionExists: boolean;
+  /** The counts Claude Code may have kept of the session, one of which its next process goes on from. */
+  private kept: readonly Usage[];
+  /** What the work has cost in all, as last reported. */
+  private cost: Usage;
+
+  private readonly turns = new Turns();
+  private readonly words = new WordsForAgent();
+
+  constructor(
+    assignment: AgentAssignment,
+    private readonly listener: AgentListener,
+    /** What an earlier server stored of the agent, to pick it up from. `null`: a new agent. */
+    known: SessionReference | null,
+    private readonly setup: ClaudeSetup,
+    private readonly machine: AgentMachine,
+  ) {
+    super();
+    this.lines = new ToolLines(assignment.worktree);
+    this.permissions = new Permissions(setup.permissions, this.lines, listener, this.line);
+    this.launch = new ClaudeLaunch(setup, assignment, this.permissions);
+    this.session = known?.session ?? machine.ids.uuid();
+    this.sessionExists = known !== null;
+    this.kept = known?.kept ?? [];
+    this.cost = assignment.usage;
+  }
+
+  get reference(): string {
+    return new SessionReference(this.session, this.meter?.mayBeKept ?? this.kept).toString();
+  }
+
+  async instruct(text: string): Promise<void> {
+    this.say(text);
+  }
+
+  async tell(message: MessageForAgent): Promise<void> {
+    this.say(this.words.ofMessage(message));
+  }
+
+  /**
+   * Gives the human's answer to the call that waits for it. After a restart, or once the wait
+   * was cut short, no call waits any more: the agent is then told the question and its answer.
+   */
+  async answer(question: Question, answer: Answer): Promise<void> {
+    if (this.permissions.answer(question, answer)) return;
+    this.say(this.words.ofLateAnswer(question, answer, this.permissions.allows(answer)));
+  }
+
+  async interrupt(): Promise<void> {
+    if (!this.conversation || !this.turns.isRunning) return;
+    this.turns.cutShort();
+    await this.conversation.interrupt();
+  }
+
+  /** Ends the process. What it has reported so far is taken in first. */
+  async stop(): Promise<void> {
+    const conversation = this.conversation;
+    this.conversation = null;
+    conversation?.end();
+    await this.line.add(async () => this.closeTheCount());
+  }
+
+  /** Tells the agent something, starting its process first if none is running. */
+  private say(text: string): void {
+    const conversation = this.conversation ?? this.open();
+    const id = this.machine.ids.uuid();
+    this.turns.told(id);
+    conversation.tell(id, text);
+  }
+
+  /** Starts a process for the agent: on its session if Claude Code has it, else on a new one. */
+  private open(): ClaudeConversation {
+    const tools = new TFlowTools(this.listener, this.line);
+    const reader = new MessageReader(this.lines, this.failures, this.machine.clock);
+    this.meter = new UsageMeter(this.cost, this.kept);
+    const session = { id: this.session, exists: this.sessionExists };
+    const conversation = new ClaudeConversation(this.launch.options(session, tools));
+    this.conversation = conversation;
+    void this.follow(conversation, reader);
+    return conversation;
+  }
+
+  /** Reads everything the process tells, and reports it in order, until the process ends. */
+  private async follow(conversation: ClaudeConversation, reader: MessageReader): Promise<void> {
+    let ended = 'it stopped by itself';
+    try {
+      for await (const message of conversation.messages) {
+        // What a process still tells after T-Flow ended it is nobody's news.
+        if (this.conversation !== conversation) return;
+        const { reports, calls } = reader.read(message);
+        void this.line.add(() => this.report(reports));
+        for (const call of calls) this.line.reach(call);
+      }
+    } catch (error) {
+      ended = error instanceof Error ? error.message : String(error);
+    }
+    await this.line.add(() => this.processEnded(conversation, ended));
+  }
+
+  /**
+   * The process is gone. One that T-Flow did not end itself has failed: T-Flow is told, after
+   * everything the process reported, and the agent's next process goes on from its session.
+   */
+  private async processEnded(conversation: ClaudeConversation, how: string): Promise<void> {
+    if (this.conversation !== conversation) return;
+    this.conversation = null;
+    this.turns.forget();
+    this.closeTheCount();
+    if (NO_SUCH_SESSION.test(conversation.printed)) this.startOver();
+    const why = this.failures.ofProcess(how, conversation.printed);
+    await this.heard(() => this.listener.noted(this.reference));
+    await this.heard(() => this.listener.failed(why));
+  }
+
+  /** Closes a process's count: what Claude Code may keep of it is what the next process goes on from. */
+  private closeTheCount(): void {
+    this.kept = this.meter?.mayBeKept ?? this.kept;
+    this.meter = null;
+  }
+
+  /** Claude Code has lost the session: the agent's next process begins a new one. */
+  private startOver(): void {
+    this.session = this.machine.ids.uuid();
+    this.sessionExists = false;
+    this.kept = [];
+  }
+
+  private async report(reports: readonly AgentReport[]): Promise<void> {
+    for (const report of reports) await this.heard(() => this.tellTFlow(report));
+  }
+
+  private async tellTFlow(report: AgentReport): Promise<void> {
+    switch (report.kind) {
+      case 'started':
+        if (this.setup.plugin !== null && !report.plugins.includes(PLUGIN)) {
+          this.machine.log.error(
+            `Claude Code did not load T-Flow's plugin from ${this.setup.plugin}.`,
+          );
+        }
+        return;
+      case 'said':
+        return this.listener.said(report.text);
+      case 'thought':
+        return this.listener.thought(report.seconds, report.text);
+      case 'tool-started':
+        return this.listener.toolStarted(report.call);
+      case 'tool-finished':
+        return this.listener.toolFinished(report.call);
+      case 'planned':
+        return this.listener.planned(report.todos);
+      case 'spent':
+        return this.spent(report);
+      case 'turn-ended':
+        return this.turnEnded(report);
+      default: {
+        const unknown: never = report;
+        return unknown;
+      }
+    }
+  }
+
+  /** The agent has said something, so Claude Code has its session to go on from. */
+  private async spent({ reading }: Extract<AgentReport, { kind: 'spent' }>): Promise<void> {
+    this.sessionExists = true;
+    const cost = this.meter?.take(reading) ?? this.cost;
+    const changed =
+      cost.inputTokens !== this.cost.inputTokens ||
+      cost.outputTokens !== this.cost.outputTokens ||
+      cost.costUsd !== this.cost.costUsd;
+    this.cost = cost;
+    if (!changed) return;
+    await this.listener.used(cost);
+    // What Claude Code may keep of the session has moved on with the count.
+    await this.listener.noted(this.reference);
+  }
+
+  /**
+   * A turn ended. T-Flow hears of it only when the agent now rests: not when T-Flow itself cut
+   * the turn short, and not when the agent was told more meanwhile, which it reads at once.
+   */
+  private async turnEnded(report: Extract<AgentReport, { kind: 'turn-ended' }>): Promise<void> {
+    if (this.turns.ended(report.answered) !== 'rests') return;
+    if (report.failure === null) await this.listener.stopped();
+    else await this.listener.failed(report.failure);
+  }
+
+  /** Tells T-Flow something. What T-Flow refuses of an agent's own account changes nothing here. */
+  private async heard(tell: () => Promise<void>): Promise<void> {
+    try {
+      await tell();
+    } catch (error) {
+      if (error instanceof Refusal) return;
+      this.machine.log.error('T-Flow could not take in what a Claude agent reported.', error);
+    }
+  }
+}
