@@ -27,10 +27,11 @@ minute. Say "exit flow state" to stop it.
 It needs:
 
 - **Node 24** or later, and **git**.
-- **A way for agents to sign in to Claude:** `ANTHROPIC_API_KEY` in the environment T-Flow is
-  started in. Agents run through the
-  [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), and T-Flow has no
-  sign-in of its own.
+- **A sign-in to Claude.** Agents use the one Claude Code has on this machine, so on a Claude plan
+  they count against that plan's usage limits. Or set `ANTHROPIC_API_KEY` in the environment T-Flow
+  is started in, and the API account of that key is billed. Agents run
+  through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), and T-Flow
+  has no sign-in of its own.
 - **The GitHub CLI**, `gh`, signed in, if you add work from GitHub issues. Without it you can
   still describe work in words.
 
