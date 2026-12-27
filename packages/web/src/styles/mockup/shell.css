@@ -1,0 +1,108 @@
+/* Shell: the frame every view sits in. Top bar, the wordmark, navigation, the attention pill,
+   the capacity meter, the status bar. */
+
+.tf-app {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--tf-topbar-h) auto minmax(0, 1fr) var(--tf-statusbar-h);
+  height: 100vh; min-width: 960px;
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────────── */
+.tf-topbar {
+  display: flex; align-items: center; gap: var(--tf-s-6); padding: 0 var(--tf-s-5) 0 var(--tf-s-5);
+  background: var(--tf-bg-1); border-bottom: 1px solid var(--tf-line-2); position: relative; z-index: var(--tf-z-bar);
+}
+.tf-topbar__spacer { flex: 1; }
+
+/* ── Wordmark: T-FLOW is the name, in chrome. 1000 is the model plate, and it will change. ── */
+.tf-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.tf-brand__mark { width: 24px; height: 24px; flex: none; }
+.tf-brand__name {
+  font: 700 19px / 1 var(--tf-font-display); letter-spacing: var(--tf-track-wide); margin-right: -0.16em;
+  background: var(--tf-chrome-type); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.tf-brand:hover .tf-brand__name {
+  background: linear-gradient(100deg, transparent 40%, #fff 50%, transparent 60%) 120% 0 / 220% 100% no-repeat, var(--tf-chrome-type);
+  -webkit-background-clip: text; background-clip: text; animation: tf-sheen 0.9s var(--tf-ease) 1;
+}
+.tf-plate { /* an outlined plate with a cut corner */
+  --_edge: var(--tf-line-3); --_fill: var(--tf-bg-1); --_n: var(--tf-notch-sm);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; background: var(--_edge);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--_n)), calc(100% - var(--_n)) 100%, 0 100%);
+}
+.tf-plate::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--_fill);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--_n) + 0.5px), calc(100% - var(--_n) + 0.5px) 100%, 0 100%);
+}
+.tf-brand__model {
+  --_edge: var(--tf-neon); height: 19px; padding: 0 7px 0 8px;
+  font: 700 11px / 1 var(--tf-font-display); letter-spacing: 0.2em; color: var(--tf-neon);
+}
+.tf-brand--hero { gap: 18px; }
+.tf-brand--hero .tf-brand__mark { width: 56px; height: 56px; }
+.tf-brand--hero .tf-brand__name { font-size: var(--tf-text-4xl); }
+.tf-brand--hero .tf-brand__model { height: 30px; padding: 0 11px 0 13px; font-size: 17px; --_n: 8px; }
+
+.tf-project { display: inline-flex; align-items: center; gap: 6px; padding-left: var(--tf-s-5); border-left: 1px solid var(--tf-line-2); height: 22px; font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-2); white-space: nowrap; }
+.tf-project b { color: var(--tf-fg-1); font-weight: 500; }
+
+/* ── Navigation ── */
+.tf-nav { display: flex; align-self: stretch; gap: 2px; }
+.tf-nav .tf-tab { font-size: var(--tf-text-sm); padding: 0 14px; }
+
+/* ── Capacity: how many agents run of how many may ── */
+.tf-cap { display: inline-flex; align-items: center; gap: 8px; color: var(--tf-fg-2); white-space: nowrap; }
+.tf-cap__pips { display: inline-flex; gap: 3px; }
+.tf-cap__pips i { width: 6px; height: 12px; border: 1px solid var(--tf-node-idle); }
+.tf-cap__pips i.is-on { background: var(--tf-agent); border-color: var(--tf-agent); }
+.tf-cap__num { font: 500 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-1); }
+
+/* ── Attention: everything waiting on the human, counted, one click away ── */
+.tf-attn-wrap { position: relative; }
+.tf-attn {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px 0 10px;
+  font: 700 var(--tf-text-sm) / 1 var(--tf-font-display); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  color: var(--tf-ink-you); background: var(--tf-you);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tf-notch)), calc(100% - var(--tf-notch)) 100%, 0 100%);
+  transition: filter var(--tf-dur-1) var(--tf-ease);
+}
+.tf-attn:hover { filter: brightness(1.1); }
+.tf-attn:focus-visible { box-shadow: none; outline: 2px solid var(--tf-ink-you); outline-offset: -4px; }
+.tf-attn__mark { width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); }
+.tf-attn__num { font: 700 var(--tf-text-md) / 1 var(--tf-font-mono); }
+.tf-attn.is-clear { color: var(--tf-fg-2); background: transparent; clip-path: none; border: 1px solid var(--tf-line-2); border-radius: var(--tf-radius-1); }
+.tf-attn.is-clear .tf-attn__mark { background: none; border: 1.5px solid currentColor; }
+.tf-attn-pop { top: calc(100% + 10px); right: 0; width: 440px; }
+.tf-attn-pop__item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--tf-line-1); }
+.tf-attn-pop__item:last-child { border-bottom: 0; }
+.tf-attn-pop__item:hover { background: var(--tf-bg-3); }
+.tf-attn-pop__what { font-weight: 600; color: var(--tf-fg-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-attn-pop__where { font-size: var(--tf-text-sm); color: var(--tf-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-attn-pop__item .tf-clock { color: var(--tf-you); font-size: var(--tf-text-sm); }
+
+/* ── Status bar: the link to the server, and the small print ── */
+.tf-status {
+  display: flex; align-items: center; gap: var(--tf-s-5); padding: 0 var(--tf-s-5);
+  background: var(--tf-bg-1); border-top: 1px solid var(--tf-line-2);
+  font: 400 var(--tf-text-xs) / 1 var(--tf-font-mono); color: var(--tf-fg-2); white-space: nowrap; position: relative; z-index: var(--tf-z-bar);
+}
+.tf-status__item { display: inline-flex; align-items: center; gap: 6px; }
+.tf-status__item b { font-weight: 500; color: var(--tf-fg-1); }
+.tf-status__spacer { flex: 1; }
+.tf-link-dot { width: 7px; height: 7px; background: var(--tf-ok); }
+.tf-link-dot.is-lost { background: none; border: 1.5px solid var(--tf-fail); }
+.tf-status a:hover { color: var(--tf-fg-0); }
+
+/* Mockup only: the switch between the states a real server would put the app in. */
+.mock-switch { display: inline-flex; align-items: center; gap: 2px; padding-left: 8px; border-left: 1px dashed var(--tf-line-3); }
+.mock-switch span { color: var(--tf-neon); margin-right: 6px; letter-spacing: 0.1em; }
+.mock-switch a { padding: 2px 6px; color: var(--tf-fg-2); border-radius: 1px; }
+.mock-switch a:hover { color: var(--tf-fg-0); background: var(--tf-bg-3); }
+.mock-switch a.is-on { color: var(--tf-ink-chrome); background: var(--tf-chrome); }
+
+@media (max-width: 1359px) { .tf-status__item--wide { display: none; } }
+
+/* ── Narrow: down to about 1000px ── */
+@media (max-width: 1199px) {
+  .tf-project, .tf-cap__label, .tf-status__item--wide { display: none; }
+  .tf-topbar { gap: var(--tf-s-5); }
+}

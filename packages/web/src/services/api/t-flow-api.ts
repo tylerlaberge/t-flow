@@ -1,0 +1,134 @@
+import type {
+  AddWork,
+  Answer,
+  Attachment,
+  Flows,
+  Handoff,
+  History,
+  IssuePreview,
+  MessageReceipt,
+  Project,
+  SendMessage,
+  Session,
+  Upload,
+  Work,
+} from '@t-flow/contract';
+import type { Http } from './http';
+
+/** T-Flow's HTTP API, one method per operation. A refusal is thrown as an `ApiRefusal`. */
+export class TFlowApi {
+  constructor(private readonly http: Http) {}
+
+  // The repository and its flows
+
+  project(): Promise<Project> {
+    return this.http.get('/api/project');
+  }
+
+  flows(): Promise<Flows> {
+    return this.http.get('/api/flows');
+  }
+
+  /** Looks an issue up on GitHub, by number or link, before any work is added from it. */
+  issue(reference: string): Promise<IssuePreview> {
+    return this.http.get(`/api/issue?ref=${encodeURIComponent(reference)}`);
+  }
+
+  // Work
+
+  async listWork(): Promise<Work[]> {
+    const { work } = await this.http.get<{ work: Work[] }>('/api/work');
+    return work;
+  }
+
+  addWork(input: AddWork): Promise<Work> {
+    return this.http.post('/api/work', input);
+  }
+
+  /** Stops the work's agent and discards the work, its worktree and its branch. */
+  removeWork(id: string): Promise<void> {
+    return this.http.delete(`/api/work/${id}`);
+  }
+
+  /** Approves the open gate, or marks a step of the human's own as done. */
+  approve(id: string, note?: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/approve`, { note });
+  }
+
+  requestChanges(id: string, note: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/request-changes`, { note });
+  }
+
+  pause(id: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/pause`);
+  }
+
+  resume(id: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/resume`);
+  }
+
+  interrupt(id: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/interrupt`);
+  }
+
+  retry(id: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/retry`);
+  }
+
+  /** Starts queued work at once, over the limit. */
+  startNow(id: string): Promise<Work> {
+    return this.http.post(`/api/work/${id}/start-now`);
+  }
+
+  // The agent's session
+
+  session(id: string): Promise<Session> {
+    return this.http.get(`/api/work/${id}/session`);
+  }
+
+  /** Sends the agent a message. The receipt says whether it was read at once or is queued. */
+  say(id: string, message: SendMessage): Promise<MessageReceipt> {
+    return this.http.post(`/api/work/${id}/messages`, message);
+  }
+
+  takeBack(id: string, messageId: string): Promise<void> {
+    return this.http.delete(`/api/work/${id}/messages/${messageId}`);
+  }
+
+  answer(id: string, answer: Answer): Promise<Work> {
+    return this.http.post(`/api/work/${id}/answer`, answer);
+  }
+
+  // What a piece of work leaves behind
+
+  async handoffs(id: string): Promise<Handoff[]> {
+    const { handoffs } = await this.http.get<{ handoffs: Handoff[] }>(`/api/work/${id}/handoffs`);
+    return handoffs;
+  }
+
+  history(id: string): Promise<History> {
+    return this.http.get(`/api/work/${id}/history`);
+  }
+
+  async attachments(id: string): Promise<Attachment[]> {
+    const { attachments } = await this.http.get<{ attachments: Attachment[] }>(
+      `/api/work/${id}/attachments`,
+    );
+    return attachments;
+  }
+
+  /** Adds a file to a piece of work, as the human. */
+  attach(id: string, file: File): Promise<Attachment> {
+    return this.http.sendFile(`/api/work/${id}/attachments`, file);
+  }
+
+  /** Uploads a file ahead of the work or the message it will go with. */
+  upload(file: File): Promise<Upload> {
+    return this.http.sendFile('/api/uploads', file);
+  }
+
+  /** The bytes of an attachment, read as text. */
+  attachmentText(attachment: Pick<Attachment, 'url'>): Promise<string> {
+    return this.http.text(attachment.url);
+  }
+}

@@ -1,0 +1,116 @@
+import { makeAutoObservable, reaction } from 'mobx';
+import { AddWorkStore } from '../stores/add-work/add-work-store';
+import { AttentionStore } from '../stores/attention/attention-store';
+import { AwayNoticesStore } from '../stores/attention/away-notices-store';
+import { TabSignalsStore } from '../stores/attention/tab-signals-store';
+import { BoardStore } from '../stores/board/board-store';
+import { FirstRunStore } from '../stores/board/first-run-store';
+import { FlowsStore } from '../stores/flows/flows-store';
+import { FlowsViewStore } from '../stores/flows/flows-view-store';
+import { LinkStore } from '../stores/link/link-store';
+import { ProjectStore } from '../stores/project/project-store';
+import { RouterStore } from '../stores/router/router-store';
+import { ShellStore } from '../stores/shell/shell-store';
+import { ShortcutsStore } from '../stores/shell/shortcuts-store';
+import { TimeStore } from '../stores/time/time-store';
+import { WorkStore } from '../stores/work/work-store';
+import { BandsStore } from '../stores/works/bands-store';
+import { WorksStore } from '../stores/works/works-store';
+import type { AppServices } from './app-services';
+
+/**
+ * The stores of the app, wired to the services and to each other. Those that are true of the
+ * whole app live as long as it does. The store of the open piece of work is made when the
+ * address names one, and let go when it names another.
+ */
+export class AppStores {
+  readonly time: TimeStore;
+  readonly link: LinkStore;
+  readonly router: RouterStore;
+  readonly project: ProjectStore;
+  readonly works: WorksStore;
+  readonly flows: FlowsStore;
+  readonly bands: BandsStore;
+  readonly attention: AttentionStore;
+  readonly shell: ShellStore;
+  readonly board: BoardStore;
+  readonly firstRun: FirstRunStore;
+  readonly flowsView: FlowsViewStore;
+  readonly addWork: AddWorkStore;
+  /** The piece of work the address names, while it names one. */
+  openWork: WorkStore | null = null;
+
+  private readonly tabSignals: TabSignalsStore;
+  private readonly awayNotices: AwayNoticesStore;
+  private readonly shortcuts: ShortcutsStore;
+  private stopFollowingAddress: (() => void) | null = null;
+
+  constructor(private readonly services: AppServices) {
+    const { api, clock, tab, notifier, memory, keyboard, clipboard } = services;
+    this.time = new TimeStore(clock);
+    this.link = new LinkStore(services, this.time);
+    this.router = new RouterStore(services.address);
+    this.project = new ProjectStore(api, this.link);
+    this.works = new WorksStore(api, this.link);
+    this.flows = new FlowsStore(api, this.link);
+    this.bands = new BandsStore(this.works, this.time);
+    this.attention = new AttentionStore(this.bands, this.router, notifier);
+    this.shell = new ShellStore(memory, this);
+    this.board = new BoardStore(api, this);
+    this.firstRun = new FirstRunStore(this);
+    this.flowsView = new FlowsViewStore(clipboard, this);
+    this.addWork = new AddWorkStore(api, clock, this);
+    this.tabSignals = new TabSignalsStore(tab, this.attention, this.works, this.router);
+    this.awayNotices = new AwayNoticesStore(notifier, tab, this.works, this.router);
+    this.shortcuts = new ShortcutsStore(keyboard, clock, {
+      shell: this.shell,
+      router: this.router,
+      attention: this.attention,
+      addWork: this.addWork,
+      board: this.board,
+      openWork: () => this.openWork,
+    });
+    makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  mount(): void {
+    for (const store of this.lasting) store.mount();
+    this.stopFollowingAddress = reaction(() => this.router.workId, this.open, {
+      fireImmediately: true,
+    });
+    // Last, so that every store hears the link being made.
+    this.link.mount();
+  }
+
+  dispose(): void {
+    this.stopFollowingAddress?.();
+    this.open(null);
+    this.link.dispose();
+    for (const store of this.lasting) store.dispose();
+  }
+
+  /** The stores that do work for as long as the app is open. */
+  private get lasting(): { mount(): void; dispose(): void }[] {
+    return [
+      this.time,
+      this.router,
+      this.project,
+      this.works,
+      this.flows,
+      this.shell,
+      this.tabSignals,
+      this.awayNotices,
+      this.shortcuts,
+    ];
+  }
+
+  private open = (workId: string | null): void => {
+    this.openWork?.dispose();
+    this.openWork = workId === null ? null : this.makeWork(workId);
+    this.openWork?.mount();
+  };
+
+  private makeWork(id: string): WorkStore {
+    return new WorkStore(id, this.services.api, this.services.clipboard, this);
+  }
+}

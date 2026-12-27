@@ -1,0 +1,433 @@
+/* What the app adds to the approved design. Each rule is here because the app's markup had to
+   differ from the mockup's, to give something a role or a name, or because the mockup drew no
+   such thing. Nothing here restyles what the mockup drew. */
+
+/* The focus ring of the design is a shadow. An outline, though clear, keeps the ring for those
+   whose system draws its own colors, and says to a script that the focus is shown. */
+:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+/* ── Details the mockup set by hand on single elements ── */
+.tf-thumb__pic > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tf-empty__flow-head .tf-mono {
+  font-size: var(--tf-text-sm);
+}
+.tf-empty__flow-foot code {
+  color: var(--tf-fg-1);
+}
+.tf-config > .tf-icon {
+  color: var(--tf-fg-2);
+}
+
+/* ── Board ── */
+/* A section's count is part of its heading, so the heading reads "Needs you 02". */
+.tf-section__heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+}
+.tf-section__heading .tf-section__toggle {
+  color: inherit;
+}
+.tf-section__toggle[aria-expanded="true"] .tf-icon {
+  transform: rotate(90deg);
+}
+.tf-section__hint button {
+  text-decoration: underline;
+  text-decoration-color: var(--tf-line-3);
+  text-underline-offset: 3px;
+}
+.tf-row--done .tf-row__now .tf-ref {
+  position: relative;
+  z-index: 1;
+}
+.tf-row--done .tf-row__clock .tf-clock {
+  font-size: var(--tf-text-sm);
+}
+.tf-row__ending {
+  font: 400 var(--tf-text-xs) / 1 var(--tf-font-mono);
+  color: var(--tf-fg-2);
+  white-space: nowrap;
+}
+.tf-checks {
+  list-style: none;
+}
+.tf-checks .is-failing .tf-icon {
+  color: var(--tf-fail);
+}
+
+/* ── Shell ── */
+/* The meter's reading is a status of its own, so it reads "4/4 +1 queued" and nothing more. */
+.tf-cap__reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tf-cap__reading .tf-mono {
+  font-size: var(--tf-text-sm);
+}
+.tf-kbd--on-plate {
+  background: rgb(11 15 21 / 0.14);
+  border-color: rgb(11 15 21 / 0.3);
+  color: inherit;
+}
+.tf-kbd--on-you {
+  background: rgb(26 19 0 / 0.12);
+  border-color: rgb(26 19 0 / 0.3);
+  color: inherit;
+}
+.tf-attn-pop__notify {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--tf-line-1);
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-2);
+}
+.tf-status button:hover {
+  color: var(--tf-fg-0);
+}
+.tf-banner strong {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
+.tf-banner strong.is-you {
+  color: var(--tf-you);
+}
+.tf-banner ul {
+  margin-top: 4px;
+  padding-left: 1.2em;
+  list-style: square;
+  font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono);
+}
+
+/* The sheet of keys, and the question before work is discarded: dialogs the mockup did not draw. */
+.tf-dialog--narrow {
+  width: min(520px, 100%);
+}
+.tf-keys {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+}
+.tf-keys dt {
+  display: flex;
+  gap: 4px;
+}
+.tf-keys dd {
+  color: var(--tf-fg-1);
+}
+.tf-confirm {
+  display: grid;
+  gap: 10px;
+  color: var(--tf-fg-1);
+  line-height: 1.5;
+}
+.tf-confirm b {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
+
+/* ── Timeline ── */
+/* A finished step of a large timeline is a link by its name, which takes the whole step. */
+.tf-timeline--lg a.tf-step__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.tf-timeline--lg a.tf-step__name:hover {
+  color: var(--tf-fg-0);
+  text-decoration: underline;
+  text-decoration-color: var(--tf-line-3);
+  text-underline-offset: 3px;
+}
+
+/* ── Work ── */
+.tf-whead__more {
+  position: relative;
+}
+.tf-menu {
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  padding: 4px;
+}
+.tf-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: var(--tf-text-md);
+  color: var(--tf-fg-1);
+  text-align: left;
+  border-radius: var(--tf-radius-1);
+}
+.tf-menu__item:hover,
+.tf-menu__item:focus-visible {
+  background: var(--tf-bg-3);
+  color: var(--tf-fg-0);
+}
+.tf-menu__item.is-fail {
+  color: var(--tf-fail);
+}
+.tf-lost {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--tf-s-4);
+  padding: var(--tf-s-9) var(--tf-gutter);
+}
+.tf-lost h1 {
+  font: 600 var(--tf-text-3xl) / 1.2 var(--tf-font-sans);
+}
+.tf-lost p {
+  color: var(--tf-fg-1);
+  font-size: var(--tf-text-lg);
+}
+.tf-facts dd .tf-mono {
+  font-size: var(--tf-text-sm);
+}
+
+/* ── Session ── */
+/* A marker and the note under it are one thing, so a note can be found by its marker. */
+.tf-mark {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.tf-mark > .tf-marker__note {
+  margin-top: 0;
+}
+.tf-mark__acts {
+  display: flex;
+  justify-content: center;
+  gap: var(--tf-s-3);
+}
+.tf-told {
+  margin-left: 22px;
+}
+.tf-told .tf-think__body {
+  font-style: normal;
+  white-space: pre-wrap;
+}
+.tf-msg__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tf-tool__body > .tf-tools {
+  padding: 6px 8px 8px 24px;
+  background: var(--tf-bg-1);
+}
+.tf-fold {
+  width: 100%;
+  text-align: left;
+}
+.tf-ask.is-answered > summary {
+  cursor: pointer;
+}
+.tf-ask.is-answered[open] .tf-ask__title {
+  margin-top: 6px;
+}
+.tf-queued {
+  list-style: none;
+}
+.tf-composer__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.tf-composer__refusal,
+.tf-decide__refusal,
+.tf-add__refusal {
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fail);
+}
+.tf-composer__refusal {
+  padding: 0 12px 6px;
+}
+
+/* ── Handoff ── */
+.tf-notice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.tf-handoff__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tf-handoff__guide {
+  padding: 10px 12px;
+  font-size: var(--tf-text-lg);
+  line-height: 1.5;
+  color: var(--tf-fg-1);
+  background: var(--tf-bg-2);
+  border-left: 2px solid var(--tf-you);
+}
+.tf-decide__done > [role="status"] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Attachments ── */
+.tf-thumbs {
+  list-style: none;
+}
+.tf-thumbs > li {
+  display: grid;
+}
+.tf-player__stage > video,
+.tf-player__stage > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tf-player__stage--text {
+  aspect-ratio: auto;
+}
+.tf-player__stage--text .tf-term {
+  max-height: 420px;
+}
+.tf-player__none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--tf-fg-2);
+}
+.tf-player__get {
+  justify-self: start;
+}
+
+/* ── Add work ── */
+.tf-flowpick__opt:focus-visible {
+  box-shadow: var(--tf-focus);
+}
+.tf-add__branch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tf-s-3) var(--tf-s-4);
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-2);
+}
+.tf-add__branch .tf-input {
+  padding: 4px 8px;
+}
+.tf-drop {
+  position: relative;
+  cursor: pointer;
+}
+.tf-drop.is-over {
+  border-color: var(--tf-chrome);
+  color: var(--tf-fg-0);
+}
+.tf-files {
+  list-style: none;
+}
+
+/* ── Nodes inside a line of text: the sizes the mockup set by hand on each ── */
+.tf-node--xs {
+  --tf-node: 12px;
+  --tf-glyph: 8px;
+}
+.tf-node--sm {
+  --tf-node: 14px;
+  --tf-glyph: 9px;
+}
+
+/* ── What shuts a popover: a clear sheet under it that takes the click outside ── */
+.tf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--tf-z-pop) - 1);
+  cursor: default;
+}
+.tf-status__item.is-lost {
+  color: var(--tf-fail);
+}
+.tf-status__item.is-lost b {
+  color: inherit;
+}
+.tf-steps th:nth-child(2) {
+  padding-left: 16px;
+}
+.tf-tab .tf-attn__mark {
+  width: 7px;
+  height: 7px;
+}
+.tf-handoff__past {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid var(--tf-line-1);
+}
+.tf-field__aside {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--tf-font-sans);
+  font-weight: 400;
+}
+.tf-ask__detail {
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-2);
+}
+.tf-handoff__note {
+  padding: 7px 10px;
+  font-size: var(--tf-text-md);
+  line-height: 1.5;
+  color: var(--tf-fg-1);
+  background: var(--tf-you-tint);
+  border-left: 2px solid var(--tf-you);
+}
+
+/* ── Less motion ──
+   The design shortens every animation to nothing for those who ask for less motion. An
+   animation that short still counts as running for the instant it starts, so here none starts. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: it must win over every animation the design sets, whatever its selector. */
+    animation: none !important;
+  }
+}
+
+/* ── Small corrections found by looking at the app beside the mockup ── */
+/* The first thing an agent wrote starts at the top of its surface, as the mockup set by hand. */
+.tf-md > :first-child {
+  margin-top: 0;
+}
+/* The line that says the agent rewrote its todo list sits among its calls, but opens nothing. */
+.tf-tool__line--still {
+  cursor: default;
+}
+.tf-tool__line--still:hover {
+  background: none;
+}
+
+/* The two slashes before a section's title are decoration: a screen reader should not say them
+   as part of the section's name. A browser that does not know this form keeps the design's rule. */
+.tf-section__title::before,
+.tf-page__title::before {
+  content: "//" / "";
+}

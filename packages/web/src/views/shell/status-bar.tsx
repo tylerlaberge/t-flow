@@ -1,0 +1,29 @@
+import { observer } from 'mobx-react-lite';
+import { useStores } from '../../app/app-context';
+
+/** The bar along the bottom: the link to the server, what the day has cost, the version. */
+export const StatusBar = observer(function StatusBar() {
+  const { link, shell } = useStores();
+  const usage = shell.usageToday;
+  return (
+    <footer className="tf-status">
+      <span className={link.isLost ? 'tf-status__item is-lost' : 'tf-status__item'}>
+        <i className={link.isLost ? 'tf-link-dot is-lost' : 'tf-link-dot'} />
+        <b>{link.word}</b> {link.host}
+        {link.isLost && link.lastHeard && ` · last heard ${link.lastHeard}`}
+      </span>
+      {usage && !link.isLost && (
+        <span className="tf-status__item tf-status__item--wide">
+          today <b>{usage.tokens}</b> tokens · <b>{usage.cost}</b>
+        </span>
+      )}
+      <span className="tf-status__spacer" />
+      <button className="tf-status__item" type="button" onClick={shell.openKeys}>
+        <span className="tf-kbd">?</span> keys
+      </button>
+      <span className="tf-status__item">
+        T-FLOW <b>{shell.version}</b>
+      </span>
+    </footer>
+  );
+});

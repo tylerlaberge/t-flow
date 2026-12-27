@@ -1,0 +1,185 @@
+import type { AddWork, Upload } from '@t-flow/contract';
+import { makeAutoObservable } from 'mobx';
+import { ApiRefusal } from '../../services/api/api-refusal';
+import type { TFlowApi } from '../../services/api/t-flow-api';
+import type { Clock } from '../../services/time/clock';
+import { fileSize } from '../files/file-size';
+import type { FlowsStore } from '../flows/flows-store';
+import type { LinkStore } from '../link/link-store';
+import type { ProjectStore } from '../project/project-store';
+import { FlowChoiceStore } from './flow-choice-store';
+import { IssueLookupStore } from './issue-lookup-store';
+
+/** The two ways to say what the work is. */
+export type WorkSourceChoice = 'issue' | 'described';
+
+interface AddWorkStores {
+  flows: Pick<FlowsStore, 'all' | 'defaultFlow'>;
+  project: Pick<ProjectStore, 'project'>;
+  link: Pick<LinkStore, 'canAct'>;
+}
+
+/**
+ * The Add work form: where the work comes from, which flow it follows, what goes with it, and
+ * the branch it will get. Nothing is added until Start work.
+ */
+export class AddWorkStore {
+  isOpen = false;
+  source: WorkSourceChoice = 'issue';
+  /** The issue the work would come from, when it comes from one. */
+  readonly lookup: IssueLookupStore;
+  description = '';
+  note = '';
+  /** The flow the work will follow. */
+  readonly flowChoice: FlowChoiceStore;
+  files: Upload[] = [];
+  /** The branch as the human named it. Empty: the server names it. */
+  branchTyped = '';
+  isStarting = false;
+  /** Why the work could not be added, in the server's words. */
+  refusal: string | null = null;
+
+  constructor(
+    private readonly api: Pick<TFlowApi, 'issue' | 'addWork' | 'upload'>,
+    clock: Pick<Clock, 'after'>,
+    private readonly stores: AddWorkStores,
+  ) {
+    this.lookup = new IssueLookupStore(api, clock);
+    this.flowChoice = new FlowChoiceStore(stores.flows);
+    makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  // Opening and shutting
+
+  open(): void {
+    if (this.isOpen || !this.stores.link.canAct) return;
+    this.reset();
+    this.isOpen = true;
+  }
+
+  close(): void {
+    this.lookup.stop();
+    this.isOpen = false;
+  }
+
+  // Where the work comes from
+
+  choose(source: WorkSourceChoice): void {
+    this.source = source;
+    this.refusal = null;
+  }
+
+  writeDescription(text: string): void {
+    this.description = text;
+  }
+
+  writeNote(text: string): void {
+    this.note = text;
+  }
+
+  // What goes with it
+
+  async attach(files: File[]): Promise<void> {
+    for (const file of files) {
+      try {
+        this.keep(await this.api.upload(file));
+      } catch (error) {
+        this.refused(error);
+      }
+    }
+  }
+
+  takeOff(upload: Upload): void {
+    this.files = this.files.filter((file) => file.id !== upload.id);
+  }
+
+  sizeOf(upload: Upload): string {
+    return fileSize(upload.size);
+  }
+
+  // The branch
+
+  /** The branch the box shows: the human's, or else the one the server would give an issue. */
+  get branch(): string {
+    if (this.branchTyped !== '') return this.branchTyped;
+    return this.source === 'issue' ? (this.lookup.preview?.branch ?? '') : '';
+  }
+
+  /** The branch new work starts from. */
+  get baseBranch(): string | null {
+    return this.stores.project.project?.baseBranch ?? null;
+  }
+
+  writeBranch(text: string): void {
+    this.branchTyped = text;
+  }
+
+  // When it starts
+
+  /** `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` */
+  get whenItStarts(): string {
+    const agents = this.stores.project.project?.agents;
+    if (!agents) return '';
+    const running = `${agents.running} of ${agents.limit} agents are running.`;
+    if (agents.running < agents.limit) return `${running} This starts now.`;
+    return `${running} This starts as #${agents.queued + 1} in the queue, when one is free.`;
+  }
+
+  /** Start work is off until there is something to start: an issue that was read, or words. */
+  get canStart(): boolean {
+    if (this.isStarting || !this.stores.link.canAct) return false;
+    return this.source === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
+  }
+
+  async start(): Promise<void> {
+    if (!this.canStart) return;
+    this.starting(true);
+    try {
+      await this.api.addWork(this.request);
+      this.close();
+    } catch (error) {
+      this.refused(error);
+    } finally {
+      this.starting(false);
+    }
+  }
+
+  private get request(): AddWork {
+    const note = this.note.trim();
+    const branch = this.branchTyped.trim();
+    return {
+      ...(this.source === 'issue'
+        ? { issue: this.lookup.preview?.number ?? this.lookup.typed.trim() }
+        : { description: this.description.trim() }),
+      ...(note === '' ? {} : { note }),
+      ...(this.flowChoice.flow ? { flow: this.flowChoice.flow.id } : {}),
+      // The server names the branch unless the human did.
+      ...(branch === '' || branch === this.lookup.preview?.branch ? {} : { branch }),
+      ...(this.files.length === 0 ? {} : { attachments: this.files.map((file) => file.id) }),
+    };
+  }
+
+  private keep(upload: Upload): void {
+    this.files = [...this.files, upload];
+  }
+
+  private starting(isStarting: boolean): void {
+    this.isStarting = isStarting;
+    if (isStarting) this.refusal = null;
+  }
+
+  private refused(error: unknown): void {
+    this.refusal = error instanceof ApiRefusal ? error.message : 'The server could not be reached.';
+  }
+
+  private reset(): void {
+    this.source = 'issue';
+    this.lookup.clear();
+    this.description = '';
+    this.note = '';
+    this.flowChoice.clear();
+    this.files = [];
+    this.branchTyped = '';
+    this.refusal = null;
+  }
+}

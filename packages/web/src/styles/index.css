@@ -1,0 +1,18 @@
+/* The look of T-Flow. `mockup/` is the approved design's CSS, copied unchanged from
+   design/mockup/css. `app/` is the little the app adds where its markup had to differ. */
+@import "./mockup/tokens.css";
+@import "./mockup/base.css";
+@import "./mockup/icons.css";
+@import "./mockup/controls.css";
+@import "./mockup/timeline.css";
+@import "./mockup/shell.css";
+@import "./mockup/board.css";
+@import "./mockup/markdown.css";
+@import "./mockup/addwork.css";
+@import "./mockup/states.css";
+@import "./mockup/work.css";
+@import "./mockup/session.css";
+@import "./mockup/handoff.css";
+@import "./mockup/attachments.css";
+@import "./mockup/flows.css";
+@import "./app/additions.css";
