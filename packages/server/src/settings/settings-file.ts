@@ -20,8 +20,10 @@ const SettingsSchema = z
           .default(4),
         model: z.string().min(1).nullable().default(null),
         permissions: z
-          .enum(['ask', 'accept-edits', 'bypass'], { error: 'must be ask, accept-edits or bypass' })
-          .default('accept-edits'),
+          .enum(['auto', 'accept-edits', 'ask', 'bypass'], {
+            error: 'must be auto, accept-edits, ask or bypass',
+          })
+          .default('auto'),
       })
       .prefault({}),
     worktrees: z.strictObject({ directory: z.string().min(1).optional() }).prefault({}),

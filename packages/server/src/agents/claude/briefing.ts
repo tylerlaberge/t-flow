@@ -3,6 +3,7 @@ import { TFlowTools } from './t-flow-tools.js';
 
 /** What each permission setting means for how the agent should go about its work. */
 const ON_PERMISSIONS: Record<Permissions, string> = {
+  auto: 'What you do here is checked as you go, and what is safe runs without waiting for the human: reading, editing the files of your worktree, running tests and builds, git on your own branch. Something risky is refused or put to the human, which stops your work until they answer. So stay inside your worktree, and do not reach for anything destructive or outside the work you were given.',
   ask: 'Anything that changes something waits for the human to allow it: an edit, a command. Ask for little, and say plainly what each thing is for.',
   'accept-edits':
     'Edits you make with your file tools (Write, Edit) to files of your worktree run unasked. A shell command that changes anything does not: it stops your work until the human allows it. So never create or change a file from the shell: no redirection with > or >>, no tee, no sed -i, no heredoc, no printf or echo into a file. Use Write or Edit for every file, and the shell only to run something: a test, a build, git, or a command your step itself names.',

@@ -93,6 +93,35 @@ describe('under accept-edits', () => {
   });
 });
 
+describe('under auto', () => {
+  test('Claude Code runs in its own auto mode, with a person to answer what it cannot check', () => {
+    const { permissions } = permissionsUnder('auto');
+
+    expect(permissions.mode).toBe('auto');
+    expect(permissions.leavesItToAutoMode).toBe(true);
+  });
+
+  test('a call that auto mode could not decide is put to the human', async () => {
+    const { call, asked } = permissionsUnder('auto');
+
+    void call('Bash', COMMAND);
+
+    expect(await asked()).toMatchObject({
+      kind: 'permission',
+      question: 'Bash gh pr create --draft',
+      options: [{ label: 'Allow once' }, { label: 'Deny' }],
+    });
+  });
+
+  test('an edit is auto mode’s to decide, so one that reaches T-Flow is asked about too', async () => {
+    const { call, asked } = permissionsUnder('auto');
+
+    void call('Edit', EDIT);
+
+    expect((await asked()).question).toBe('Edit src/limiter.ts');
+  });
+});
+
 describe('under ask', () => {
   test('an edit to a file of the worktree asks too', async () => {
     const { call, asked } = permissionsUnder('ask');

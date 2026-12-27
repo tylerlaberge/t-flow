@@ -1,8 +1,11 @@
 /** What runs as an agent: Claude, or a puppet that a test drives. */
 export type RuntimeName = 'claude' | 'puppet';
 
-/** What a real agent may do without asking the human: nothing, edit files, or anything. */
-export type Permissions = 'ask' | 'accept-edits' | 'bypass';
+/**
+ * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
+ * nothing, edits to its own files, or anything.
+ */
+export type Permissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 
 /** A repository's settings, with every default filled in. */
 export interface Settings {

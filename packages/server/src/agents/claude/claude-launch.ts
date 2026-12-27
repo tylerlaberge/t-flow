@@ -53,6 +53,8 @@ export class ClaudeLaunch {
       additionalDirectories: readable,
       permissionMode: mode,
       allowDangerouslySkipPermissions: mode === 'bypassPermissions',
+      // Where auto mode's check cannot run, the call is put to the human and not just refused.
+      askWhenAutoModeCannotCheck: this.permissions.leavesItToAutoMode,
       canUseTool: this.permissions.decide,
       thinking: { type: 'adaptive', display: 'summarized' },
       ...(session.exists ? { resume: session.id } : { sessionId: session.id }),

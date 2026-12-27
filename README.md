@@ -102,11 +102,22 @@ Plan, TDD, Develop, Review and Merge, and comes with two helpers that every agen
 ```yaml
 agents:
   limit: 4                   # how many agents run at once
-  permissions: accept-edits  # ask | accept-edits | bypass: what an agent may do without asking
+  permissions: auto          # what an agent may do without asking you: see below
   # model: claude-sonnet-5-6 # the model agents use. Left out: Claude Code's own default
 worktrees:
   directory: .t-flow/worktrees
 ```
+
+`permissions` is one of:
+
+| Setting        | What an agent does without asking                                              |
+| -------------- | ------------------------------------------------------------------------------ |
+| `auto`         | Whatever Claude Code's auto mode finds safe. It asks you only what it cannot decide |
+| `accept-edits` | Edits to files of its own worktree. Every command that changes something asks  |
+| `ask`          | Nothing that changes something                                                 |
+| `bypass`       | Everything, with no check at all                                               |
+
+Whatever the setting, an agent's own questions to you still reach you.
 
 T-Flow keeps its own state in `.t-flow/state`, which git ignores. Commit `flows.yaml` and
 `settings.yaml` to share them with your team.

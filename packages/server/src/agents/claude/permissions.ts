@@ -24,6 +24,8 @@ const Questions = z.object({
 
 /** Claude Code's own permission mode under each of T-Flow's settings. */
 const MODE: Record<PermissionsSetting, PermissionMode> = {
+  // Claude Code's own check of each call decides, and asks only where it cannot.
+  auto: 'auto',
   // Claude Code asks for everything that changes something, and T-Flow passes each ask on.
   ask: 'default',
   // The same, but T-Flow itself lets file edits in the worktree through: see `decide`.
@@ -39,6 +41,9 @@ type Answered = Answer | null;
  * question the model asks the human is passed on, and answered with what they pick. Any other
  * call that Claude Code does not let through by itself is either let through by T-Flow's
  * setting, or put to the human as a permission to allow once or deny.
+ *
+ * Under `auto` Claude Code checks each call itself and lets through what is safe, so the only
+ * calls that come here are the ones its check could not decide: those go to the human.
  *
  * Under `accept-edits` Claude Code's own mode of that name is not used: it also lets shell
  * commands through when they write inside the worktree, and T-Flow asks before every command
@@ -64,6 +69,11 @@ export class Permissions {
   /** The mode Claude Code itself runs in. */
   get mode(): PermissionMode {
     return MODE[this.setting];
+  }
+
+  /** True when Claude Code's own check decides, and a person answers for what it cannot check. */
+  get leavesItToAutoMode(): boolean {
+    return this.setting === 'auto';
   }
 
   /** What Claude Code calls for every tool call it does not decide by itself. */
