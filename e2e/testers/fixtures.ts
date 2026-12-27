@@ -7,6 +7,7 @@ import { WorkDriver } from './flow/work-driver.js';
 import {
   type AgentPermissions,
   type AgentRuntime,
+  type FlowInput,
   type GitHubState,
   TempProject,
 } from './project/temp-project.js';
@@ -17,6 +18,11 @@ import { TFlowApp } from './ui/t-flow-app.js';
 export interface Options {
   /** The file of `fixtures/flows` the project starts with. `null`: T-Flow has never run here. */
   flows: string | null;
+  /**
+   * What the default flow of that file takes. The fixtures' flows name no input, so they take
+   * a description; `issue` makes the default flow take a GitHub issue in its place.
+   */
+  defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
   agentLimit: number;
   /** Whether the server finds the GitHub CLI, and finds it signed in. */
@@ -66,14 +72,19 @@ export class SampleFiles {
 
 export const test = base.extend<Testers & Options>({
   flows: ['owner.yaml', { option: true }],
+  defaultFlowTakes: ['description', { option: true }],
   agentLimit: [4, { option: true }],
   github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
 
-  project: async ({ flows, agentLimit, github, agentRuntime, agentPermissions }, use) => {
+  project: async (
+    { flows, defaultFlowTakes, agentLimit, github, agentRuntime, agentPermissions },
+    use,
+  ) => {
     const project = await TempProject.create({
       flows,
+      defaultFlowTakes,
       agentLimit,
       github,
       runtime: agentRuntime,

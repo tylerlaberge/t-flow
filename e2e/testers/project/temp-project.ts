@@ -30,9 +30,14 @@ export type AgentRuntime = 'puppet' | 'claude';
  */
 export type AgentPermissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 
+/** What a flow's work is given as: a GitHub issue, or a description in the human's own words. */
+export type FlowInput = 'issue' | 'description';
+
 export interface ProjectOptions {
   /** A file of `fixtures/flows`, or `null` for a repository that has never run T-Flow. */
   flows: string | null;
+  /** What the default flow of that file takes: a description as the file has it, or an issue. */
+  defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
   agentLimit: number;
   /** Whether the GitHub CLI is there for the server, and signed in. */
@@ -127,7 +132,10 @@ export class TempProject {
 
   /** Replaces `.t-flow/flows.yaml` with one of the fixture files. */
   async useFlows(fixtureName: string): Promise<void> {
-    await this.writeFlows(await readFile(join(fixtures, 'flows', fixtureName), 'utf8'));
+    const yaml = await readFile(join(fixtures, 'flows', fixtureName), 'utf8');
+    await this.writeFlows(
+      this.options.defaultFlowTakes === 'issue' ? withADefaultFlowThatTakesAnIssue(yaml) : yaml,
+    );
   }
 
   /** Replaces `.t-flow/flows.yaml`, as an edit in the developer's editor would. */
@@ -226,6 +234,11 @@ export class TempProject {
       ].join('\n'),
     );
   }
+}
+
+/** The same flows, with `input: issue` written into the one marked as the default. */
+function withADefaultFlowThatTakesAnIssue(yaml: string): string {
+  return yaml.replace(/^(\s+)default: true$/m, '$1default: true\n$1input: issue');
 }
 
 export async function pathExists(path: string): Promise<boolean> {

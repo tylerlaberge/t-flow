@@ -43,13 +43,22 @@ test.describe('the first start in a repository', () => {
     const { flows } = await api.flows();
 
     expect(await project.exists('.t-flow/flows.yaml')).toBe(true);
-    expect(flows.map((flow) => flow.name)).toEqual(['GitHub issue']);
+    expect(flows.map((flow) => flow.name)).toEqual(['GitHub issue', 'One-off task']);
     expect(flows[0]?.stages.map((stage) => stage.name)).toEqual([
       'Plan',
       'TDD',
       'Develop',
       'Review',
       'Merge',
+    ]);
+  });
+
+  test('its two flows take a GitHub issue, and a description', async ({ api }) => {
+    const { flows } = await api.flows();
+
+    expect(flows.map((flow) => [flow.name, flow.input, flow.default])).toEqual([
+      ['GitHub issue', 'issue', true],
+      ['One-off task', 'description', false],
     ]);
   });
 

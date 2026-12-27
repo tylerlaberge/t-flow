@@ -224,6 +224,8 @@ test.describe('files added with the work', () => {
 });
 
 test.describe('work from a GitHub issue', () => {
+  test.use({ defaultFlowTakes: 'issue' });
+
   test('an issue can be previewed before any work is added', async ({ api }) => {
     const issue = await api.issue(451);
 
@@ -310,7 +312,7 @@ test.describe('an issue, with GitHub signed out', () => {
 });
 
 test.describe('an issue, with the GitHub CLI missing', () => {
-  test.use({ github: 'not-installed' });
+  test.use({ github: 'not-installed', defaultFlowTakes: 'issue' });
 
   test('is refused with what to install', async ({ api }) => {
     await expect(api.addWork({ issue: 412 })).rejects.toMatchObject({

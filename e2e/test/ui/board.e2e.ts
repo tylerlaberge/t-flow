@@ -86,22 +86,28 @@ test.describe('work the agent has', () => {
     await expect(row.row).toContainText('in step');
   });
 
-  test('its row says where the work came from and which flow it follows', async ({
-    app,
-    api,
-    works,
-  }) => {
-    await api.addWork({ issue: 412 });
-    await works.add('Bump Node to 22', { flow: 'quick-fix' });
+  test.describe('beside work that came from an issue', () => {
+    test.use({ defaultFlowTakes: 'issue' });
 
-    await app.openBoard();
+    test('its row says where the work came from and which flow it follows', async ({
+      app,
+      api,
+      works,
+    }) => {
+      await api.addWork({ issue: 412 });
+      await works.add('Bump Node to 22', { flow: 'quick-fix' });
 
-    await expect(app.board.row('Rate-limit the events API per API key').row).toContainText('#412');
-    await expect(app.board.row('Rate-limit the events API per API key').row).toContainText(
-      'GitHub issue',
-    );
-    await expect(app.board.row('Bump Node to 22').row).toContainText('described');
-    await expect(app.board.row('Bump Node to 22').row).toContainText('Quick fix');
+      await app.openBoard();
+
+      await expect(app.board.row('Rate-limit the events API per API key').row).toContainText(
+        '#412',
+      );
+      await expect(app.board.row('Rate-limit the events API per API key').row).toContainText(
+        'GitHub issue',
+      );
+      await expect(app.board.row('Bump Node to 22').row).toContainText('described');
+      await expect(app.board.row('Bump Node to 22').row).toContainText('Quick fix');
+    });
   });
 
   test('its row follows what the agent is doing, as it happens', async ({ app, works, agents }) => {

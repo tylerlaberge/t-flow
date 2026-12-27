@@ -1,8 +1,8 @@
 import { expect, test } from '../../testers/fixtures.js';
 
-// "Add work" opens a form: paste a GitHub issue's link or number, or describe the work in
-// words; pick a flow; attach files; start. Starting puts a new row on the board with its agent
-// starting up.
+// "Add work" opens a form: pick a flow, give it what it takes (a GitHub issue's link or number,
+// or the work in words), attach files, start. Starting puts a new row on the board with its
+// agent starting up.
 
 test.describe('opening the form', () => {
   test('from the Add work button', async ({ app }) => {
@@ -11,7 +11,7 @@ test.describe('opening the form', () => {
     await app.addWorkButton.click();
 
     await expect(app.addWork.dialog).toBeVisible();
-    await expect(app.addWork.issue).toBeFocused();
+    await expect(app.addWork.description).toBeFocused();
   });
 
   test('with the A key', async ({ app }) => {
@@ -43,7 +43,6 @@ test.describe('opening the form', () => {
     await app.addWorkButton.click();
     await expect(app.addWork.start).toBeDisabled();
 
-    await app.addWork.source('Describe it').click();
     await app.addWork.description.fill('Bump Node to 22 and fix the Docker build');
 
     await expect(app.addWork.start).toBeEnabled();
@@ -68,9 +67,8 @@ test.describe('describing the work', () => {
 
   test('says that the first line becomes the title', async ({ app }) => {
     await app.openBoard();
-    await app.addWorkButton.click();
 
-    await app.addWork.source('Describe it').click();
+    await app.addWorkButton.click();
 
     await expect(app.addWork.dialog).toContainText('The first line becomes its title.');
   });
@@ -78,7 +76,6 @@ test.describe('describing the work', () => {
   test('Command and Enter start the work from the keyboard', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.source('Describe it').click();
     await app.addWork.description.fill('Bump Node to 22 and fix the Docker build');
 
     await app.addWork.description.press('ControlOrMeta+Enter');
@@ -89,7 +86,6 @@ test.describe('describing the work', () => {
   test('passes on what is added for the agent', async ({ app, works, agents }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.source('Describe it').click();
     await app.addWork.description.fill('Bump Node to 22 and fix the Docker build');
     await app.addWork.note.fill('Keep the Alpine base image.');
 
@@ -102,6 +98,8 @@ test.describe('describing the work', () => {
 });
 
 test.describe('starting from a GitHub issue', () => {
+  test.use({ defaultFlowTakes: 'issue' });
+
   test('a number is fetched and previewed before anything is added', async ({ app, api }) => {
     await app.openBoard();
     await app.addWorkButton.click();
@@ -179,9 +177,9 @@ test.describe('starting from a GitHub issue', () => {
 });
 
 test.describe('an issue, with GitHub signed out', () => {
-  test.use({ github: 'signed-out' });
+  test.use({ github: 'signed-out', defaultFlowTakes: 'issue' });
 
-  test('says how to sign in, and offers describing the work', async ({ app }) => {
+  test('says how to sign in, and the work cannot be started', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
 
@@ -189,7 +187,6 @@ test.describe('an issue, with GitHub signed out', () => {
 
     await expect(app.addWork.issueProblem).toContainText('gh auth login');
     await expect(app.addWork.start).toBeDisabled();
-    await expect(app.addWork.source('Describe it')).toBeEnabled();
   });
 });
 
@@ -210,7 +207,6 @@ test.describe('picking a flow', () => {
   test('the work follows the flow that was picked', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.source('Describe it').click();
     await app.addWork.description.fill('Bump Node to 22');
 
     await app.addWork.flow('Quick fix').check();
@@ -223,7 +219,7 @@ test.describe('picking a flow', () => {
 });
 
 test.describe('a repository with one flow', () => {
-  test.use({ flows: null });
+  test.use({ flows: 'one-flow.yaml' });
 
   test('offers no choice of flow', async ({ app }) => {
     await app.openBoard();
@@ -231,7 +227,7 @@ test.describe('a repository with one flow', () => {
     await app.addWorkButton.click();
 
     await expect(app.addWork.flows).toHaveCount(0);
-    await expect(app.addWork.dialog).toContainText('Follows the GitHub issue flow');
+    await expect(app.addWork.dialog).toContainText('Follows the Quick fix flow');
   });
 });
 
@@ -256,7 +252,6 @@ test.describe('attaching files', () => {
   test('the files that are left go with the work', async ({ app, works, samples }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.source('Describe it').click();
     await app.addWork.description.fill('Mark an endpoint degraded after 5 failures');
     await app.addWork.fileInput.setInputFiles([samples.screenshot]);
     await expect(app.addWork.files).toHaveCount(1);
@@ -269,6 +264,8 @@ test.describe('attaching files', () => {
 });
 
 test.describe('the branch', () => {
+  test.use({ defaultFlowTakes: 'issue' });
+
   test('is shown before the work starts, named for the issue', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();

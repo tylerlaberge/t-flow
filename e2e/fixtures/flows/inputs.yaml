@@ -1,11 +1,11 @@
-# Flows that differ in what their work starts from: a GitHub issue, a description, or either.
+# Flows that differ in what they take: a GitHub issue, a description, or nothing said.
 
 flows:
   from-issue:
     name: From an issue
     description: For work that is tracked in a GitHub issue.
     default: true
-    starts_from: issue
+    input: issue
     stages:
       - id: work
         name: Work
@@ -20,7 +20,7 @@ flows:
   one-off:
     name: One-off task
     description: For a small task that needs no issue.
-    starts_from: description
+    input: description
     stages:
       - id: work
         name: Work
@@ -35,16 +35,16 @@ flows:
             name: Confirm the result
             guidance: You confirm the result.
 
-  anything:
-    name: Anything
-    description: For work of either kind. It does not say what it starts from.
+  chore:
+    name: Chore
+    description: It names no input, so it takes a description.
     stages:
       - id: work
         name: Work
         steps:
           - by: agent
-            name: Do the work
-            guidance: Do the work.
+            name: Do the chore
+            guidance: Do the chore.
           - by: human
-            name: Check the work
+            name: Check the chore
             guidance: You check the result.

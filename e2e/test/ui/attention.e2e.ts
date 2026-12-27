@@ -189,26 +189,30 @@ test.describe('the tab’s icon', () => {
 });
 
 test.describe('a browser notification, while the developer is in another window', () => {
-  test('is raised when a gate opens: the step to do, then the work and where it stands', async ({
-    app,
-    api,
-    agents,
-  }) => {
-    const work = await api.addWork({ issue: 412 });
-    await app.watchNotifications({ away: true });
-    await app.openBoard();
-    await expect(app.board.row(work.title).row).toBeVisible();
+  test.describe('for work that came from an issue', () => {
+    test.use({ defaultFlowTakes: 'issue' });
 
-    await agents.of(work).handsOver({ title: 'Plan written' });
+    test('is raised when a gate opens: the step to do, then the work and where it stands', async ({
+      app,
+      api,
+      agents,
+    }) => {
+      const work = await api.addWork({ issue: 412 });
+      await app.watchNotifications({ away: true });
+      await app.openBoard();
+      await expect(app.board.row(work.title).row).toBeVisible();
 
-    await expect
-      .poll(() => app.notifications())
-      .toEqual([
-        {
-          title: 'Approve the plan',
-          body: 'Rate-limit the events API per API key · #412 · Plan, cycle 1',
-        },
-      ]);
+      await agents.of(work).handsOver({ title: 'Plan written' });
+
+      await expect
+        .poll(() => app.notifications())
+        .toEqual([
+          {
+            title: 'Approve the plan',
+            body: 'Rate-limit the events API per API key · #412 · Plan, cycle 1',
+          },
+        ]);
+    });
   });
 
   test('for a question, carries the question itself', async ({ app, works, agents }) => {

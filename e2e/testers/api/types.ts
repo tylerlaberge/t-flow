@@ -25,8 +25,8 @@ export interface Flow {
   name: string;
   description: string;
   default: boolean;
-  /** What its work starts from: a GitHub issue, a description, or either. */
-  startsFrom: 'issue' | 'description' | 'either';
+  /** What its work is given as: a GitHub issue, or a description in the human's own words. */
+  input: 'issue' | 'description';
   stages: Stage[];
 }
 

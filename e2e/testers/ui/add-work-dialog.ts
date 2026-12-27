@@ -1,6 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** The Add work form: where the work comes from, which flow it follows, and what goes with it. */
+/**
+ * The Add work form: which flow the work follows, what that flow takes (a GitHub issue, or the
+ * work in words), and what goes with it.
+ */
 export class AddWorkDialog {
   constructor(private readonly page: Page) {}
 
@@ -8,19 +11,7 @@ export class AddWorkDialog {
     return this.page.getByRole('dialog', { name: 'Add work' });
   }
 
-  /** The choice between the two ways to say what the work is, when the flow takes either. */
-  get sources(): Locator {
-    return this.dialog.getByRole('group', { name: 'Where the work comes from' });
-  }
-
-  /** The two ways to say what the work is. */
-  source(name: 'GitHub issue' | 'Describe it'): Locator {
-    return this.dialog
-      .getByRole('group', { name: 'Where the work comes from' })
-      .getByRole('button', { name });
-  }
-
-  // From an issue
+  // For a flow that takes a GitHub issue
 
   get issue(): Locator {
     return this.dialog.getByRole('textbox', { name: 'Issue link or number' });
@@ -36,13 +27,13 @@ export class AddWorkDialog {
     return this.dialog.getByRole('alert');
   }
 
-  // In words
+  // For a flow that takes a description
 
   get description(): Locator {
     return this.dialog.getByRole('textbox', { name: 'Describe the work' });
   }
 
-  // For both
+  // For every flow
 
   get note(): Locator {
     return this.dialog.getByRole('textbox', { name: 'Anything to add for the agent (optional)' });
@@ -95,9 +86,8 @@ export class AddWorkDialog {
     return this.dialog.getByRole('button', { name: 'Close' });
   }
 
-  /** Describes a piece of work and starts it. */
+  /** Describes a piece of work, for a flow that takes a description, and starts it. */
   async describe(description: string): Promise<void> {
-    await this.source('Describe it').click();
     await this.description.fill(description);
     await this.start.click();
   }

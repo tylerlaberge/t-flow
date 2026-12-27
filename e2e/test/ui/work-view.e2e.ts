@@ -20,16 +20,20 @@ test.describe('the header of a piece of work', () => {
     await expect(app.work.turn('Your turn')).toBeVisible();
   });
 
-  test('links to the GitHub issue the work came from', async ({ app, api }) => {
-    const work = await api.addWork({ issue: 412 });
+  test.describe('of work that came from an issue', () => {
+    test.use({ defaultFlowTakes: 'issue' });
 
-    await app.openWork(work);
+    test('links to the GitHub issue the work came from', async ({ app, api }) => {
+      const work = await api.addWork({ issue: 412 });
 
-    await expect(app.work.issueLink).toHaveText('#412');
-    await expect(app.work.issueLink).toHaveAttribute(
-      'href',
-      'https://github.com/quietloop/switchyard/issues/412',
-    );
+      await app.openWork(work);
+
+      await expect(app.work.issueLink).toHaveText('#412');
+      await expect(app.work.issueLink).toHaveAttribute(
+        'href',
+        'https://github.com/quietloop/switchyard/issues/412',
+      );
+    });
   });
 
   test('described work has no issue link', async ({ app, works }) => {

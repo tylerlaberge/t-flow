@@ -1,21 +1,21 @@
 import { expect, test } from '../../testers/fixtures.js';
 
-// The Add work form asks only for what the chosen flow starts from. A flow that starts from an
-// issue gets no box to describe the work in, a flow that starts from a description gets no box
-// for an issue, and a flow that takes either offers the choice between them.
+// The Add work form asks for what the chosen flow takes, and nothing else. Pick a flow that
+// takes a GitHub issue and there is a box for the issue; pick one that takes a description and
+// there is a box to describe the work in. There is no other choice to make between the two.
 
-test.use({ flows: 'sources.yaml' });
+test.use({ flows: 'inputs.yaml' });
 
-test.describe('a flow that starts from an issue', () => {
-  test('asks for the issue, and offers no other way to say what the work is', async ({ app }) => {
+test.describe('a flow that takes a GitHub issue', () => {
+  test('asks for the issue, and has no box to describe the work in', async ({ app }) => {
     await app.openBoard();
 
     await app.addWorkButton.click();
 
     await expect(app.addWork.flow('From an issue')).toBeChecked();
     await expect(app.addWork.issue).toBeVisible();
+    await expect(app.addWork.issue).toBeFocused();
     await expect(app.addWork.description).toBeHidden();
-    await expect(app.addWork.sources).toBeHidden();
   });
 
   test('starts the work from the issue', async ({ app, works }) => {
@@ -31,8 +31,8 @@ test.describe('a flow that starts from an issue', () => {
   });
 });
 
-test.describe('a flow that starts from a description', () => {
-  test('asks for the description alone', async ({ app }) => {
+test.describe('a flow that takes a description', () => {
+  test('asks for the description, and has no box for an issue', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
 
@@ -40,7 +40,6 @@ test.describe('a flow that starts from a description', () => {
 
     await expect(app.addWork.description).toBeVisible();
     await expect(app.addWork.issue).toBeHidden();
-    await expect(app.addWork.sources).toBeHidden();
   });
 
   test('starts the work as described, on that flow', async ({ app, works }) => {
@@ -56,15 +55,37 @@ test.describe('a flow that starts from a description', () => {
   });
 });
 
-test.describe('a flow that takes either', () => {
-  test('offers both ways to say what the work is', async ({ app }) => {
+test.describe('a flow that names no input', () => {
+  test('asks for a description', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
 
-    await app.addWork.flow('Anything').check();
+    await app.addWork.flow('Chore').check();
 
-    await expect(app.addWork.source('GitHub issue')).toBeVisible();
-    await expect(app.addWork.source('Describe it')).toBeVisible();
+    await expect(app.addWork.description).toBeVisible();
+    await expect(app.addWork.issue).toBeHidden();
+  });
+});
+
+test.describe('the form', () => {
+  test('has no tabs to pick between an issue and a description: the flow decides', async ({
+    app,
+  }) => {
+    await app.openBoard();
+
+    await app.addWorkButton.click();
+
+    await expect(app.addWork.dialog.getByRole('button', { name: 'Describe it' })).toHaveCount(0);
+    await expect(app.addWork.dialog.getByRole('button', { name: 'GitHub issue' })).toHaveCount(0);
+  });
+
+  test('says what each flow takes, where the flow is picked', async ({ app }) => {
+    await app.openBoard();
+
+    await app.addWorkButton.click();
+
+    await expect(app.addWork.flow('From an issue')).toContainText('takes a GitHub issue');
+    await expect(app.addWork.flow('One-off task')).toContainText('takes a description');
   });
 });
 
@@ -95,13 +116,11 @@ test.describe('changing the flow in the form', () => {
 });
 
 test.describe('the Flows view', () => {
-  test('says what each flow starts from', async ({ app }) => {
+  test('says what each flow takes', async ({ app }) => {
     await app.openFlows();
 
-    await expect(app.flows.flow('From an issue')).toContainText('Starts from a GitHub issue');
-    await expect(app.flows.flow('One-off task')).toContainText('Starts from a description');
-    await expect(app.flows.flow('Anything')).toContainText(
-      'Starts from a GitHub issue or a description',
-    );
+    await expect(app.flows.flow('From an issue')).toContainText('Takes a GitHub issue');
+    await expect(app.flows.flow('One-off task')).toContainText('Takes a description');
+    await expect(app.flows.flow('Chore')).toContainText('Takes a description');
   });
 });
