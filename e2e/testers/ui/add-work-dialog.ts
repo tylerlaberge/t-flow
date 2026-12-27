@@ -8,6 +8,11 @@ export class AddWorkDialog {
     return this.page.getByRole('dialog', { name: 'Add work' });
   }
 
+  /** The choice between the two ways to say what the work is, when the flow takes either. */
+  get sources(): Locator {
+    return this.dialog.getByRole('group', { name: 'Where the work comes from' });
+  }
+
   /** The two ways to say what the work is. */
   source(name: 'GitHub issue' | 'Describe it'): Locator {
     return this.dialog
