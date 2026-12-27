@@ -48,7 +48,10 @@ export class ClaudeRuntime extends AgentRuntime {
         }),
       ]);
       if (!signedIn) {
-        return { ok: false, text: 'Claude is not signed in: run claude and /login' };
+        return {
+          ok: false,
+          text: 'Claude is not signed in: sign in to Claude Code, or set ANTHROPIC_API_KEY',
+        };
       }
       return { ok: true, text: plan === null ? 'Claude signed in' : `Claude signed in · ${plan}` };
     } catch (error) {

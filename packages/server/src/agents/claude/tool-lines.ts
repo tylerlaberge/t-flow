@@ -1,4 +1,4 @@
-import { isAbsolute, relative, sep } from 'node:path';
+import { isAbsolute, relative } from 'node:path';
 import { z } from 'zod';
 
 /** How a tool call ended, as the session shows it. */
@@ -98,18 +98,14 @@ export class ToolLines {
     return BashInput.safeParse(input).data?.description?.trim() || null;
   }
 
-  /** True for a call that changes one file of the worktree with a file tool, and nothing else. */
-  changesOnlyAFileOfTheWorktree(tool: string, input: unknown): boolean {
-    if (!FILE_CHANGERS.has(tool)) return false;
-    const path =
+  /** The one file a call changes, for a file tool: it changes that file and nothing else. */
+  fileChangedBy(tool: string, input: unknown): string | null {
+    if (!FILE_CHANGERS.has(tool)) return null;
+    return (
       FileInput.safeParse(input).data?.file_path ??
-      NotebookInput.safeParse(input).data?.notebook_path;
-    if (path === undefined || !isAbsolute(path)) return false;
-    const inWorktree = relative(this.worktree, path);
-    const outside = inWorktree === '' || inWorktree === '..' || inWorktree.startsWith(`..${sep}`);
-    // Git's own folder and Claude Code's settings are the worktree's, but not the work's to change unasked.
-    const guarded = inWorktree.split(sep).some((part) => part === '.git' || part === '.claude');
-    return !outside && !isAbsolute(inWorktree) && !guarded;
+      NotebookInput.safeParse(input).data?.notebook_path ??
+      null
+    );
   }
 
   outcomeOf(tool: string, returned: ToolReturn): ToolOutcome {

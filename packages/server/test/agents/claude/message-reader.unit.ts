@@ -156,7 +156,9 @@ describe('a turn that goes wrong', () => {
     const [ended] = only(reportsOf(recorded('notSignedIn')), 'turn-ended');
 
     expect(ended?.answered).toEqual(['0a000000-0000-4000-8000-00000000000a']);
-    expect(ended?.failure).toContain('Claude is not signed in. Run claude and /login');
+    expect(ended?.failure).toContain(
+      'Claude is not signed in. Sign in to Claude Code, or set ANTHROPIC_API_KEY',
+    );
   });
 
   test('does not pass Claude Code’s own error text off as something the agent said', () => {

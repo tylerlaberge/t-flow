@@ -7,6 +7,7 @@ import type { AgentListener, QuestionDraft } from '../agent-runtime.js';
 import type { ReportLine } from './report-line.js';
 import { TFlowTools } from './t-flow-tools.js';
 import type { ToolLines } from './tool-lines.js';
+import type { WorktreeBounds } from './worktree-bounds.js';
 
 const ALLOW_ONCE = 'Allow once';
 const DENY = 'Deny';
@@ -54,6 +55,8 @@ export class Permissions {
   constructor(
     private readonly setting: PermissionsSetting,
     private readonly tools: ToolLines,
+    /** Which files are the work's own, to edit unasked under `accept-edits`. */
+    private readonly bounds: WorktreeBounds,
     private readonly listener: AgentListener,
     private readonly line: ReportLine,
   ) {}
@@ -64,16 +67,22 @@ export class Permissions {
   }
 
   /** What Claude Code calls for every tool call it does not decide by itself. */
-  readonly decide: CanUseTool = (tool, input, { toolUseID, signal }) => {
-    if (TFlowTools.owns(tool)) return Promise.resolve({ behavior: 'allow', updatedInput: input });
+  readonly decide: CanUseTool = async (tool, input, { toolUseID, signal }) => {
+    if (TFlowTools.owns(tool)) return { behavior: 'allow', updatedInput: input };
     if (tool === 'AskUserQuestion') return this.putQuestions(input, toolUseID, signal);
     const call = `${this.tools.nameOf(tool)} ${this.tools.wholeCallOf(tool, input)}`.trim();
-    const editInWorktree = this.tools.changesOnlyAFileOfTheWorktree(tool, input);
-    if ((this.setting === 'accept-edits' && editInWorktree) || this.allowedOnce.delete(call)) {
-      return Promise.resolve({ behavior: 'allow', updatedInput: input });
+    if ((await this.isAnAcceptedEdit(tool, input)) || this.allowedOnce.delete(call)) {
+      return { behavior: 'allow', updatedInput: input };
     }
     return this.askPermission(call, this.tools.purposeOf(tool, input), input, toolUseID, signal);
   };
+
+  /** True under `accept-edits` for a file tool's change to a file of the work's own. */
+  private async isAnAcceptedEdit(tool: string, input: unknown): Promise<boolean> {
+    if (this.setting !== 'accept-edits') return false;
+    const file = this.tools.fileChangedBy(tool, input);
+    return file !== null && this.bounds.holds(file);
+  }
 
   /** Gives the human's answer to whoever waits for it. False: nobody does, as after a restart. */
   answer(question: Question, answer: Answer): boolean {

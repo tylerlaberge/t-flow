@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { Permissions } from '../../../src/agents/claude/permissions.js';
 import { ReportLine } from '../../../src/agents/claude/report-line.js';
 import { ToolLines } from '../../../src/agents/claude/tool-lines.js';
+import { WorktreeBounds } from '../../../src/agents/claude/worktree-bounds.js';
 import type { Permissions as Setting } from '../../../src/settings/settings.js';
 import { RecordingListener } from '../../fakes/recording-listener.js';
 
@@ -16,7 +17,13 @@ const EDIT = { file_path: `${WORKTREE}/src/limiter.ts`, old_string: 'a', new_str
 function permissionsUnder(setting: Setting) {
   const listener = new RecordingListener();
   const line = new ReportLine();
-  const permissions = new Permissions(setting, new ToolLines(WORKTREE), listener, line);
+  const permissions = new Permissions(
+    setting,
+    new ToolLines(WORKTREE),
+    new WorktreeBounds(WORKTREE),
+    listener,
+    line,
+  );
   const cutShort = new AbortController();
   let calls = 0;
   /** A tool call of the agent's: what Claude Code asks of it. The account has come to the call already. */

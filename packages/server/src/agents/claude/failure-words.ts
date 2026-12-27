@@ -16,7 +16,8 @@ export type ApiFailure =
 
 /** What a person can do about each failure. */
 const WHAT_TO_DO: Record<ApiFailure, string> = {
-  authentication_failed: 'Claude is not signed in. Run claude and /login, then retry.',
+  authentication_failed:
+    'Claude is not signed in. Sign in to Claude Code, or set ANTHROPIC_API_KEY, then retry.',
   oauth_org_not_allowed:
     'This sign-in may not use Claude Code here. Sign in with another account, then retry.',
   account_on_hold: 'The Claude account is on hold. Put it right with Anthropic, then retry.',

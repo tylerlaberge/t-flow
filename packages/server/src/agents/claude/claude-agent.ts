@@ -22,6 +22,7 @@ import { ToolLines } from './tool-lines.js';
 import { Turns } from './turns.js';
 import { UsageMeter } from './usage-meter.js';
 import { WordsForAgent } from './words-for-agent.js';
+import { WorktreeBounds } from './worktree-bounds.js';
 
 /** What an agent takes from the machine it runs on. */
 export interface AgentMachine {
@@ -72,7 +73,13 @@ export class ClaudeAgent extends AgentSession {
   ) {
     super();
     this.lines = new ToolLines(assignment.worktree);
-    this.permissions = new Permissions(setup.permissions, this.lines, listener, this.line);
+    this.permissions = new Permissions(
+      setup.permissions,
+      this.lines,
+      new WorktreeBounds(assignment.worktree),
+      listener,
+      this.line,
+    );
     this.launch = new ClaudeLaunch(setup, assignment, this.permissions);
     this.session = known?.session ?? machine.ids.uuid();
     this.sessionExists = known !== null;
