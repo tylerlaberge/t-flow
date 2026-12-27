@@ -1,4 +1,4 @@
-import type { AddWork, WorkSource } from '@t-flow/contract';
+import type { AddWork, Flow, FlowInput, WorkSource } from '@t-flow/contract';
 import type { Attachments } from '../attachments/attachments.js';
 import type { Uploads } from '../attachments/uploads.js';
 import { Refusal } from '../errors/refusal.js';
@@ -9,6 +9,12 @@ import type { NewWork, WorkOrder } from '../work/new-work.js';
 import type { WorkRecord } from '../work/work-record.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import type { WorkRepository } from './work.repository.js';
+
+/** Each input a flow can take, as it is named to a person. */
+const NAMED: Record<FlowInput, string> = {
+  issue: 'a GitHub issue',
+  description: 'a description',
+};
 
 /** The words of a piece of work, and the number of the issue they came from, if any. */
 interface Origin {
@@ -39,12 +45,13 @@ export class Board {
   }
 
   /**
-   * Adds work, described in words or taken from an issue. It gets a branch and a worktree of
-   * its own, follows the flow as it is now, and starts on its first step.
+   * Adds work, given as its flow takes it: a GitHub issue, or a description in words. It gets a
+   * branch and a worktree of its own, follows the flow as it is now, and starts on its first step.
    */
   async add(asked: AddWork): Promise<WorkRecord> {
     const { moves, flows, uploads, worktrees, attachments, newWork } = this.parts;
     const flow = flows.pick(asked.flow);
+    this.mustBeWhatTheFlowTakes(flow, asked);
     const files = asked.attachments ?? [];
     uploads.mustAllWait(files);
     const origin = await this.originOf(asked);
@@ -77,6 +84,16 @@ export class Board {
       move.remove(move.work(id));
       move.followUps.add({ kind: 'discard-files', files });
     });
+  }
+
+  /** Refuses work that is given as an issue to a flow that takes a description, or the reverse. */
+  private mustBeWhatTheFlowTakes(flow: Flow, asked: AddWork): void {
+    const given: FlowInput = asked.issue === undefined ? 'description' : 'issue';
+    if (given === flow.input) return;
+    throw new Refusal(
+      'invalid_input',
+      `"${flow.name}" takes ${NAMED[flow.input]}, not ${NAMED[given]}.`,
+    );
   }
 
   /** The words of the work, and the issue they came from if they came from one. */

@@ -49,6 +49,8 @@ export class FlowsReader {
       name: written.name,
       description: written.description ?? '',
       default: isDefault,
+      // A flow that names no input takes a description: it needs nothing but words.
+      input: written.input ?? 'description',
       stages,
     };
   }

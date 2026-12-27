@@ -67,6 +67,7 @@ const FlowOptionView = observer(function FlowOptionView({ option }: { option: Fl
           {option.name} {option.isDefault && <span className="tf-tag">Default</span>}
         </span>{' '}
         <span className="tf-flowpick__sum">{option.summary}</span>
+        <span className="tf-flowpick__sum tf-flowpick__takes">{option.takes}</span>
       </span>
       <TimelineView timeline={option.timeline} size="row" headingLevel={3} decorative />
     </div>

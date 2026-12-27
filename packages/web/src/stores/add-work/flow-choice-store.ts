@@ -10,7 +10,10 @@ export interface FlowOption {
   id: string;
   name: string;
   isDefault: boolean;
+  /** `5 stages · 4 gates` */
   summary: string;
+  /** What the form will ask for when this flow is picked: `takes a GitHub issue`. */
+  takes: string;
   isPicked: boolean;
   timeline: Timeline;
 }
@@ -34,14 +37,18 @@ export class FlowChoiceStore {
   get options(): FlowOption[] {
     const flows = this.flows.all;
     if (flows.length < 2) return [];
-    return flows.map((flow) => ({
-      id: flow.id,
-      name: flow.name,
-      isDefault: flow.default,
-      summary: new FlowShape(flow).summary,
-      isPicked: flow.id === this.flow?.id,
-      timeline: timelineOfFlow(flow),
-    }));
+    return flows.map((flow) => {
+      const shape = new FlowShape(flow);
+      return {
+        id: flow.id,
+        name: flow.name,
+        isDefault: flow.default,
+        summary: shape.summary,
+        takes: `takes ${shape.takes}`,
+        isPicked: flow.id === this.flow?.id,
+        timeline: timelineOfFlow(flow),
+      };
+    });
   }
 
   pick(id: string): void {

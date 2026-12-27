@@ -9,9 +9,12 @@ interface ModalProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
+/** What a dialog was opened to be written in: it takes the focus when the dialog opens. */
+const OPENED_FOR = '[data-autofocus]';
+
 /**
- * The dark sheet a dialog stands on. It keeps the focus inside the dialog while it is open, and
- * gives it back to where it was when the dialog shuts.
+ * The dark sheet a dialog stands on. It puts the focus in the dialog when it opens, keeps it
+ * there while it is open, and gives it back to where it was when the dialog shuts.
  */
 export function Modal({ onDismiss, children }: ModalProps) {
   const scrim = useRef<HTMLDivElement>(null);
@@ -20,7 +23,11 @@ export function Modal({ onDismiss, children }: ModalProps) {
     const before = document.activeElement;
     const inside = scrim.current;
     if (inside && !inside.contains(document.activeElement)) {
-      inside.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+      // Only at the opening: a field that appears later, as the form changes, leaves the focus be.
+      (
+        inside.querySelector<HTMLElement>(OPENED_FOR) ??
+        inside.querySelector<HTMLElement>(FOCUSABLE)
+      )?.focus();
     }
     return () => {
       if (before instanceof HTMLElement) before.focus();

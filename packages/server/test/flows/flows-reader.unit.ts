@@ -57,6 +57,20 @@ flows:
     expect(returns).toEqual([null, 'one', 'two', null]);
   });
 
+  test('a flow takes the input it names, and a description when it names none', () => {
+    const [tiny] = flowsOf(ONE_STEP);
+    const [tracked] = flowsOf(ONE_STEP.replace('name: Tiny', 'name: Tiny\n    input: issue'));
+
+    expect(tiny?.input).toBe('description');
+    expect(tracked?.input).toBe('issue');
+  });
+
+  test('an input that is neither an issue nor a description is a problem, named where it is', () => {
+    const problems = problemsOf(ONE_STEP.replace('name: Tiny', 'name: Tiny\n    input: ticket'));
+
+    expect(problems).toEqual(['flows.tiny.input: must be issue or description']);
+  });
+
   test('the first flow is the default unless another is marked', () => {
     const flows = flowsOf(`
 flows:

@@ -10,9 +10,10 @@ React page, and a Claude Code plugin that starts them.
 
 ## Design
 
-**The flow is configuration.** `.t-flow/flows.yaml` names the stages, the steps, who does each
-(`agent` or `human`), what the agent is told, and where a request for changes returns. A piece of
-work keeps the flow it was added with.
+**The flow is configuration.** `.t-flow/flows.yaml` names what a flow takes as its input (a
+GitHub issue or a description), the stages, the steps, who does each (`agent` or `human`), what
+the agent is told, and where a request for changes returns. The Add work form asks only for what
+the chosen flow takes. A piece of work keeps the flow it was added with.
 
 **The server owns the agents.** Each piece of work gets a branch, a git worktree and one agent,
 run through the Claude Agent SDK. The Claude Code session that starts T-Flow only starts the

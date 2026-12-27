@@ -36,9 +36,10 @@ It needs:
 
 ## How it works
 
-**Add work** from a GitHub issue or in your own words. T-Flow gives it a branch (`tf/412-…`), a
-git worktree of its own and an agent, and starts the agent on the first step of its flow. Only so
-many agents run at once (four, unless you change it); the rest queue.
+**Add work** by picking a flow and giving it what it takes: a GitHub issue, or the work in your
+own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own and an agent, and
+starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
+change it); the rest queue.
 
 **An agent's step** ends when the agent hands its work over: a title, a summary, links and
 attachments, such as a recording of the feature working. If the next step is yours, the work stops
@@ -58,14 +59,16 @@ before it runs it again.
 
 ## Flows
 
-The first start writes `.t-flow/flows.yaml` with one flow, for you to edit. T-Flow reads the file
-again whenever you save it. Work already on the board keeps the flow it started with.
+The first start writes `.t-flow/flows.yaml` with two flows, for you to edit: one for work from a
+GitHub issue, and one for a task you describe. T-Flow reads the file again whenever you save it.
+Work already on the board keeps the flow it started with.
 
 ```yaml
 flows:
   github-issue:
     name: GitHub issue
     default: true
+    input: issue                   # what you give it when you add work: issue | description
     changes_return_to: plan        # where a request for changes sends the work
     stages:
       - id: plan
@@ -87,9 +90,13 @@ flows:
             changes_return_to: none   # this step never sends work back
 ```
 
-A file can hold several flows, and you pick one when you add work. A flow may have any number of
-stages, and a stage any number of steps, in any order of agent and human. The default flow is
-Plan, TDD, Develop, Review and Merge, and comes with two helpers that every agent can use:
+A file can hold several flows, and you pick one when you add work. Each flow names its `input`,
+and the Add work form asks for that alone: an issue's link or number, or a description. A flow
+that names none takes a description.
+
+A flow may have any number of stages, and a stage any number of steps, in any order of agent and
+human. The default flow is Plan, TDD, Develop, Review and Merge, and comes with two helpers that
+every agent can use:
 
 - the **`t-flow:tdd` skill**: write the tests first, commit them alone, stop for approval, then
   build without weakening them;

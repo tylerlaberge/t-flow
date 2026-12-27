@@ -1,10 +1,16 @@
-import type { Flow, Stage, Step } from '@t-flow/contract';
+import type { Flow, FlowInput, Stage, Step } from '@t-flow/contract';
 
 /** One step of a flow, with the stage it belongs to. */
 export interface StepInFlow {
   stage: Stage;
   step: Step;
 }
+
+/** Each input a flow can take, as it is named to a person. */
+const NAMED: Record<FlowInput, string> = {
+  issue: 'a GitHub issue',
+  description: 'a description',
+};
 
 const counted = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
@@ -25,6 +31,11 @@ export class FlowShape {
   /** The steps a human does. Each is a gate: the work stops there until the human says go. */
   get gates(): StepInFlow[] {
     return this.steps.filter(({ step }) => step.by === 'human');
+  }
+
+  /** What the flow's work is given as when it is added: `a GitHub issue`, `a description`. */
+  get takes(): string {
+    return NAMED[this.flow.input];
   }
 
   /** `5 stages · 4 gates` */

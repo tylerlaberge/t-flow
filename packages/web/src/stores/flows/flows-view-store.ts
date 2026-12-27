@@ -31,6 +31,8 @@ export interface FlowCard {
   /** `5 stages · 8 steps · 4 gates · 2 on the board now` */
   summary: string;
   description: string;
+  /** What its work is given as when it is added: `Takes a GitHub issue`. */
+  takes: { words: string; icon: 'issue' | 'message' };
   timeline: Timeline;
   /** True for the first flow, which explains the two shapes once for all of them. */
   explainsShapes: boolean;
@@ -99,6 +101,10 @@ export class FlowsViewStore {
       isDefault: flow.default,
       summary: `${shape.fullSummary} · ${this.onTheBoard(flow)}`,
       description: flow.description,
+      takes: {
+        words: `Takes ${shape.takes}`,
+        icon: flow.input === 'issue' ? 'issue' : 'message',
+      },
       timeline: timelineOfFlow(flow),
       explainsShapes: isFirst,
       returns: this.returnsOf(shape),

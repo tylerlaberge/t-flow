@@ -7,6 +7,8 @@ export const FlowSchema: z.ZodType<Flow> = z.object({
   name: z.string(),
   description: z.string(),
   default: z.boolean(),
+  // Work added before flows named their input has none stored: every flow took words then.
+  input: z.enum(['issue', 'description']).default('description'),
   stages: z.array(
     z.object({
       id: z.string(),

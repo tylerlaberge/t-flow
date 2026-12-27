@@ -22,8 +22,7 @@ export const IssueField = observer(function IssueField() {
           }
           id="add-work-issue"
           autoComplete="off"
-          // biome-ignore lint/a11y/noAutofocus: the form was opened to be written in.
-          autoFocus
+          data-autofocus
           value={lookup.typed}
           onChange={(event) => lookup.write(event.target.value)}
         />

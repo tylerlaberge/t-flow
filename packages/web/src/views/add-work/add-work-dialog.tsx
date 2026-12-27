@@ -7,9 +7,8 @@ import { BranchLine } from './branch-line';
 import { FilesField } from './files-field';
 import { FlowPicker } from './flow-picker';
 import { IssueField } from './issue-field';
-import { SourceSwitch } from './source-switch';
 
-/** The Add work form: where the work comes from, which flow it follows, what goes with it. */
+/** The Add work form: which flow the work follows, what that flow takes, what goes with it. */
 export const AddWorkDialog = observer(function AddWorkDialog() {
   const { addWork } = useStores();
   if (!addWork.isOpen) return null;
@@ -39,7 +38,6 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
           <h2 className="tf-dialog__title" id="add-work-title">
             Add work
           </h2>
-          <SourceSwitch />
           <span className="tf-topbar__spacer" />
           <button
             className="tf-btn tf-btn--sm tf-btn--icon tf-btn--quiet"
@@ -51,7 +49,8 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
           </button>
         </header>
         <div className="tf-dialog__body">
-          {addWork.source === 'issue' ? <IssueField /> : <DescriptionField />}
+          <FlowPicker />
+          {addWork.input === 'issue' ? <IssueField /> : <DescriptionField />}
           <div className="tf-field">
             <label className="tf-field__label" htmlFor="add-work-note">
               Anything to add for the agent <span className="tf-field__aside">(optional)</span>
@@ -64,7 +63,6 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
               onChange={(event) => addWork.writeNote(event.target.value)}
             />
           </div>
-          <FlowPicker />
           <FilesField />
           <BranchLine />
           {addWork.refusal && (
@@ -101,8 +99,7 @@ const DescriptionField = observer(function DescriptionField() {
         className="tf-textarea"
         id="add-work-description"
         rows={5}
-        // biome-ignore lint/a11y/noAutofocus: the form was opened to be written in.
-        autoFocus
+        data-autofocus
         value={addWork.description}
         onChange={(event) => addWork.writeDescription(event.target.value)}
       />

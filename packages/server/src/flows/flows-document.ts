@@ -40,6 +40,7 @@ const FlowSchema = z
     name: z.string({ error: 'a flow needs a name' }).trim().min(1, 'a flow needs a name'),
     description: z.string().trim().optional(),
     default: z.boolean({ error: 'must be true or false' }).optional(),
+    input: z.enum(['issue', 'description'], { error: 'must be issue or description' }).optional(),
     changes_return_to: z.string().min(1).optional(),
     stages: z
       .array(StageSchema, { error: 'a flow needs at least one stage' })

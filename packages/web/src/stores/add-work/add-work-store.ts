@@ -1,4 +1,4 @@
-import type { AddWork, Upload } from '@t-flow/contract';
+import type { AddWork, FlowInput, Upload } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
@@ -10,9 +10,6 @@ import type { ProjectStore } from '../project/project-store';
 import { FlowChoiceStore } from './flow-choice-store';
 import { IssueLookupStore } from './issue-lookup-store';
 
-/** The two ways to say what the work is. */
-export type WorkSourceChoice = 'issue' | 'described';
-
 interface AddWorkStores {
   flows: Pick<FlowsStore, 'all' | 'defaultFlow'>;
   project: Pick<ProjectStore, 'project'>;
@@ -20,14 +17,15 @@ interface AddWorkStores {
 }
 
 /**
- * The Add work form: where the work comes from, which flow it follows, what goes with it, and
- * the branch it will get. Nothing is added until Start work.
+ * The Add work form: which flow the work follows, what that flow takes, what goes with it, and
+ * the branch it will get. The flow decides what is asked for: a GitHub issue, or the work in
+ * words. Nothing is added until Start work.
  */
 export class AddWorkStore {
   isOpen = false;
-  source: WorkSourceChoice = 'issue';
-  /** The issue the work would come from, when it comes from one. */
+  /** The issue the work would come from, for a flow that takes one. Kept while another flow is picked. */
   readonly lookup: IssueLookupStore;
+  /** The work in words, for a flow that takes a description. Kept while another flow is picked. */
   description = '';
   note = '';
   /** The flow the work will follow. */
@@ -62,11 +60,11 @@ export class AddWorkStore {
     this.isOpen = false;
   }
 
-  // Where the work comes from
+  // What the flow takes
 
-  choose(source: WorkSourceChoice): void {
-    this.source = source;
-    this.refusal = null;
+  /** What the chosen flow is given: the form asks for this, and for nothing else. */
+  get input(): FlowInput {
+    return this.flowChoice.flow?.input ?? 'description';
   }
 
   writeDescription(text: string): void {
@@ -102,7 +100,7 @@ export class AddWorkStore {
   /** The branch the box shows: the human's, or else the one the server would give an issue. */
   get branch(): string {
     if (this.branchTyped !== '') return this.branchTyped;
-    return this.source === 'issue' ? (this.lookup.preview?.branch ?? '') : '';
+    return this.input === 'issue' ? (this.lookup.preview?.branch ?? '') : '';
   }
 
   /** The branch new work starts from. */
@@ -128,7 +126,7 @@ export class AddWorkStore {
   /** Start work is off until there is something to start: an issue that was read, or words. */
   get canStart(): boolean {
     if (this.isStarting || !this.stores.link.canAct) return false;
-    return this.source === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
+    return this.input === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
   }
 
   async start(): Promise<void> {
@@ -148,7 +146,7 @@ export class AddWorkStore {
     const note = this.note.trim();
     const branch = this.branchTyped.trim();
     return {
-      ...(this.source === 'issue'
+      ...(this.input === 'issue'
         ? { issue: this.lookup.preview?.number ?? this.lookup.typed.trim() }
         : { description: this.description.trim() }),
       ...(note === '' ? {} : { note }),
@@ -173,7 +171,6 @@ export class AddWorkStore {
   }
 
   private reset(): void {
-    this.source = 'issue';
     this.lookup.clear();
     this.description = '';
     this.note = '';

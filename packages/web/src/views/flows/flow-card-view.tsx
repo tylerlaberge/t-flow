@@ -20,6 +20,10 @@ export const FlowCardView = observer(function FlowCardView({ card }: { card: Flo
         {card.isDefault && <span className="tf-tag tf-tag--chrome">Default</span>}
         <span className="tf-flow__sum">{card.summary}</span>
         <p className="tf-flow__desc">{card.description}</p>
+        <p className="tf-flow__takes">
+          <Icon name={card.takes.icon} size="sm" />
+          {card.takes.words}
+        </p>
       </header>
       <div className="tf-flow__map">
         <TimelineView timeline={card.timeline} size="large" headingLevel={3} />
