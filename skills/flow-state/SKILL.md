@@ -51,6 +51,8 @@ Then end your turn. The work happens on the board.
 
 - **`start` fails while setting up:** it needs Node 24 or later and npm on the path. Show the
   error; do not try to repair the plugin's folder.
-- **Agents cannot start:** the board's status bar says which check failed. An agent needs a way
-  to sign in to Claude (`ANTHROPIC_API_KEY` in the environment the server was started in), and
-  work from GitHub issues needs the `gh` command, signed in.
+- **Agents cannot start:** `checks` in `<address>/api/project` says which start-up check failed; the
+  board shows them only while it is empty. Agents use Claude Code's own sign-in on this machine, a
+  Claude plan included: if it is missing, the human signs in with `/login`. Or they set
+  `ANTHROPIC_API_KEY` in the environment the server is started in, which bills that key's API
+  account. Work from GitHub issues needs the `gh` command, signed in.
