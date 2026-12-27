@@ -34,7 +34,6 @@ export class LinkStore {
   nextTryAt: number | null = null;
 
   private readonly whenLinkedRuns = new Set<() => void>();
-  private readonly whenLostRuns = new Set<() => void>();
   private readonly hearers = new Set<(event: ServerEvent) => void>();
   private cancelRetry: (() => void) | null = null;
 
@@ -104,12 +103,6 @@ export class LinkStore {
     return () => this.whenLinkedRuns.delete(run);
   }
 
-  /** Runs each time the link is lost. */
-  whenLost(run: () => void): () => void {
-    this.whenLostRuns.add(run);
-    return () => this.whenLostRuns.delete(run);
-  }
-
   /** Hears every event of the stream. */
   hear(hearer: (event: ServerEvent) => void): () => void {
     this.hearers.add(hearer);
@@ -148,10 +141,8 @@ export class LinkStore {
   };
 
   private dropped = (): void => {
-    const wasLost = this.isLost;
     this.status = 'lost';
     this.services.tab.markStale(true);
-    if (!wasLost) for (const run of this.whenLostRuns) run();
     const wait = RETRY_AFTER[Math.min(this.tries, RETRY_AFTER.length - 1)] ?? 2000;
     this.nextTryAt = this.services.clock.now() + wait;
     this.cancelRetry = this.services.clock.after(wait, this.tryAgain);

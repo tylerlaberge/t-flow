@@ -7,8 +7,4 @@ export class SessionMemory {
   remember(key: string, value: string): void {
     window.sessionStorage.setItem(key, value);
   }
-
-  forget(key: string): void {
-    window.sessionStorage.removeItem(key);
-  }
 }

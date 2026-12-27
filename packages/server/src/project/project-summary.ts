@@ -28,7 +28,12 @@ export interface ProjectParts {
  * much waits on the human, what was spent today, and what the server found when it started.
  */
 export class ProjectSummary {
-  constructor(private readonly parts: ProjectParts) {}
+  private readonly startedAt: string;
+
+  /** Made once, as the server starts. */
+  constructor(private readonly parts: ProjectParts) {
+    this.startedAt = parts.clock.timestamp();
+  }
 
   now(): Project {
     const { repository, baseBranch, works, checks, takeover } = this.parts;
@@ -43,6 +48,7 @@ export class ProjectSummary {
       needsYou,
       checks: checks.all,
       usageToday: this.usageToday(),
+      startedAt: this.startedAt,
       restored: takeover.restored,
     };
   }

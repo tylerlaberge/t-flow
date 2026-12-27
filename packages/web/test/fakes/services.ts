@@ -134,10 +134,6 @@ class FakeMemory extends SessionMemory {
   override remember(key: string, value: string): void {
     this.kept.set(key, value);
   }
-
-  override forget(key: string): void {
-    this.kept.delete(key);
-  }
 }
 
 export class FakeKeyboard extends Keyboard {

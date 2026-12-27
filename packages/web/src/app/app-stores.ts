@@ -101,7 +101,6 @@ export class AppStores {
       this.works,
       this.flows,
       this.models,
-      this.shell,
       this.tabSignals,
       this.awayNotices,
       this.shortcuts,

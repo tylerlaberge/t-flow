@@ -19,6 +19,8 @@ export interface Project {
   needsYou: number;
   checks: StartupCheck[];
   usageToday: Usage;
+  /** When this server started. It tells one server from the next, for as long as each runs. */
+  startedAt: string;
   /** Set when this server took over work that an earlier one left. */
   restored: { resumed: number; waitingOnYou: number; gatesOpen: number } | null;
 }

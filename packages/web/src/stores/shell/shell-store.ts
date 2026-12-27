@@ -6,6 +6,7 @@ import type { ProjectStore } from '../project/project-store';
 import { dollars, tokens } from '../project/usage-reading';
 import type { RouterStore } from '../router/router-store';
 
+/** Which server's Restored banner was dismissed in this tab, by when that server started. */
 const DISMISSED = 't-flow.restored-dismissed';
 
 /** How many agents run against the limit, and how much work is queued behind them. */
@@ -28,7 +29,7 @@ export interface RestoredReport {
 }
 
 interface ShellStores {
-  link: Pick<LinkStore, 'whenLost' | 'isLost'>;
+  link: Pick<LinkStore, 'isLost'>;
   project: Pick<ProjectStore, 'project'>;
   router: Pick<RouterStore, 'route'>;
 }
@@ -39,26 +40,18 @@ interface ShellStores {
  */
 export class ShellStore {
   keysAreOpen = false;
-  /** True once the human dismissed the Restored banner in this tab. */
-  restoredIsDismissed: boolean;
-  private stop: (() => void) | null = null;
+  /**
+   * The start of the server whose Restored banner the human dismissed in this tab. Another
+   * server may have restored work again, and that is news.
+   */
+  private dismissedFor: string | null;
 
   constructor(
-    private readonly memory: Pick<SessionMemory, 'recall' | 'remember' | 'forget'>,
+    private readonly memory: Pick<SessionMemory, 'recall' | 'remember'>,
     private readonly stores: ShellStores,
   ) {
-    this.restoredIsDismissed = memory.recall(DISMISSED) !== null;
+    this.dismissedFor = memory.recall(DISMISSED);
     makeAutoObservable(this, {}, { autoBind: true });
-  }
-
-  mount(): void {
-    // A server that comes back may have restored work again: that is news each time.
-    this.stop = this.stores.link.whenLost(this.forgetDismissal);
-  }
-
-  dispose(): void {
-    this.stop?.();
-    this.stop = null;
   }
 
   /** The version the wordmark wears on its plate. */
@@ -103,10 +96,11 @@ export class ShellStore {
 
   /** What was restored, while the server says so and the human has not dismissed it. */
   get restored(): RestoredReport | null {
-    const restored = this.stores.project.project?.restored;
+    const { project } = this.stores.project;
     // While the link is lost there is no server to speak of: the banner waits for the next one.
-    if (!restored || this.restoredIsDismissed || this.stores.link.isLost) return null;
-    const { resumed, gatesOpen, waitingOnYou } = restored;
+    if (!project?.restored || this.stores.link.isLost) return null;
+    if (project.startedAt === this.dismissedFor) return null;
+    const { resumed, gatesOpen, waitingOnYou } = project.restored;
     return {
       resumed:
         resumed > 0
@@ -130,8 +124,10 @@ export class ShellStore {
   }
 
   dismissRestored(): void {
-    this.restoredIsDismissed = true;
-    this.memory.remember(DISMISSED, 'yes');
+    const { project } = this.stores.project;
+    if (!project) return;
+    this.dismissedFor = project.startedAt;
+    this.memory.remember(DISMISSED, project.startedAt);
   }
 
   openKeys(): void {
@@ -141,9 +137,4 @@ export class ShellStore {
   closeKeys(): void {
     this.keysAreOpen = false;
   }
-
-  private forgetDismissal = (): void => {
-    this.restoredIsDismissed = false;
-    this.memory.forget(DISMISSED);
-  };
 }
