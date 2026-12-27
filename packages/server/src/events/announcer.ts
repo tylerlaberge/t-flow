@@ -1,0 +1,49 @@
+import type { Flows } from '@t-flow/contract';
+import type { WorkRepository } from '../board/work.repository.js';
+import type { WorkViews } from '../board/work-views.js';
+import type { News } from '../moves/news.js';
+import type { ProjectSummary } from '../project/project-summary.js';
+import type { Mailbox } from '../session/mailbox.js';
+import type { EventStream } from './event-stream.js';
+
+/** Tells the app what changed, once it is saved: each as an event of the stream it follows. */
+export class Announcer {
+  private lastProject = '';
+
+  constructor(
+    private readonly stream: EventStream,
+    private readonly works: WorkRepository,
+    private readonly views: WorkViews,
+    private readonly mailbox: Mailbox,
+    private readonly project: ProjectSummary,
+  ) {}
+
+  /** Tells what a move changed: the lines written, then each piece of work as it now stands. */
+  announce(news: News): void {
+    for (const { work, entry } of news.entries) {
+      this.stream.publish({ type: 'session', data: { work, entry } });
+    }
+    for (const work of news.queues) {
+      this.stream.publish({ type: 'session', data: { work, queued: this.mailbox.queuedOf(work) } });
+    }
+    for (const id of news.works) {
+      const work = this.works.find(id);
+      if (work) this.stream.publish({ type: 'work', data: this.views.of(work) });
+    }
+    for (const id of news.removed) this.stream.publish({ type: 'removed', data: { id } });
+    this.projectIfChanged();
+  }
+
+  flowsChanged(flows: Flows): void {
+    this.stream.publish({ type: 'flows', data: flows });
+  }
+
+  /** The project is told only when something the app's frame shows has changed. */
+  private projectIfChanged(): void {
+    const project = this.project.now();
+    const told = JSON.stringify(project);
+    if (told === this.lastProject) return;
+    this.lastProject = told;
+    this.stream.publish({ type: 'project', data: project });
+  }
+}

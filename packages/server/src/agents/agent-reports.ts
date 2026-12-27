@@ -1,0 +1,149 @@
+import type { Attachment, Question, Usage } from '@t-flow/contract';
+import type { Attachments, StagedFile } from '../attachments/attachments.js';
+import type { WorkRepository } from '../board/work.repository.js';
+import { Refusal } from '../errors/refusal.js';
+import type { PullRequests } from '../github/pull-requests.js';
+import type { Handoffs } from '../handoffs/handoffs.js';
+import type { Moves } from '../moves/moves.js';
+import type { UsageRepository } from '../project/usage.repository.js';
+import type { Clock } from '../system/clock.js';
+import type { WorktreeFiles } from '../workspace/worktree-files.js';
+import {
+  AgentListener,
+  type AttachmentDraft,
+  type HandoffDraft,
+  type QuestionDraft,
+  type Todo,
+  type ToolCallFinished,
+  type ToolCallStarted,
+} from './agent-runtime.js';
+
+/** What taking in an agent's reports needs. */
+export interface ReportParts {
+  moves: Moves;
+  works: WorkRepository;
+  handoffs: Handoffs;
+  attachments: Attachments;
+  worktreeFiles: WorktreeFiles;
+  pullRequests: PullRequests;
+  usage: UsageRepository;
+  clock: Clock;
+}
+
+/**
+ * What the agent of one piece of work reports, taken in: each report is a move on the board.
+ * The work's own rules decide what a report leads to, or refuse it.
+ */
+export class AgentReports extends AgentListener {
+  constructor(
+    private readonly work: string,
+    private readonly parts: ReportParts,
+  ) {
+    super();
+  }
+
+  said(text: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).says(text));
+  }
+
+  thought(seconds: number, text: string | null): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).thinks(seconds, text));
+  }
+
+  toolStarted(call: ToolCallStarted): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).startsTool(call));
+  }
+
+  toolFinished(call: ToolCallFinished): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).finishesTool(call));
+  }
+
+  planned(todos: Todo[]): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).plans(todos));
+  }
+
+  /**
+   * The files handed over are taken in first, and the pull request among the links is looked
+   * up, so that the handoff, its files and the work's next step are saved as one move.
+   */
+  async handedOver(draft: HandoffDraft): Promise<void> {
+    const worktree = this.worktreeOfWorkingAgent();
+    const staged = await this.staged(worktree, draft.attachments);
+    try {
+      const pullRequest = await this.parts.pullRequests.linkedIn(draft.links);
+      await this.parts.moves.make((move) => {
+        const work = move.work(this.work);
+        const files = staged.map((file) =>
+          this.parts.attachments.keep(work, file, { by: 'agent', caption: null }),
+        );
+        work.handOver(this.parts.handoffs.keep(work, draft, files));
+        if (pullRequest) work.linkPullRequest(pullRequest);
+      });
+    } catch (error) {
+      await this.parts.attachments.unstage(staged);
+      throw error;
+    }
+  }
+
+  async attached(draft: AttachmentDraft): Promise<Attachment> {
+    const [file] = await this.staged(this.worktree(), [draft.path]);
+    if (!file) throw new Refusal('file_not_found', `There is no file ${draft.path} to attach.`);
+    try {
+      return await this.parts.moves.make((move) =>
+        this.parts.attachments.keep(move.work(this.work), file, {
+          by: 'agent',
+          caption: draft.caption,
+        }),
+      );
+    } catch (error) {
+      await this.parts.attachments.unstage([file]);
+      throw error;
+    }
+  }
+
+  asked(question: QuestionDraft): Promise<Question> {
+    return this.parts.moves.make((move) => move.work(this.work).asks(question));
+  }
+
+  stopped(): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).agentStopped());
+  }
+
+  failed(message: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).fail(message));
+  }
+
+  /** The agent reports its total so far. What that adds to its last report was spent now. */
+  used(usage: Usage): Promise<void> {
+    return this.parts.moves.make((move) => {
+      const spent = move.work(this.work).reportUsage(usage);
+      this.parts.usage.add(this.work, this.parts.clock.timestamp(), spent);
+    });
+  }
+
+  /** Copies of these files of the worktree, as they are now. All of them, or none. */
+  private async staged(worktree: string, paths: readonly string[]): Promise<StagedFile[]> {
+    const found = await Promise.all(
+      paths.map((path) => this.parts.worktreeFiles.find(worktree, path)),
+    );
+    return Promise.all(found.map((file) => this.parts.attachments.stageCopy(file)));
+  }
+
+  /** The worktree of the work, for an agent that may hand over: one that is working on a step. */
+  private worktreeOfWorkingAgent(): string {
+    const record = this.parts.works.find(this.work);
+    if (record?.state !== 'working') {
+      throw new Refusal('not_working', 'Only an agent that is working on a step can hand it over.');
+    }
+    return this.worktree();
+  }
+
+  private worktree(): string {
+    const record = this.parts.works.find(this.work);
+    if (!record) throw new Refusal('not_found', `There is no work "${this.work}".`);
+    if (record.worktree === null) {
+      throw new Refusal('work_done', `"${record.title}" is done: it has no worktree any more.`);
+    }
+    return record.worktree;
+  }
+}

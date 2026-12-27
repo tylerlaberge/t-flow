@@ -1,0 +1,156 @@
+import { describe, expect, test } from 'vitest';
+import { FlowsReader } from '../../src/flows/flows-reader.js';
+import { flowsOf } from '../fakes/flows.js';
+
+const reader = new FlowsReader('.t-flow/flows.yaml');
+
+/** Every problem the reader names in a flows file, or none when it is valid. */
+function problemsOf(yaml: string): string[] {
+  const reading = reader.read(yaml);
+  return reading.valid ? [] : reading.problem.issues;
+}
+
+const ONE_STEP = `
+flows:
+  tiny:
+    name: Tiny
+    stages:
+      - name: Do the work
+        steps:
+          - { by: agent, name: Do it, guidance: Do the work. }
+`;
+
+describe('a valid flows file', () => {
+  test('one flow with one stage and one step is enough', () => {
+    const [tiny] = flowsOf(ONE_STEP);
+
+    expect(tiny).toMatchObject({ id: 'tiny', name: 'Tiny', default: true });
+    expect(tiny?.stages[0]?.steps[0]).toMatchObject({ name: 'Do it', by: 'agent' });
+  });
+
+  test('a stage and a step with no id get one from their name', () => {
+    const [tiny] = flowsOf(ONE_STEP);
+
+    expect(tiny?.stages[0]?.id).toBe('do-the-work');
+    expect(tiny?.stages[0]?.steps[0]?.id).toBe('do-it');
+  });
+
+  test('a gate returns to its own stage, else to its flow’s, else to the first stage', () => {
+    const [flow] = flowsOf(`
+flows:
+  three:
+    name: Three
+    stages:
+      - name: One
+        steps:
+          - { by: agent, name: Draft, guidance: Draft it. }
+          - { by: human, name: Gate with nothing named }
+      - name: Two
+        steps:
+          - { by: human, name: Gate with its own, changes_return_to: two }
+          - { by: human, name: Gate that never goes back, changes_return_to: none }
+`);
+    const returns = flow?.stages
+      .flatMap((stage) => stage.steps)
+      .map((step) => step.changesReturnTo);
+
+    expect(returns).toEqual([null, 'one', 'two', null]);
+  });
+
+  test('the first flow is the default unless another is marked', () => {
+    const flows = flowsOf(`
+flows:
+  one: { name: One, stages: [{ name: A, steps: [{ by: human, name: Do }] }] }
+  two: { name: Two, default: true, stages: [{ name: A, steps: [{ by: human, name: Do }] }] }
+`);
+
+    expect(flows.map((flow) => flow.default)).toEqual([false, true]);
+  });
+});
+
+describe('a flows file that is not valid', () => {
+  test('is told as not valid YAML when it does not parse', () => {
+    const reading = reader.read('flows: [');
+
+    expect(reading).toMatchObject({
+      valid: false,
+      problem: { message: '.t-flow/flows.yaml is not valid YAML.' },
+    });
+  });
+
+  test('names each problem by where it is in the file', () => {
+    const problems = problemsOf(`
+flows:
+  broken:
+    name: Broken
+    stages:
+      - name: Build
+        steps:
+          - { by: robot, name: Do it, guidance: Do the work. }
+          - { by: agent, name: Check it }
+`);
+
+    expect(problems).toEqual([
+      'flows.broken.stages[0].steps[0].by: a step is done by agent or human',
+      "flows.broken.stages[0].steps[1].guidance: a step of the agent's needs guidance: what the agent is told at this step",
+    ]);
+  });
+
+  test('names every problem at once, of its shape and of its rules', () => {
+    const problems = problemsOf(`
+flows:
+  broken:
+    name: Broken
+    changes_return_to: nowhere
+    stages:
+      - name: Build
+        steps: []
+`);
+
+    expect(problems).toEqual([
+      'flows.broken.stages[0].steps: a stage needs at least one step',
+      'flows.broken.changes_return_to: there is no stage "nowhere" in this flow',
+    ]);
+  });
+
+  test('refuses a gate that would send work forward', () => {
+    const problems = problemsOf(`
+flows:
+  broken:
+    name: Broken
+    changes_return_to: ship
+    stages:
+      - name: Build
+        steps:
+          - { by: agent, name: Do it, guidance: Do the work. }
+          - { by: human, name: Judge it }
+      - name: Ship
+        steps:
+          - { by: human, name: Ship it }
+`);
+
+    expect(problems).toEqual([
+      'flows.broken.stages[0].steps[1].changes_return_to: "ship" comes after this step: changes return to this stage or an earlier one',
+    ]);
+  });
+
+  test('refuses two stages that come to the same id', () => {
+    const problems = problemsOf(`
+flows:
+  broken:
+    name: Broken
+    stages:
+      - { name: Build, steps: [{ by: human, name: One }] }
+      - { name: build, steps: [{ by: human, name: Two }] }
+`);
+
+    expect(problems).toEqual([
+      'flows.broken.stages[1].id: "build" is used twice: give each stage an id of its own',
+    ]);
+  });
+
+  test('refuses a file with no flows, and one that is empty', () => {
+    expect(problemsOf('flows: {}')).toEqual(['flows: the file needs at least one flow']);
+    expect(problemsOf('')).toEqual(['the file needs at least one flow, under "flows"']);
+  });
+});

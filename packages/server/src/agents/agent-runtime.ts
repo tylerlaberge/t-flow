@@ -1,0 +1,171 @@
+import type { Answer, Attachment, Link, Question, QuestionOption, Usage } from '@t-flow/contract';
+
+// The port between T-Flow and whatever runs its agents. T-Flow knows an agent only through
+// these three classes: a runtime that starts agents, a session to speak to one, and a listener
+// that hears what it reports. Claude fits it through the Agent SDK, and a puppet fits it for tests.
+
+/** The work an agent is started on, and the worktree it works in. */
+export interface AgentAssignment {
+  /** The id of the piece of work. */
+  work: string;
+  title: string;
+  /** The folder the agent works in: the work's own git worktree. */
+  worktree: string;
+}
+
+/** A file T-Flow keeps that an agent may read: an attachment of the work, or of a message. */
+export interface FileForAgent {
+  name: string;
+  /** Where it is on disk. */
+  path: string;
+}
+
+/** A message of the human's, as it reaches an agent. */
+export interface MessageForAgent {
+  text: string;
+  files: FileForAgent[];
+}
+
+/** A tool call an agent has started. */
+export interface ToolCallStarted {
+  /** The runtime's own id of the call, by which it reports its end and the calls made inside it. */
+  call: string;
+  /** The tool's name, as Claude Code names it: Bash, Read, Edit, Agent. */
+  tool: string;
+  /** What it is called with, in a line: a command, a path, a pattern. */
+  title: string;
+  /** The `call` of the running subagent call this one is made inside, or `null`. */
+  parent: string | null;
+}
+
+/** How a tool call ended. */
+export interface ToolCallFinished {
+  call: string;
+  /** Its outcome in a few words: `exit 0 · 47 passed`. */
+  result: string | null;
+  output: string | null;
+  /** A unified diff, for a tool that changed a file. */
+  diff: string | null;
+  failed: boolean;
+}
+
+/** One line of an agent's todo list. */
+export interface Todo {
+  text: string;
+  state: 'done' | 'current' | 'pending';
+}
+
+/** What an agent hands over to finish its step. */
+export interface HandoffDraft {
+  title: string;
+  /** One line for the board. */
+  brief: string | null;
+  /** Markdown. */
+  summary: string;
+  links: Link[];
+  /** Files of the agent's worktree to attach, by their path in it. */
+  attachments: string[];
+}
+
+/** A file of its worktree that an agent attaches to the work. */
+export interface AttachmentDraft {
+  /** Its path in the worktree. */
+  path: string;
+  caption: string | null;
+}
+
+/** A question an agent asks the human, or a permission it needs for a tool call. */
+export interface QuestionDraft {
+  kind: 'question' | 'permission';
+  question: string;
+  detail: string | null;
+  options: QuestionOption[];
+}
+
+/** Whether agents can run here, in a line for the checks at start-up. */
+export interface RuntimeCheck {
+  ok: boolean;
+  text: string;
+}
+
+/**
+ * What an agent reports while it works. A runtime calls these as things happen, in order, and
+ * each returns once T-Flow has saved the report.
+ *
+ * `handedOver`, `attached` and `asked` may be refused: they reject with a `Refusal` whose
+ * message the runtime passes back to its agent, so that the agent can put it right.
+ */
+export abstract class AgentListener {
+  /** The agent wrote a line of prose. */
+  abstract said(text: string): Promise<void>;
+  /** The agent thought for this long. */
+  abstract thought(seconds: number, text: string | null): Promise<void>;
+  abstract toolStarted(call: ToolCallStarted): Promise<void>;
+  abstract toolFinished(call: ToolCallFinished): Promise<void>;
+  /** The agent rewrote its todo list. */
+  abstract planned(todos: Todo[]): Promise<void>;
+  /** The agent handed its step over, which ends its turn. */
+  abstract handedOver(handoff: HandoffDraft): Promise<void>;
+  /** The agent attached a file of its worktree to the work. */
+  abstract attached(file: AttachmentDraft): Promise<Attachment>;
+  /**
+   * The agent asked the human, and waits for `AgentSession.answer`. Gives the question as
+   * T-Flow keeps it, with the id its answer will name. One question is open at a time: a second
+   * is refused until the first is answered.
+   */
+  abstract asked(question: QuestionDraft): Promise<Question>;
+  /**
+   * The agent ended its turn without handing over, and has nothing more to read. A runtime
+   * does not report the end of a turn that T-Flow itself cut short with `interrupt`, nor one
+   * that is followed at once by something T-Flow already told the agent.
+   */
+  abstract stopped(): Promise<void>;
+  /** The agent stopped with an error it cannot recover from. */
+  abstract failed(message: string): Promise<void>;
+  /** What the agent's work has cost so far, in all. */
+  abstract used(usage: Usage): Promise<void>;
+}
+
+/**
+ * One agent, at work on one piece of work. T-Flow speaks to it through this, in order: each
+ * call returns once the agent has been given the words, not once it has acted on them.
+ */
+export abstract class AgentSession {
+  /**
+   * What T-Flow stores to pick this agent up again after a restart, with
+   * `AgentRuntime.resume`. It is known as soon as the session exists.
+   */
+  abstract readonly reference: string;
+
+  /** Tells the agent something of T-Flow's own: its step, why it is back, that it was paused. */
+  abstract instruct(text: string): Promise<void>;
+  /** Passes on a message of the human's. */
+  abstract tell(message: MessageForAgent): Promise<void>;
+  /**
+   * Answers a question or a permission request that the agent reported with `asked`. After a
+   * restart the agent no longer waits on it in memory: the runtime then tells it the question
+   * and the answer anew.
+   */
+  abstract answer(question: Question, answer: Answer): Promise<void>;
+  /** Stops what the agent is doing now. It stays, to be told more. */
+  abstract interrupt(): Promise<void>;
+  /** Ends the agent for good: its process and whatever it holds. */
+  abstract stop(): Promise<void>;
+}
+
+/** What runs agents: Claude through the Agent SDK, or puppets that a test drives. */
+export abstract class AgentRuntime {
+  /** Whether agents can run here, for the checks at start-up. */
+  abstract check(): Promise<RuntimeCheck>;
+  /** Starts a new agent on a piece of work. It does nothing until it is told something. */
+  abstract start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession>;
+  /**
+   * Picks up the agent that an earlier server started, from the reference that server stored.
+   * The agent remembers what it did, and waits to be told how to go on.
+   */
+  abstract resume(
+    assignment: AgentAssignment,
+    reference: string,
+    listener: AgentListener,
+  ): Promise<AgentSession>;
+}

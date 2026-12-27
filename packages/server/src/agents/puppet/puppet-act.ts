@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+const Words = z.string().trim().min(1);
+
+/** A tool call the puppet started, by the id it was given for it. */
+const RunningCall = z.string().min(1);
+
+/**
+ * One thing a test has a puppet agent do: what Claude would do by itself. Posted to the puppet
+ * control route as `{ "act": "say", "text": "..." }`.
+ */
+export const PuppetActSchema = z.discriminatedUnion('act', [
+  z.object({ act: z.literal('say'), text: Words }),
+  z.object({
+    act: z.literal('think'),
+    seconds: z.number().nonnegative(),
+    text: z.string().optional(),
+  }),
+  z.object({
+    act: z.literal('start-tool'),
+    tool: Words,
+    title: z.string(),
+    /** The running subagent call this call is made inside. */
+    parent: RunningCall.optional(),
+  }),
+  z.object({
+    act: z.literal('finish-tool'),
+    /** The call to finish, as `start-tool` named it. */
+    entry: RunningCall,
+    result: z.string().optional(),
+    output: z.string().optional(),
+    diff: z.string().optional(),
+    failed: z.boolean().optional(),
+  }),
+  z.object({
+    act: z.literal('todos'),
+    items: z.array(z.object({ text: z.string(), state: z.enum(['done', 'current', 'pending']) })),
+  }),
+  z.object({
+    act: z.literal('hand-over'),
+    title: Words,
+    brief: z.string().optional(),
+    summary: z.string().optional(),
+    links: z.array(z.object({ label: z.string(), url: z.string() })).optional(),
+    /** Files of the worktree to attach, by path. */
+    attachments: z.array(z.string()).optional(),
+  }),
+  z.object({ act: z.literal('attach'), path: Words, caption: z.string().optional() }),
+  z.object({
+    act: z.literal('ask'),
+    question: Words,
+    options: z.array(z.string()).optional(),
+    detail: z.string().optional(),
+  }),
+  z.object({
+    act: z.literal('ask-permission'),
+    tool: Words,
+    title: z.string(),
+    options: z.array(z.string()).optional(),
+  }),
+  z.object({ act: z.literal('stop') }),
+  z.object({ act: z.literal('fail'), message: Words }),
+  z.object({
+    act: z.literal('usage'),
+    inputTokens: z.number().nonnegative(),
+    outputTokens: z.number().nonnegative(),
+    costUsd: z.number().nonnegative(),
+  }),
+]);
+
+export type PuppetAct = z.output<typeof PuppetActSchema>;

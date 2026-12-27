@@ -1,0 +1,52 @@
+import type { Flow, WorkSource } from '@t-flow/contract';
+import { FlowCourse } from '../flows/flow-course.js';
+import type { Clock } from '../system/clock.js';
+import type { IdGenerator } from '../system/id-generator.js';
+import type { Workspace } from '../workspace/workspace.js';
+import type { WorkRecord } from './work-record.js';
+
+/** What a piece of work is when it is asked for: its words, and where they came from. */
+export interface WorkOrder {
+  title: string;
+  description: string;
+  /** What the human added for the agent. */
+  note: string | null;
+  source: WorkSource;
+  /** The flow it will follow, as it is now. */
+  flow: Flow;
+}
+
+/** Makes the record of a piece of work as it is the moment it is added: nothing has happened to it yet. */
+export class NewWork {
+  constructor(
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {}
+
+  record(order: WorkOrder, workspace: Workspace): WorkRecord {
+    return {
+      id: this.ids.next(),
+      ...order,
+      state: 'queued',
+      cycle: 1,
+      position: 0,
+      stepTimes: new FlowCourse(order.flow).places.map(() => null),
+      sentBack: null,
+      gateHandoff: null,
+      question: null,
+      briefing: null,
+      failure: null,
+      said: null,
+      command: null,
+      resumed: false,
+      queueTicket: null,
+      ...workspace,
+      pullRequest: null,
+      usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+      agentReference: null,
+      addedAt: this.clock.timestamp(),
+      doneAt: null,
+      needsYouSince: null,
+    };
+  }
+}

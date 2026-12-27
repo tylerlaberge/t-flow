@@ -1,0 +1,162 @@
+import type { Attachment } from '@t-flow/contract';
+import { Refusal } from '../../errors/refusal.js';
+import type { IdGenerator } from '../../system/id-generator.js';
+import { type AgentListener, AgentSession } from '../agent-runtime.js';
+import type { PuppetAct } from './puppet-act.js';
+
+/** What an act gives back to the test that asked for it. */
+export type PuppetActResult =
+  { entry: string } | { attachment: Attachment } | Record<string, never>;
+
+/**
+ * An agent with a test holding its strings. It does nothing by itself: each act is something
+ * Claude would do unasked. Like Claude it acts only in its turn, which begins when T-Flow tells
+ * it something and ends when it hands over, asks, stops or fails, or when T-Flow cuts it short.
+ */
+export class PuppetAgent extends AgentSession {
+  readonly reference: string;
+  private inTurn = false;
+
+  constructor(
+    work: string,
+    private readonly listener: AgentListener,
+    private readonly ids: IdGenerator,
+    /** Called when the agent is ended, so that its runtime forgets it. */
+    private readonly onStop: () => void,
+  ) {
+    super();
+    this.reference = `puppet:${work}`;
+  }
+
+  async instruct(): Promise<void> {
+    this.inTurn = true;
+  }
+
+  async tell(): Promise<void> {
+    this.inTurn = true;
+  }
+
+  async answer(): Promise<void> {
+    this.inTurn = true;
+  }
+
+  async interrupt(): Promise<void> {
+    this.inTurn = false;
+  }
+
+  async stop(): Promise<void> {
+    this.inTurn = false;
+    this.onStop();
+  }
+
+  /** Does one thing a test asks of it, as Claude would report doing it. */
+  async perform(act: PuppetAct): Promise<PuppetActResult> {
+    if (!this.inTurn) {
+      throw new Refusal('not_working', 'This agent is not working: it acts only in its turn.');
+    }
+    switch (act.act) {
+      case 'say':
+        await this.listener.said(act.text);
+        return {};
+      case 'think':
+        await this.listener.thought(act.seconds, act.text ?? null);
+        return {};
+      case 'start-tool': {
+        const call = this.ids.next();
+        await this.listener.toolStarted({
+          call,
+          tool: act.tool,
+          title: act.title,
+          parent: act.parent ?? null,
+        });
+        return { entry: call };
+      }
+      case 'finish-tool':
+        await this.listener.toolFinished({
+          call: act.entry,
+          result: act.result ?? null,
+          output: act.output ?? null,
+          diff: act.diff ?? null,
+          failed: act.failed ?? false,
+        });
+        return {};
+      case 'todos':
+        await this.listener.planned(act.items);
+        return {};
+      case 'hand-over':
+        await this.endingTheTurn(() =>
+          this.listener.handedOver({
+            title: act.title,
+            brief: act.brief ?? null,
+            summary: act.summary ?? '',
+            links: act.links ?? [],
+            attachments: act.attachments ?? [],
+          }),
+        );
+        return {};
+      case 'attach':
+        return {
+          attachment: await this.listener.attached({
+            path: act.path,
+            caption: act.caption ?? null,
+          }),
+        };
+      case 'ask':
+        await this.endingTheTurn(() =>
+          this.listener.asked({
+            kind: 'question',
+            question: act.question,
+            detail: act.detail ?? null,
+            options: this.optionsOf(act.options),
+          }),
+        );
+        return {};
+      case 'ask-permission':
+        await this.endingTheTurn(() =>
+          this.listener.asked({
+            kind: 'permission',
+            question: `${act.tool} ${act.title}`,
+            detail: null,
+            options: this.optionsOf(act.options),
+          }),
+        );
+        return {};
+      case 'stop':
+        await this.endingTheTurn(() => this.listener.stopped());
+        return {};
+      case 'fail':
+        await this.endingTheTurn(() => this.listener.failed(act.message));
+        return {};
+      case 'usage':
+        await this.listener.used({
+          inputTokens: act.inputTokens,
+          outputTokens: act.outputTokens,
+          costUsd: act.costUsd,
+        });
+        return {};
+      default: {
+        const unknown: never = act;
+        return unknown;
+      }
+    }
+  }
+
+  /**
+   * Reports something that ends the agent's turn. The turn is over before T-Flow hears of it,
+   * since T-Flow may answer by telling the agent its next step, which begins the next turn. A
+   * report that T-Flow refuses ends nothing.
+   */
+  private async endingTheTurn(report: () => Promise<unknown>): Promise<void> {
+    this.inTurn = false;
+    try {
+      await report();
+    } catch (error) {
+      this.inTurn = true;
+      throw error;
+    }
+  }
+
+  private optionsOf(labels: readonly string[] = []) {
+    return labels.map((label) => ({ label, description: null }));
+  }
+}
