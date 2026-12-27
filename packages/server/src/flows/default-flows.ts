@@ -17,6 +17,9 @@ export const DEFAULT_FLOWS = `# The flows of this repository: the stages a piece
 #   input: description   the work in your own words
 # A flow that names no input takes a description.
 #
+# model names the model the agents of a flow run with, such as opus or claude-opus-5-6. A flow
+# that names none runs with the default. A model picked when work is added goes before both.
+#
 # changes_return_to names the stage a request for changes sends the work back to. Set it on the
 # flow for every gate, or on one step for that gate alone. "none": that step never goes back.
 # The flow marked "default: true" is the one new work follows unless you pick another.

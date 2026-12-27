@@ -17,6 +17,7 @@ interface WorkSketch {
   needsYouFor?: number;
   cycle?: number;
   sentBack?: Work['sentBack'];
+  model?: Work['model'];
 }
 
 let made = 0;
@@ -72,6 +73,7 @@ export function workAt(sketch: WorkSketch = {}): Work {
     worktree: `/tmp/worktrees/${made}`,
     pullRequest: null,
     attachments: 0,
+    model: sketch.model ?? { asked: null, askedBy: null, running: 'claude-opus-5-6' },
     usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
   };
 }

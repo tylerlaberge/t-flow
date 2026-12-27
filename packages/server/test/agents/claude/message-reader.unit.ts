@@ -153,6 +153,32 @@ describe('what a tool call tells', () => {
   });
 });
 
+describe('when Claude Code goes over to another model by itself', () => {
+  const fallback = (scope: 'session' | 'local'): SDKMessage => ({
+    type: 'system',
+    subtype: 'model_refusal_fallback',
+    trigger: 'refusal',
+    direction: 'retry',
+    scope,
+    original_model: 'claude-opus-5-6',
+    fallback_model: 'claude-sonnet-5-6',
+    request_id: null,
+    content: 'Switched to Sonnet 5.6.',
+    uuid: '0a000000-0000-4000-8000-0000000000f1',
+    session_id: '0a000000-0000-4000-8000-0000000000f2',
+  });
+
+  test('says which model the agent runs with from then on', () => {
+    expect(reportsOf([fallback('session')])).toEqual([
+      { kind: 'changed-model', model: 'claude-sonnet-5-6' },
+    ]);
+  });
+
+  test('says nothing when only a subagent did: the agent’s own model stays', () => {
+    expect(reportsOf([fallback('local')])).toEqual([]);
+  });
+});
+
 describe('a turn that goes wrong', () => {
   test('ends with what a person can do about it, and names the messages it read', () => {
     const [ended] = only(reportsOf(recorded('notSignedIn')), 'turn-ended');

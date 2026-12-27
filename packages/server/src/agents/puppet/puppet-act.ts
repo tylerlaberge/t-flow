@@ -58,6 +58,7 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     title: z.string(),
     options: z.array(z.string()).optional(),
   }),
+  z.object({ act: z.literal('run-with'), model: Words }),
   z.object({ act: z.literal('stop') }),
   z.object({ act: z.literal('fail'), message: Words }),
   z.object({

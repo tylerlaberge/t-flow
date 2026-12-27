@@ -1,4 +1,5 @@
 import type { StepProgress } from '@t-flow/contract';
+import type { ModelReading } from '../models/model-reading';
 import { dollars, tokens } from '../project/usage-reading';
 import { spell, spellExactly, stopwatch, timeOf, timeOfDay } from '../time/spans';
 import type { WorkReading } from '../works/work-reading';
@@ -31,7 +32,10 @@ export interface StageTime {
 
 /** The Details tab of a piece of work: what it is, its facts, and where its time went. */
 export class DetailsReading {
-  constructor(private readonly reading: WorkReading) {}
+  constructor(
+    private readonly reading: WorkReading,
+    private readonly model: ModelReading,
+  ) {}
 
   /** The stage and step in hand, and how long the work has been there. `null` once it is done. */
   get now(): { step: string; clock: string } | null {
@@ -54,6 +58,15 @@ export class DetailsReading {
           }
         : null,
       { kind: 'words', name: 'Flow', words: work.flow.name, small: shape.summary, mono: false },
+      this.model.name === null
+        ? { kind: 'none', name: 'Model', small: 'not recorded' }
+        : {
+            kind: 'words',
+            name: 'Model',
+            words: this.model.name,
+            small: this.model.why,
+            mono: false,
+          },
       {
         kind: 'words',
         name: 'Cycle',

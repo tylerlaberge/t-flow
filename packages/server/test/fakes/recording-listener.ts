@@ -29,6 +29,10 @@ export class RecordingListener extends AgentListener {
 
   async planned(): Promise<void> {}
 
+  async runsWith(model: string): Promise<void> {
+    this.heard.push(`runs with: ${model}`);
+  }
+
   async handedOver(handoff: HandoffDraft): Promise<void> {
     this.heard.push(`handoff: ${handoff.title}`);
   }

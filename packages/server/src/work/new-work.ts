@@ -14,6 +14,8 @@ export interface WorkOrder {
   source: WorkSource;
   /** The flow it will follow, as it is now. */
   flow: Flow;
+  /** The model the human picked for its agent. `null`: they picked none. */
+  modelPicked: string | null;
 }
 
 /** Makes the record of a piece of work as it is the moment it is added: nothing has happened to it yet. */
@@ -42,6 +44,7 @@ export class NewWork {
       queueTicket: null,
       ...workspace,
       pullRequest: null,
+      modelRunning: null,
       usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
       agentReference: null,
       addedAt: this.clock.timestamp(),

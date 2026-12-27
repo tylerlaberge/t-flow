@@ -16,9 +16,12 @@ export type PuppetActResult =
 export class PuppetAgent extends AgentSession {
   readonly reference: string;
   private inTurn = false;
+  private hasNamedItsModel = false;
 
   constructor(
     work: string,
+    /** The id of the model it says it runs with, as it begins its first turn. */
+    private readonly model: string,
     private readonly listener: AgentListener,
     private readonly ids: IdGenerator,
     /** Called when the agent is ended, so that its runtime forgets it. */
@@ -28,16 +31,16 @@ export class PuppetAgent extends AgentSession {
     this.reference = `puppet:${work}`;
   }
 
-  async instruct(): Promise<void> {
-    this.inTurn = true;
+  instruct(): Promise<void> {
+    return this.beginTurn();
   }
 
-  async tell(): Promise<void> {
-    this.inTurn = true;
+  tell(): Promise<void> {
+    return this.beginTurn();
   }
 
-  async answer(): Promise<void> {
-    this.inTurn = true;
+  answer(): Promise<void> {
+    return this.beginTurn();
   }
 
   async interrupt(): Promise<void> {
@@ -121,6 +124,9 @@ export class PuppetAgent extends AgentSession {
           }),
         );
         return {};
+      case 'run-with':
+        await this.listener.runsWith(act.model);
+        return {};
       case 'stop':
         await this.endingTheTurn(() => this.listener.stopped());
         return {};
@@ -139,6 +145,13 @@ export class PuppetAgent extends AgentSession {
         return unknown;
       }
     }
+  }
+
+  private async beginTurn(): Promise<void> {
+    this.inTurn = true;
+    if (this.hasNamedItsModel) return;
+    this.hasNamedItsModel = true;
+    await this.listener.runsWith(this.model);
   }
 
   /**

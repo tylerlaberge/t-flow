@@ -1,4 +1,5 @@
 import type { Actor, Flow } from '../flows/flow.js';
+import type { WorkModel } from '../models/model.js';
 import type { Handoff } from './handoff.js';
 import type { Question } from './question.js';
 
@@ -94,5 +95,6 @@ export interface Work {
   pullRequest: PullRequest | null;
   /** How many files are attached. */
   attachments: number;
+  model: WorkModel;
   usage: Usage;
 }

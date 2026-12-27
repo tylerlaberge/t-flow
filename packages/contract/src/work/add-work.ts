@@ -6,6 +6,8 @@ export interface AddWork {
   note?: string;
   /** A flow's id. Left out: the default flow. */
   flow?: string;
+  /** The model its agent runs with, by id or alias. Left out: the flow's, or else the default. */
+  model?: string;
   branch?: string;
   /** Ids of files uploaded for it. */
   attachments?: string[];

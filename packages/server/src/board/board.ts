@@ -55,7 +55,12 @@ export class Board {
     const files = asked.attachments ?? [];
     uploads.mustAllWait(files);
     const origin = await this.originOf(asked);
-    const order = { ...origin.words, note: asked.note?.trim() || null, flow };
+    const order = {
+      ...origin.words,
+      note: asked.note?.trim() || null,
+      flow,
+      modelPicked: asked.model ?? null,
+    };
     const workspace = await worktrees.make({
       title: order.title,
       issue: origin.issue,

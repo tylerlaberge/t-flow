@@ -244,7 +244,18 @@ export class MessageReader {
   private system(message: Of<'system'>): AgentReport[] {
     switch (message.subtype) {
       case 'init':
-        return [{ kind: 'started', plugins: message.plugins.map((plugin) => plugin.name) }];
+        return [
+          {
+            kind: 'started',
+            plugins: message.plugins.map((plugin) => plugin.name),
+            model: message.model,
+          },
+        ];
+      case 'model_refusal_fallback':
+        // A fallback that is local answers for a subagent alone: the agent's own model stays.
+        return message.scope === 'local'
+          ? []
+          : [{ kind: 'changed-model', model: message.fallback_model }];
       case 'model_refusal_no_fallback':
         this.wentWrong = this.failures.ofRefusal(message.api_refusal_explanation ?? null);
         return [];

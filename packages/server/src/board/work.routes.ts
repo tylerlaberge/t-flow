@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Handoffs } from '../handoffs/handoffs.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import { ModelName } from '../models/model-name.js';
 import type { AgentControls } from './agent-controls.js';
 import type { Board } from './board.js';
 import type { Gate } from './gate.js';
@@ -16,6 +17,7 @@ const AddWorkBody = z
     description: z.string().optional(),
     note: z.string().optional(),
     flow: z.string().min(1).optional(),
+    model: ModelName.optional(),
     branch: z.string().optional(),
     attachments: z.array(z.string()).optional(),
   })

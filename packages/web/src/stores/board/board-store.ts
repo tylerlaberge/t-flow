@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { LinkStore } from '../link/link-store';
+import type { ModelNames } from '../models/model-reading';
 import type { RouterStore } from '../router/router-store';
 import type { BandsStore } from '../works/bands-store';
 import type { WorkReading } from '../works/work-reading';
@@ -25,6 +26,7 @@ interface BoardStores {
   bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'doneToday' | 'doneEarlier'>;
   link: Pick<LinkStore, 'canAct'>;
   router: Pick<RouterStore, 'go'>;
+  models: ModelNames;
 }
 
 /**
@@ -175,6 +177,6 @@ export class BoardStore {
   }
 
   private rowsOf(readings: WorkReading[]): BoardRow[] {
-    return readings.map((reading) => new BoardRow(reading));
+    return readings.map((reading) => new BoardRow(reading, this.stores.models));
   }
 }

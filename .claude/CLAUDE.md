@@ -15,6 +15,10 @@ GitHub issue or a description), the stages, the steps, who does each (`agent` or
 the agent is told, and where a request for changes returns. The Add work form asks only for what
 the chosen flow takes. A piece of work keeps the flow it was added with.
 
+**The nearest model wins.** The one picked for the work, its flow's, the settings', then Claude
+Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a
+piece of work shows is the one its agent reports, which may be another.
+
 **The server owns the agents.** Each piece of work gets a branch, a git worktree and one agent,
 run through the Claude Agent SDK. The Claude Code session that starts T-Flow only starts the
 server: it runs no agent itself, so agents outlive it and are picked up again after a restart.
@@ -47,6 +51,7 @@ packages/server     the server and the `t-flow` command
   src/board         what the human does to work; src/session, handoffs, attachments beside it
   src/agents        the runtime port, the pool, and the `claude` and `puppet` runtimes
   src/flows         the flows file: read, validated, watched
+  src/models        which model an agent is started with, and the ones there are
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
   src/http          the one HTTP server; src/events: the stream; src/cli: the command

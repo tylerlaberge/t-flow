@@ -4,6 +4,7 @@ import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { Clipboard } from '../../services/browser/clipboard';
 import type { AttentionStore } from '../attention/attention-store';
 import type { LinkStore } from '../link/link-store';
+import { type ModelNames, ModelReading } from '../models/model-reading';
 import type { RouterStore } from '../router/router-store';
 import { ComposerStore } from '../session/composer-store';
 import { SessionStore } from '../session/session-store';
@@ -50,6 +51,7 @@ export interface WorkStores {
   router: Pick<RouterStore, 'workTab' | 'pickTab' | 'go'>;
   attention: Pick<AttentionStore, 'nextAfter'>;
   time: Pick<TimeStore, 'now'>;
+  models: ModelNames;
 }
 
 /**
@@ -127,7 +129,9 @@ export class WorkStore {
   }
 
   get details(): DetailsReading | null {
-    return this.reading ? new DetailsReading(this.reading) : null;
+    if (!this.reading) return null;
+    const model = new ModelReading(this.reading.work, this.stores.models);
+    return new DetailsReading(this.reading, model);
   }
 
   // What is done to the work from its own page

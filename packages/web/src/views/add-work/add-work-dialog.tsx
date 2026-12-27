@@ -7,6 +7,7 @@ import { BranchLine } from './branch-line';
 import { FilesField } from './files-field';
 import { FlowPicker } from './flow-picker';
 import { IssueField } from './issue-field';
+import { ModelField } from './model-field';
 
 /** The Add work form: which flow the work follows, what that flow takes, what goes with it. */
 export const AddWorkDialog = observer(function AddWorkDialog() {
@@ -64,6 +65,7 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
             />
           </div>
           <FilesField />
+          <ModelField />
           <BranchLine />
           {addWork.refusal && (
             <p className="tf-add__refusal" role="alert">

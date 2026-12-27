@@ -70,6 +70,7 @@ flows:
     name: GitHub issue
     default: true
     input: issue                   # what you give it when you add work: issue | description
+    # model: opus                  # the model its agents run with. Left out: the default
     changes_return_to: plan        # where a request for changes sends the work
     stages:
       - id: plan
@@ -103,6 +104,20 @@ every agent can use:
   without reading code, commit them alone, stop for approval, then build without weakening them;
 - the **`t-flow:code-reviewer` agent**, which reviews a branch before you do.
 
+## Models
+
+Every agent runs with the model Claude Code uses by default, unless you name another. The nearest
+to the work wins:
+
+1. the model you pick in the Add work form, for that piece of work alone;
+2. the `model` of its flow in `flows.yaml`;
+3. `agents.model` in `settings.yaml`, for every agent;
+4. Claude Code's own default.
+
+The form lists what your account offers, by exact version. In the two files a model is an id
+(`claude-opus-5-6`), or a short name for the newest of its kind (`opus`). The board shows the
+model each agent says it runs with, and a work's Details say who asked for it.
+
 ## Settings
 
 `.t-flow/settings.yaml` is optional. These are the defaults:
@@ -111,7 +126,7 @@ every agent can use:
 agents:
   limit: 4                   # how many agents run at once
   permissions: auto          # what an agent may do without asking you: see below
-  # model: claude-sonnet-5-6 # the model agents use. Left out: Claude Code's own default
+  # model: claude-sonnet-5-6 # the model agents run with. Left out: Claude Code's own default
 worktrees:
   directory: .t-flow/worktrees
 ```

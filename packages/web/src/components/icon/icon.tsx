@@ -6,6 +6,7 @@ export type IconName =
   | 'arrow-up'
   | 'branch'
   | 'check'
+  | 'chevron-down'
   | 'chevron-right'
   | 'clock'
   | 'copy'

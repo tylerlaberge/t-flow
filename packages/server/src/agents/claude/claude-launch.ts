@@ -7,8 +7,6 @@ import { TFlowTools } from './t-flow-tools.js';
 
 /** What every Claude agent of a server is started with. */
 export interface ClaudeSetup {
-  /** The model to use. `null`: the one Claude Code picks. */
-  model: string | null;
   permissions: PermissionsSetting;
   /** T-Flow's own Claude Code plugin, whose skills and agents every agent gets. `null`: none here. */
   plugin: string | null;
@@ -35,11 +33,13 @@ export class ClaudeLaunch {
 
   /** The options of a process of the agent's, on this session and with these tools of T-Flow's. */
   options(session: SessionToRunOn, tools: TFlowTools): Options {
-    const { model, plugin, readable } = this.setup;
+    const { plugin, readable } = this.setup;
+    const { model } = this.assignment;
     const mode = this.permissions.mode;
     return {
       cwd: this.assignment.worktree,
       title: this.assignment.title,
+      // With none named, Claude Code picks, as it would for the developer.
       ...(model === null ? {} : { model }),
       // The developer's own settings, the project's, and the ones they keep out of git.
       settingSources: ['user', 'project', 'local'],

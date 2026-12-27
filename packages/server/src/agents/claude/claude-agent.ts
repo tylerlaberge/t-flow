@@ -59,6 +59,8 @@ export class ClaudeAgent extends AgentSession {
   private kept: readonly Usage[];
   /** What the work has cost in all, as last reported. */
   private cost: Usage;
+  /** The model the agent runs with, as last reported. */
+  private model: string | null = null;
 
   private readonly turns = new Turns();
   private readonly words = new WordsForAgent();
@@ -199,7 +201,9 @@ export class ClaudeAgent extends AgentSession {
             `Claude Code did not load T-Flow's plugin from ${this.setup.plugin}.`,
           );
         }
-        return;
+        return this.runningWith(report.model);
+      case 'changed-model':
+        return this.runningWith(report.model);
       case 'said':
         return this.listener.said(report.text);
       case 'thought':
@@ -219,6 +223,13 @@ export class ClaudeAgent extends AgentSession {
         return unknown;
       }
     }
+  }
+
+  /** Claude Code names the model on every turn. T-Flow is told when it is a new one. */
+  private async runningWith(model: string): Promise<void> {
+    if (model === this.model) return;
+    this.model = model;
+    await this.listener.runsWith(model);
   }
 
   /** The agent has said something, so Claude Code has its session to go on from. */

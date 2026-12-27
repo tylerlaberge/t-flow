@@ -1,3 +1,4 @@
+import type { Models } from '@t-flow/contract';
 import type { IdGenerator } from '../../system/id-generator.js';
 import {
   type AgentAssignment,
@@ -7,6 +8,7 @@ import {
   type RuntimeCheck,
 } from '../agent-runtime.js';
 import { PuppetAgent } from './puppet-agent.js';
+import { PUPPET_MODELS } from './puppet-models.js';
 
 /**
  * Runs puppets in place of Claude, for the tests: every agent is one a test drives through the
@@ -23,8 +25,12 @@ export class PuppetRuntime extends AgentRuntime {
     return { ok: true, text: 'puppet agents, driven by tests' };
   }
 
+  async models(): Promise<Models> {
+    return PUPPET_MODELS;
+  }
+
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {
-    return this.puppetFor(assignment.work, listener);
+    return this.puppetFor(assignment, listener);
   }
 
   /** A puppet remembers nothing between servers: picking one up is making it anew. */
@@ -33,7 +39,7 @@ export class PuppetRuntime extends AgentRuntime {
     _reference: string,
     listener: AgentListener,
   ): Promise<AgentSession> {
-    return this.puppetFor(assignment.work, listener);
+    return this.puppetFor(assignment, listener);
   }
 
   /** The puppet that is the agent of a piece of work, if that agent is alive. */
@@ -41,9 +47,16 @@ export class PuppetRuntime extends AgentRuntime {
     return this.agents.get(work);
   }
 
-  private puppetFor(work: string, listener: AgentListener): PuppetAgent {
-    const puppet = new PuppetAgent(work, listener, this.ids, () => this.agents.delete(work));
+  private puppetFor({ work, model }: AgentAssignment, listener: AgentListener): PuppetAgent {
+    const forget = () => this.agents.delete(work);
+    const puppet = new PuppetAgent(work, this.idOf(model), listener, this.ids, forget);
     this.agents.set(work, puppet);
     return puppet;
+  }
+  /** The exact model a name comes to, as Claude Code would work it out. */
+  private idOf(named: string | null): string {
+    const { default: fallback, models } = PUPPET_MODELS;
+    const asked = named ?? fallback ?? '';
+    return models.find((model) => model.alias === asked)?.id ?? asked;
   }
 }

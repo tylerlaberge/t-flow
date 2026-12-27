@@ -1,4 +1,5 @@
 import type { WorkRepository } from '../board/work.repository.js';
+import type { ModelChoice } from '../models/model-choice.js';
 import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
 import type { AgentListener, AgentRuntime, AgentSession } from './agent-runtime.js';
@@ -15,6 +16,7 @@ export class AgentPool {
   constructor(
     private readonly runtime: AgentRuntime,
     private readonly works: WorkRepository,
+    private readonly modelChoice: ModelChoice,
     /** Who hears what the agent of a piece of work reports. */
     private readonly listenerOf: (work: string) => AgentListener,
     private readonly log: Log,
@@ -87,7 +89,8 @@ export class AgentPool {
     }
     const { title, usage } = record;
     const worktree = record.worktree;
-    const assignment = { work, title, worktree, usage };
+    const model = this.modelChoice.of(record).asked;
+    const assignment = { work, title, worktree, model, usage };
     const listener = this.listenerOf(work);
     const session =
       record.agentReference === null

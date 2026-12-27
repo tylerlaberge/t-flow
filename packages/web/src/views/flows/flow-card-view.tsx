@@ -23,6 +23,7 @@ export const FlowCardView = observer(function FlowCardView({ card }: { card: Flo
         <p className="tf-flow__takes">
           <Icon name={card.takes.icon} size="sm" />
           {card.takes.words}
+          {card.runsWith && <span>· {card.runsWith}</span>}
         </p>
       </header>
       <div className="tf-flow__map">

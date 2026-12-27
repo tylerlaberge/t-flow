@@ -1,5 +1,6 @@
 import { type Options, type Query, query, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
+import type { OfferedModel } from './model-list.js';
 import { UserInput } from './user-input.js';
 
 /** What Claude Code says of the account it would call the model with. */
@@ -10,6 +11,16 @@ const Account = z.object({
   apiKeySource: z.string().optional(),
   apiProvider: z.string().optional(),
 });
+
+/** The models Claude Code says it offers that account. */
+const Offered = z.array(
+  z.object({
+    value: z.string(),
+    resolvedModel: z.string().optional(),
+    displayName: z.string(),
+    description: z.string(),
+  }),
+);
 
 /** Whether Claude Code has a way to call the model here, and under which plan if it says. */
 export interface SignIn {
@@ -59,6 +70,11 @@ export class ClaudeConversation {
     const here =
       email !== undefined || apiKeySource !== undefined || (tokenSource ?? 'none') !== 'none';
     return { signedIn: elsewhere || here, plan: subscriptionType ?? null };
+  }
+
+  /** The models Claude Code offers the account, asked of the process with no call to the model. */
+  async models(): Promise<OfferedModel[]> {
+    return Offered.parse(await this.running.supportedModels());
   }
 
   /** Gives the agent a message to read. */

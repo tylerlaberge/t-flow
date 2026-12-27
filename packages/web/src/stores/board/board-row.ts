@@ -1,4 +1,5 @@
 import type { Work } from '@t-flow/contract';
+import { type ModelNames, ModelReading } from '../models/model-reading';
 import { addressOfWork } from '../router/route';
 import { spell, stopwatch, timeOf, timeOfDay } from '../time/spans';
 import type { Timeline } from '../timeline/timeline';
@@ -37,7 +38,10 @@ export interface LiveLine {
  * the human can do about it.
  */
 export class BoardRow {
-  constructor(readonly reading: WorkReading) {}
+  constructor(
+    readonly reading: WorkReading,
+    private readonly models: ModelNames,
+  ) {}
 
   private get work(): Work {
     return this.reading.work;
@@ -69,6 +73,11 @@ export class BoardRow {
 
   get stepLine(): string {
     return this.reading.stepLine;
+  }
+
+  /** The model its agent runs with, or will: `Opus 5.6`. */
+  get model(): string | null {
+    return new ModelReading(this.work, this.models).name;
   }
 
   /** True once the work was picked up again after the server stopped, while it is still going. */

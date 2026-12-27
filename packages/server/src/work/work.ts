@@ -200,6 +200,11 @@ export class Work {
     };
   }
 
+  /** The model its agent says it runs with. */
+  runsWith(model: string): void {
+    this.record.modelRunning = model;
+  }
+
   linkPullRequest(pullRequest: PullRequest): void {
     this.record.pullRequest = pullRequest;
   }

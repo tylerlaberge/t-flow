@@ -69,6 +69,7 @@ export class WorkBench {
       note: null,
       source: { kind: 'described' },
       flow: twoStageFlow(),
+      modelPicked: null,
     };
     return new NewWork(new NumberedIds(), new TickingClock()).record(order, {
       branch: 'tf/rate-limit-the-events-api',

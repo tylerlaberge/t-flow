@@ -117,6 +117,10 @@ export class AgentReports extends AgentListener {
     return this.parts.moves.make((move) => move.work(this.work).fail(message));
   }
 
+  runsWith(model: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).runsWith(model));
+  }
+
   /** The agent reports its total so far. What that adds to its last report was spent now. */
   used(usage: Usage): Promise<void> {
     return this.parts.moves.make((move) => {

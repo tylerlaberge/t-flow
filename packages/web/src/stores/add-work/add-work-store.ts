@@ -6,14 +6,17 @@ import type { Clock } from '../../services/time/clock';
 import { fileSize } from '../files/file-size';
 import type { FlowsStore } from '../flows/flows-store';
 import type { LinkStore } from '../link/link-store';
+import type { ModelsStore } from '../models/models-store';
 import type { ProjectStore } from '../project/project-store';
 import { FlowChoiceStore } from './flow-choice-store';
 import { IssueLookupStore } from './issue-lookup-store';
+import { ModelChoiceStore } from './model-choice-store';
 
 interface AddWorkStores {
   flows: Pick<FlowsStore, 'all' | 'defaultFlow'>;
   project: Pick<ProjectStore, 'project'>;
   link: Pick<LinkStore, 'canAct'>;
+  models: Pick<ModelsStore, 'all' | 'default' | 'nameOf' | 'refresh'>;
 }
 
 /**
@@ -30,6 +33,8 @@ export class AddWorkStore {
   note = '';
   /** The flow the work will follow. */
   readonly flowChoice: FlowChoiceStore;
+  /** The model its agent will run with. */
+  readonly modelChoice: ModelChoiceStore;
   files: Upload[] = [];
   /** The branch as the human named it. Empty: the server names it. */
   branchTyped = '';
@@ -44,6 +49,7 @@ export class AddWorkStore {
   ) {
     this.lookup = new IssueLookupStore(api, clock);
     this.flowChoice = new FlowChoiceStore(stores.flows);
+    this.modelChoice = new ModelChoiceStore(stores.models, this.flowChoice);
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
@@ -53,6 +59,7 @@ export class AddWorkStore {
     if (this.isOpen || !this.stores.link.canAct) return;
     this.reset();
     this.isOpen = true;
+    void this.stores.models.refresh();
   }
 
   close(): void {
@@ -151,6 +158,7 @@ export class AddWorkStore {
         : { description: this.description.trim() }),
       ...(note === '' ? {} : { note }),
       ...(this.flowChoice.flow ? { flow: this.flowChoice.flow.id } : {}),
+      ...(this.modelChoice.picked === '' ? {} : { model: this.modelChoice.picked }),
       // The server names the branch unless the human did.
       ...(branch === '' || branch === this.lookup.preview?.branch ? {} : { branch }),
       ...(this.files.length === 0 ? {} : { attachments: this.files.map((file) => file.id) }),
@@ -175,6 +183,7 @@ export class AddWorkStore {
     this.description = '';
     this.note = '';
     this.flowChoice.clear();
+    this.modelChoice.clear();
     this.files = [];
     this.branchTyped = '';
     this.refusal = null;

@@ -2,6 +2,7 @@ import type { Question, Work } from '@t-flow/contract';
 import type { Attachments } from '../attachments/attachments.js';
 import { FlowCourse } from '../flows/flow-course.js';
 import type { Handoffs } from '../handoffs/handoffs.js';
+import type { ModelChoice } from '../models/model-choice.js';
 import { Headcount } from '../work/headcount.js';
 import { LiveLine, type PlacesNow } from '../work/live-line.js';
 import { Progress } from '../work/progress.js';
@@ -21,6 +22,7 @@ export class WorkViews {
     private readonly works: WorkRepository,
     private readonly handoffs: Handoffs,
     private readonly attachments: Attachments,
+    private readonly modelChoice: ModelChoice,
     /** How many agents may run at once. */
     private readonly limit: number,
   ) {}
@@ -66,6 +68,7 @@ export class WorkViews {
       worktree: work.worktree,
       pullRequest: work.pullRequest,
       attachments: this.attachments.countOfWork(work.id),
+      model: { ...this.modelChoice.of(work), running: work.modelRunning },
       usage: work.usage,
     };
   }

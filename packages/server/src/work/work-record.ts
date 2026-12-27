@@ -56,6 +56,10 @@ export interface WorkRecord {
   baseCommit: string;
   worktree: string | null;
   pullRequest: PullRequest | null;
+  /** The model the human picked for it, as it was written. `null`: they picked none. */
+  modelPicked: string | null;
+  /** The model its agent last said it runs with. `null`: not known yet. */
+  modelRunning: string | null;
   usage: Usage;
   /** What its agent's runtime needs to pick the agent up again after a restart. */
   agentReference: string | null;

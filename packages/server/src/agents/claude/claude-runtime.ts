@@ -1,3 +1,4 @@
+import type { Models } from '@t-flow/contract';
 import type { Commands } from '../../system/commands.js';
 import {
   type AgentAssignment,
@@ -7,12 +8,20 @@ import {
   type RuntimeCheck,
 } from '../agent-runtime.js';
 import { type AgentMachine, ClaudeAgent } from './claude-agent.js';
-import { ClaudeConversation } from './claude-conversation.js';
+import { ClaudeConversation, type SignIn } from './claude-conversation.js';
 import type { ClaudeSetup } from './claude-launch.js';
+import { ClaudeSettings } from './claude-settings.js';
+import { ModelList, type OfferedModel } from './model-list.js';
 import { SessionReference } from './session-reference.js';
 
 /** How long Claude Code gets to start and say who is signed in. */
 const CHECK_WITHIN_MS = 30_000;
+
+/** Who is signed in to Claude Code, and the models it offers them. */
+interface ClaudeAccount {
+  signIn: SignIn;
+  offered: OfferedModel[];
+}
 
 /**
  * Runs each agent as a Claude Code process, through the Claude Agent SDK: the same Claude Code
@@ -20,6 +29,9 @@ const CHECK_WITHIN_MS = 30_000;
  * own, working in the worktree of its piece of work.
  */
 export class ClaudeRuntime extends AgentRuntime {
+  private readonly settings: ClaudeSettings;
+  private asked: Promise<ClaudeAccount> | null = null;
+
   constructor(
     private readonly setup: ClaudeSetup,
     private readonly machine: AgentMachine & { commands: Commands },
@@ -27,26 +39,12 @@ export class ClaudeRuntime extends AgentRuntime {
     private readonly directory: string,
   ) {
     super();
+    this.settings = new ClaudeSettings(directory, process.env);
   }
 
-  /** Starts Claude Code once, with no agent and no call to the model, and asks who is signed in. */
   async check(): Promise<RuntimeCheck> {
-    const claude = new ClaudeConversation({
-      cwd: this.directory,
-      settingSources: [],
-      persistSession: false,
-    });
-    let tooLate: NodeJS.Timeout | undefined;
     try {
-      const { signedIn, plan } = await Promise.race([
-        claude.signIn(),
-        new Promise<never>((_resolve, reject) => {
-          tooLate = setTimeout(
-            () => reject(new Error('it did not answer in time')),
-            CHECK_WITHIN_MS,
-          );
-        }),
-      ]);
+      const { signedIn, plan } = (await this.account()).signIn;
       if (!signedIn) {
         return {
           ok: false,
@@ -57,9 +55,21 @@ export class ClaudeRuntime extends AgentRuntime {
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       return { ok: false, text: `Claude Code did not start: ${why.split('\n')[0]}` };
-    } finally {
-      clearTimeout(tooLate);
-      claude.end();
+    }
+  }
+
+  /**
+   * The models are those the account had when the server started. The default is read anew each
+   * time, since the developer may change it in Claude Code at any moment.
+   */
+  async models(): Promise<Models> {
+    try {
+      const [{ offered }, named] = await Promise.all([this.account(), this.settings.model()]);
+      const list = new ModelList(offered);
+      return { default: list.defaultFor(named), models: list.models };
+    } catch (error) {
+      this.machine.log.error('The models Claude Code offers could not be read.', error);
+      return { default: null, models: [] };
     }
   }
 
@@ -80,6 +90,50 @@ export class ClaudeRuntime extends AgentRuntime {
     if (!known) return this.start(assignment, listener);
     await this.endWhatAnEarlierServerLeft(known.session);
     return new ClaudeAgent(assignment, listener, known, this.setup, this.machine);
+  }
+
+  /** What Claude Code says of the account that is signed in. It is asked once, or again if that failed. */
+  private account(): Promise<ClaudeAccount> {
+    this.asked ??= this.askOfTheAccount().catch((error: unknown) => {
+      this.asked = null;
+      throw error;
+    });
+    return this.asked;
+  }
+
+  /** Starts Claude Code, with no agent and no call to the model, and asks who is signed in and what they may use. */
+  private async askOfTheAccount(): Promise<ClaudeAccount> {
+    const claude = new ClaudeConversation({
+      cwd: this.directory,
+      settingSources: [],
+      persistSession: false,
+    });
+    let tooLate: NodeJS.Timeout | undefined;
+    try {
+      const [signIn, offered] = await Promise.race([
+        Promise.all([claude.signIn(), this.offeredBy(claude)]),
+        new Promise<never>((_resolve, reject) => {
+          tooLate = setTimeout(
+            () => reject(new Error('it did not answer in time')),
+            CHECK_WITHIN_MS,
+          );
+        }),
+      ]);
+      return { signIn, offered };
+    } finally {
+      clearTimeout(tooLate);
+      claude.end();
+    }
+  }
+
+  /** The models, or none when Claude Code cannot list them: agents run all the same, on the default. */
+  private async offeredBy(claude: ClaudeConversation): Promise<OfferedModel[]> {
+    try {
+      return await claude.models();
+    } catch (error) {
+      this.machine.log.error('Claude Code did not say which models there are.', error);
+      return [];
+    }
   }
 
   /**

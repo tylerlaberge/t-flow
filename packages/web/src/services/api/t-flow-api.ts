@@ -7,6 +7,7 @@ import type {
   History,
   IssuePreview,
   MessageReceipt,
+  Models,
   Project,
   SendMessage,
   Session,
@@ -27,6 +28,11 @@ export class TFlowApi {
 
   flows(): Promise<Flows> {
     return this.http.get('/api/flows');
+  }
+
+  /** The models an agent can run with, and the one it gets when none is picked. */
+  models(): Promise<Models> {
+    return this.http.get('/api/models');
   }
 
   /** Looks an issue up on GitHub, by number or link, before any work is added from it. */

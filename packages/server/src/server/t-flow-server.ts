@@ -35,6 +35,9 @@ import { Input } from '../http/input.js';
 import { OwnAddress } from '../http/own-address.js';
 import type { Routes } from '../http/routes.js';
 import { WebApp } from '../http/web-app.js';
+import { ModelCatalog } from '../models/model-catalog.js';
+import { ModelChoice } from '../models/model-choice.js';
+import { ModelsRoutes } from '../models/models.routes.js';
 import { FollowThrough } from '../moves/follow-through.js';
 import { Moves } from '../moves/moves.js';
 import { ProjectRoutes } from '../project/project.routes.js';
@@ -132,13 +135,15 @@ export class TFlowServer {
       clock,
     });
 
-    const views = new WorkViews(works, handoffs, attachments, limit);
+    const modelChoice = new ModelChoice(settings.agents.model);
+    const views = new WorkViews(works, handoffs, attachments, modelChoice, limit);
     const stream = new EventStream(ids);
     const announcer = new Announcer(stream, works, views, mailbox, project);
     // Agents are told what moves decide, and their reports are moves: each needs the other.
     const agents = new AgentPool(
       runtime,
       works,
+      modelChoice,
       (work) => new AgentReports(work, reportParts),
       log,
     );
@@ -174,6 +179,7 @@ export class TFlowServer {
     const routes: Routes[] = [
       new ProjectRoutes(project, baseBranch),
       new FlowsRoutes(flows),
+      new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
       new IssueRoutes(issues, input),
       new WorkRoutes(
         {
@@ -219,10 +225,8 @@ export class TFlowServer {
   private static async claude(served: Served, machine: Machine): Promise<AgentRuntime> {
     const { ClaudeRuntime } = await import('../agents/claude/claude-runtime.js');
     const { PluginRoot } = await import('../agents/claude/plugin-root.js');
-    const { model, permissions } = served.settings.agents;
     const setup = {
-      model,
-      permissions,
+      permissions: served.settings.agents.permissions,
       plugin: new PluginRoot(import.meta.dirname).find(),
       readable: [served.folder.files],
     };

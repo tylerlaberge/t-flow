@@ -27,6 +27,8 @@ export interface Flow {
   default: boolean;
   /** What its work is given as when it is added. */
   input: FlowInput;
+  /** The model its work runs with, as the file writes it: `haiku`. `null`: the flow names none. */
+  model: string | null;
   stages: Stage[];
 }
 

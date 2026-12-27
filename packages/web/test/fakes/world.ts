@@ -4,6 +4,7 @@ import type {
   Flows,
   Handoff,
   History,
+  Models,
   Project,
   Session,
   Work,
@@ -34,6 +35,19 @@ export class World {
     file: '.t-flow/flows.yaml',
     flows: [{ ...githubIssue, default: true }, quickFix],
     problem: null,
+  };
+
+  readonly models: Models = {
+    default: 'claude-opus-5-6',
+    models: [
+      { id: 'claude-opus-5-6', alias: 'opus', name: 'Opus 5.6', description: 'For complex work' },
+      {
+        id: 'claude-haiku-5-5',
+        alias: 'haiku',
+        name: 'Haiku 5.5',
+        description: 'For quick answers',
+      },
+    ],
   };
 
   readonly plan: Handoff = {
@@ -195,6 +209,7 @@ export class World {
     return {
       '/api/project': this.project,
       '/api/flows': this.flows,
+      '/api/models': this.models,
       '/api/work': { work: this.works },
       ...perWork,
     };

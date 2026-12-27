@@ -11,7 +11,7 @@ import { twoStageFlow } from '../fakes/flows.js';
 function updatedDatabase(): Database {
   const database = new Database(':memory:');
   database.migrate(MIGRATIONS.filter((migration) => migration.id <= 2));
-  const { model: _unknownThen, ...flow } = { model: null, ...twoStageFlow() };
+  const { model: _unknownThen, ...flow } = twoStageFlow();
   database.run(
     `INSERT INTO work (
        id, title, description, source, flow, state, cycle, position, step_times, resumed, branch,

@@ -1,6 +1,7 @@
 import type { Flow, Step } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { Clipboard } from '../../services/browser/clipboard';
+import type { ModelsStore } from '../models/models-store';
 import type { ProjectStore } from '../project/project-store';
 import { timelineOfFlow } from '../timeline/flow-timeline';
 import { doerName, type Timeline } from '../timeline/timeline';
@@ -33,6 +34,8 @@ export interface FlowCard {
   description: string;
   /** What its work is given as when it is added: `Takes a GitHub issue`. */
   takes: { words: string; icon: 'issue' | 'message' };
+  /** The model its work runs with, when it names one: `Runs with Haiku 5.5`. */
+  runsWith: string | null;
   timeline: Timeline;
   /** True for the first flow, which explains the two shapes once for all of them. */
   explainsShapes: boolean;
@@ -47,6 +50,7 @@ interface FlowsViewStores {
   flows: Pick<FlowsStore, 'flows' | 'all'>;
   works: Pick<WorksStore, 'all'>;
   project: Pick<ProjectStore, 'project'>;
+  models: Pick<ModelsStore, 'nameOf'>;
 }
 
 /** The Flows view: what the flows file configures, read only. */
@@ -105,6 +109,7 @@ export class FlowsViewStore {
         words: `Takes ${shape.takes}`,
         icon: flow.input === 'issue' ? 'issue' : 'message',
       },
+      runsWith: flow.model === null ? null : `Runs with ${this.stores.models.nameOf(flow.model)}`,
       timeline: timelineOfFlow(flow),
       explainsShapes: isFirst,
       returns: this.returnsOf(shape),

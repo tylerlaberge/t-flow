@@ -1,4 +1,12 @@
-import type { Answer, Attachment, Link, Question, QuestionOption, Usage } from '@t-flow/contract';
+import type {
+  Answer,
+  Attachment,
+  Link,
+  Models,
+  Question,
+  QuestionOption,
+  Usage,
+} from '@t-flow/contract';
 
 // The port between T-Flow and whatever runs its agents. T-Flow knows an agent only through
 // these three classes: a runtime that starts agents, a session to speak to one, and a listener
@@ -11,6 +19,8 @@ export interface AgentAssignment {
   title: string;
   /** The folder the agent works in: the work's own git worktree. */
   worktree: string;
+  /** The model the agent runs with, by id or alias. `null`: the runtime picks. */
+  model: string | null;
   /**
    * What the work has cost so far, every earlier run of its agent counted. A runtime whose own
    * count starts again when an agent is picked up goes on from here, so that `used` stays a total.
@@ -127,6 +137,11 @@ export abstract class AgentListener {
   abstract stopped(): Promise<void>;
   /** The agent stopped with an error it cannot recover from. */
   abstract failed(message: string): Promise<void>;
+  /**
+   * The agent says which model it runs with, by its id: on its first turn, and whenever that
+   * changes. It may be another than was asked for.
+   */
+  abstract runsWith(model: string): Promise<void>;
   /** What the work has cost so far, in all: `AgentAssignment.usage` and what the agent spent since. */
   abstract used(usage: Usage): Promise<void>;
   /**
@@ -169,6 +184,11 @@ export abstract class AgentSession {
 export abstract class AgentRuntime {
   /** Whether agents can run here, for the checks at start-up. */
   abstract check(): Promise<RuntimeCheck>;
+  /**
+   * The models an agent can be started with, and the one it gets when the assignment names
+   * none. Both are empty when the runtime cannot say: a model can still be named.
+   */
+  abstract models(): Promise<Models>;
   /** Starts a new agent on a piece of work. It does nothing until it is told something. */
   abstract start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession>;
   /**

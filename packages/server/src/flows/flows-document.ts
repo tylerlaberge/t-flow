@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ModelName } from '../models/model-name.js';
 import { FlowRules } from './flow-rules.js';
 
 const StepSchema = z
@@ -41,6 +42,7 @@ const FlowSchema = z
     description: z.string().trim().optional(),
     default: z.boolean({ error: 'must be true or false' }).optional(),
     input: z.enum(['issue', 'description'], { error: 'must be issue or description' }).optional(),
+    model: ModelName.optional(),
     changes_return_to: z.string().min(1).optional(),
     stages: z
       .array(StageSchema, { error: 'a flow needs at least one stage' })

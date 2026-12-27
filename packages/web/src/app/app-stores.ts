@@ -8,6 +8,7 @@ import { FirstRunStore } from '../stores/board/first-run-store';
 import { FlowsStore } from '../stores/flows/flows-store';
 import { FlowsViewStore } from '../stores/flows/flows-view-store';
 import { LinkStore } from '../stores/link/link-store';
+import { ModelsStore } from '../stores/models/models-store';
 import { ProjectStore } from '../stores/project/project-store';
 import { RouterStore } from '../stores/router/router-store';
 import { ShellStore } from '../stores/shell/shell-store';
@@ -30,6 +31,7 @@ export class AppStores {
   readonly project: ProjectStore;
   readonly works: WorksStore;
   readonly flows: FlowsStore;
+  readonly models: ModelsStore;
   readonly bands: BandsStore;
   readonly attention: AttentionStore;
   readonly shell: ShellStore;
@@ -53,6 +55,7 @@ export class AppStores {
     this.project = new ProjectStore(api, this.link);
     this.works = new WorksStore(api, this.link);
     this.flows = new FlowsStore(api, this.link);
+    this.models = new ModelsStore(api, this.link);
     this.bands = new BandsStore(this.works, this.time);
     this.attention = new AttentionStore(this.bands, this.router, notifier);
     this.shell = new ShellStore(memory, this);
@@ -97,6 +100,7 @@ export class AppStores {
       this.project,
       this.works,
       this.flows,
+      this.models,
       this.shell,
       this.tabSignals,
       this.awayNotices,
