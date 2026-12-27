@@ -27,6 +27,8 @@ export interface Flow {
   default: boolean;
   /** What its work is given as: a GitHub issue, or a description in the human's own words. */
   input: 'issue' | 'description';
+  /** The model its work runs with, as the file writes it: `haiku`. `null`: the flow names none. */
+  model: string | null;
   stages: Stage[];
 }
 
@@ -60,6 +62,37 @@ export interface StepProgress {
   step: string;
   by: Actor;
   state: StepState;
+}
+
+/** A model an agent can run with, as Claude Code offers it to the account that is signed in. */
+export interface Model {
+  /** Its exact id, which always means this model: `claude-haiku-5-5`. */
+  id: string;
+  /** A short name for the newest of its kind, which names this model now: `haiku`. `null`: it has none. */
+  alias: string | null;
+  /** `Haiku 5.5` */
+  name: string;
+  /** What it is good for, in a line. */
+  description: string;
+}
+
+export interface Models {
+  /**
+   * What an agent runs with when neither its work nor its flow names a model: the one of the
+   * settings, or else the one Claude Code picks by itself. `null`: Claude Code did not say.
+   */
+  default: string | null;
+  models: Model[];
+}
+
+/** The model of a piece of work: the one asked for, and the one its agent runs with. */
+export interface WorkModel {
+  /** As it was written: an id or an alias. `null`: nobody named one, so Claude Code picks. */
+  asked: string | null;
+  /** Who named it: you with the work, its flow, or the settings. */
+  askedBy: 'you' | 'flow' | 'settings' | null;
+  /** The id of the model the agent says it runs with. `null` until its first turn. */
+  running: string | null;
 }
 
 export interface Link {
@@ -152,6 +185,7 @@ export interface Work {
     state: 'draft' | 'open' | 'merged' | 'closed';
   } | null;
   attachments: number;
+  model: WorkModel;
   usage: Usage;
 }
 
@@ -286,6 +320,8 @@ export interface AddWork {
   note?: string;
   /** A flow's id. Left out: the default flow. */
   flow?: string;
+  /** The model its agent runs with, by id or alias. Left out: the flow's, or else the default. */
+  model?: string;
   branch?: string;
   /** Ids of files uploaded for it. */
   attachments?: string[];

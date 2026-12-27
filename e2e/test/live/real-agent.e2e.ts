@@ -95,6 +95,28 @@ test.describe('a real agent', () => {
   });
 });
 
+test.describe('a real agent, with a model picked for its work', () => {
+  test('runs with that model, and not with the one of the settings', async ({ api }) => {
+    const { default: ofTheSettings } = await api.models();
+
+    const work = await api.addWork({
+      description: 'Write a greeting',
+      model: 'claude-sonnet-5-6',
+    });
+
+    await expect
+      .poll(async () => (await api.work(work.id)).model.running, SLOW)
+      .toBe('claude-sonnet-5-6');
+    expect(ofTheSettings).not.toBe('claude-sonnet-5-6');
+  });
+
+  test('has models to pick from, which Claude Code offers this account', async ({ api }) => {
+    const { models } = await api.models();
+
+    expect(models.map((model) => model.id)).toContain('claude-haiku-5-5');
+  });
+});
+
 test.describe('a real agent, when the server is killed', () => {
   test.use({ agentPermissions: 'bypass' });
 

@@ -50,6 +50,21 @@ export class AddWorkDialog {
       .getByRole('radio', { name: new RegExp(`^${name}`) });
   }
 
+  /** The model the work's agent will run with, as a list to pick from. */
+  get model(): Locator {
+    return this.dialog.getByRole('combobox', { name: 'Model' });
+  }
+
+  /** The models to pick from. The first stands for picking none. */
+  get models(): Locator {
+    return this.model.getByRole('option');
+  }
+
+  /** The model that is picked now. */
+  get pickedModel(): Locator {
+    return this.model.locator('option:checked');
+  }
+
   /** The file picker behind the drop zone. */
   get fileInput(): Locator {
     return this.dialog.locator('input[type="file"]');

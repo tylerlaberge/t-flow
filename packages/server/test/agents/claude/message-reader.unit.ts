@@ -38,8 +38,10 @@ describe('a whole turn of a real agent', () => {
     ]);
   });
 
-  test('says which plugins Claude Code loaded', () => {
-    expect(only(reports, 'started')).toEqual([{ kind: 'started', plugins: ['t-flow'] }]);
+  test('says which plugins Claude Code loaded, and which model it runs with', () => {
+    expect(only(reports, 'started')).toEqual([
+      { kind: 'started', plugins: ['t-flow'], model: 'claude-haiku-5-5' },
+    ]);
   });
 
   test('shows a command by what was run, and how it ended', () => {

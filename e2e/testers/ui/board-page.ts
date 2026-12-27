@@ -38,6 +38,11 @@ export class BoardRow {
     return this.row.getByRole('button', { name, exact: true });
   }
 
+  /** The model its agent runs with, by its name: "Opus 5.6". */
+  model(name: string): Locator {
+    return this.row.getByText(name, { exact: true });
+  }
+
   /** The chip a row carries from its second cycle on. */
   get cycle(): Locator {
     return this.row.getByText(/^Cycle \d+$/);

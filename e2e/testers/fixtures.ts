@@ -25,6 +25,8 @@ export interface Options {
   defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
   agentLimit: number;
+  /** The model the settings name for every agent. `null`: they name none. */
+  agentModel: string | null;
   /** Whether the server finds the GitHub CLI, and finds it signed in. */
   github: GitHubState;
   /** Puppet agents, which a test drives, everywhere but in the live tests. */
@@ -74,18 +76,20 @@ export const test = base.extend<Testers & Options>({
   flows: ['owner.yaml', { option: true }],
   defaultFlowTakes: ['description', { option: true }],
   agentLimit: [4, { option: true }],
+  agentModel: [null, { option: true }],
   github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
 
   project: async (
-    { flows, defaultFlowTakes, agentLimit, github, agentRuntime, agentPermissions },
+    { flows, defaultFlowTakes, agentLimit, agentModel, github, agentRuntime, agentPermissions },
     use,
   ) => {
     const project = await TempProject.create({
       flows,
       defaultFlowTakes,
       agentLimit,
+      agentModel,
       github,
       runtime: agentRuntime,
       permissions: agentPermissions,

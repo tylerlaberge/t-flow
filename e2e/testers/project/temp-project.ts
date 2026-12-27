@@ -40,6 +40,8 @@ export interface ProjectOptions {
   defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
   agentLimit: number;
+  /** The model the settings name for every agent. `null`: they name none. */
+  agentModel: string | null;
   /** Whether the GitHub CLI is there for the server, and signed in. */
   github: GitHubState;
   runtime: AgentRuntime;
@@ -217,17 +219,18 @@ export class TempProject {
 
   /** Puppet agents, so that a test says what each agent does, and worktrees inside the test's folder. */
   private writeSettings(): Promise<void> {
-    const forClaude = [
-      `  model: ${process.env.T_FLOW_LIVE_MODEL ?? 'claude-haiku-5-5'}`,
-      `  permissions: ${this.options.permissions}`,
-    ];
+    const { runtime, permissions } = this.options;
+    const model =
+      this.options.agentModel ??
+      (runtime === 'claude' ? (process.env.T_FLOW_LIVE_MODEL ?? 'claude-haiku-5-5') : null);
     return this.write(
       '.t-flow/settings.yaml',
       [
         'agents:',
-        `  runtime: ${this.options.runtime}`,
+        `  runtime: ${runtime}`,
         `  limit: ${this.options.agentLimit}`,
-        ...(this.options.runtime === 'claude' ? forClaude : []),
+        ...(model === null ? [] : [`  model: ${model}`]),
+        ...(runtime === 'claude' ? [`  permissions: ${permissions}`] : []),
         'worktrees:',
         `  directory: ${this.worktreesDirectory}`,
         '',

@@ -1,0 +1,32 @@
+# Two flows of one shape: the second names the model its work runs with.
+
+flows:
+  feature:
+    name: Feature
+    description: It names no model, so its agents run with the default.
+    default: true
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Do the work
+            guidance: Do what was described.
+          - by: human
+            name: Check the work
+            guidance: You check the result.
+
+  chore:
+    name: Chore
+    description: For small work, on a small model.
+    model: haiku
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Do the chore
+            guidance: Do what was described.
+          - by: human
+            name: Check the chore
+            guidance: You check the result.

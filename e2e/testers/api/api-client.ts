@@ -8,6 +8,7 @@ import type {
   Handoff,
   History,
   IssuePreview,
+  Models,
   Project,
   QueuedMessage,
   Session,
@@ -49,6 +50,11 @@ export class ApiClient {
 
   flows(): Promise<Flows> {
     return this.get('/api/flows');
+  }
+
+  /** The models an agent can run with, and the one it gets when none is named. */
+  models(): Promise<Models> {
+    return this.get('/api/models');
   }
 
   /** Looks an issue up on GitHub, by number or link, to preview it before adding work. */

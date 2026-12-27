@@ -143,6 +143,11 @@ export class PuppetAgent {
     return this.act({ act: 'usage', ...usage });
   }
 
+  /** Says it runs with this model from now on, as Claude Code does when it changes to another by itself. */
+  runsWith(model: string): Promise<void> {
+    return this.act({ act: 'run-with', model });
+  }
+
   /** Puts a file in its worktree, as its tools would. */
   async writes(pathInWorktree: string, content: string | Uint8Array): Promise<void> {
     const work = await this.api.work(this.workId);
