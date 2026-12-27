@@ -1,0 +1,15 @@
+{
+  "name": "t-flow",
+  "displayName": "T-Flow",
+  "description": "Run several Claude Code agents at once, each taking one piece of work through the stages you configure and stopping at every gate until you approve. Say \"enter flow state\" to start it.",
+  "version": "1000.0.0",
+  "author": {
+    "name": "tylerlaberge"
+  },
+  "homepage": "https://github.com/tylerlaberge/t-flow",
+  "repository": "https://github.com/tylerlaberge/t-flow",
+  "keywords": ["agents", "workflow", "tdd", "code-review", "kanban"],
+  "network": {
+    "hosts": ["registry.npmjs.org", "api.anthropic.com", "github.com", "api.github.com"]
+  }
+}
