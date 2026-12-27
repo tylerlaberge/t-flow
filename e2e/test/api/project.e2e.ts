@@ -135,3 +135,39 @@ test.describe('a repository with no settings file', () => {
     expect(settings.stderr).toContain('agents.limit');
   });
 });
+
+test.describe('what an agent may do without asking', () => {
+  test('is left to Claude Code’s auto mode when the settings do not say', async ({
+    project,
+    cli,
+  }) => {
+    await project.delete('.t-flow/settings.yaml');
+
+    const settings = await cli.run('settings');
+
+    expect(settings.exitCode).toBe(0);
+    expect(settings.stdout).toContain('agents.permissions: auto');
+  });
+
+  test('can be set to auto by name', async ({ project, cli }) => {
+    await project.write('.t-flow/settings.yaml', 'agents:\n  permissions: auto\n');
+
+    const settings = await cli.run('settings');
+
+    expect(settings.exitCode).toBe(0);
+    expect(settings.stdout).toContain('agents.permissions: auto');
+  });
+
+  test('any other word is refused, and the four settings there are get named', async ({
+    project,
+    cli,
+  }) => {
+    await project.write('.t-flow/settings.yaml', 'agents:\n  permissions: everything\n');
+
+    const settings = await cli.run('settings');
+
+    expect(settings.exitCode).toBe(1);
+    expect(settings.stderr).toContain('agents.permissions');
+    expect(settings.stderr).toContain('auto, accept-edits, ask or bypass');
+  });
+});

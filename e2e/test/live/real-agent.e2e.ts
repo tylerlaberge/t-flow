@@ -133,3 +133,36 @@ test.describe('a real agent, when the server is killed', () => {
     expect(await works.file(work, 'color.txt')).toContain('Red');
   });
 });
+
+test.describe('a real agent, in auto mode', () => {
+  test.use({ agentPermissions: 'auto' });
+
+  test('runs a harmless command without asking the human, and finishes its step', async ({
+    api,
+    works,
+  }) => {
+    const work = await api.addWork({ description: 'Run a command', flow: 'command' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).not.toBe('working');
+
+    const { entries } = await api.session(work.id);
+    expect(entries.filter((entry) => entry.kind === 'question')).toEqual([]);
+    expect(await api.work(work.id)).toMatchObject({
+      state: 'waiting',
+      handoff: { title: 'command run' },
+    });
+    expect(await works.file(work, 'done.txt')).toContain('finished');
+  });
+
+  test('still puts its own questions to the human', async ({ api, works }) => {
+    const work = await api.addWork({ description: 'Pick a color', flow: 'ask' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('asking');
+    const { question } = await api.work(work.id);
+
+    await api.answer(work.id, { option: 'Blue' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+    expect(question).toMatchObject({ kind: 'question', question: 'Which color?' });
+    expect(await works.file(work, 'color.txt')).toContain('Blue');
+  });
+});

@@ -24,8 +24,11 @@ export type GitHubState = 'signed-in' | 'signed-out' | 'not-installed';
 /** What runs as an agent: a puppet a test drives, or Claude itself (the live tests only). */
 export type AgentRuntime = 'puppet' | 'claude';
 
-/** What a real agent may do without asking the human: nothing, edit files, or anything. */
-export type AgentPermissions = 'ask' | 'accept-edits' | 'bypass';
+/**
+ * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
+ * nothing, edits to files, or anything.
+ */
+export type AgentPermissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 
 export interface ProjectOptions {
   /** A file of `fixtures/flows`, or `null` for a repository that has never run T-Flow. */
