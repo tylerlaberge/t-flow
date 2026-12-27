@@ -1,0 +1,296 @@
+// What T-Flow's API answers with, as the tests read it. These shapes are the contract the tests
+// pin: the server's own types replace them once it exists.
+
+/** Who does a step: the agent, or the human at a gate. */
+export type Actor = 'agent' | 'human';
+
+export interface Step {
+  id: string;
+  name: string;
+  by: Actor;
+  /** What the agent is told at this step, or what the human judges. */
+  guidance: string;
+  /** For a human's step: the id of the stage a request for changes returns to. `null`: it cannot go back. */
+  changesReturnTo: string | null;
+}
+
+export interface Stage {
+  id: string;
+  name: string;
+  steps: Step[];
+}
+
+export interface Flow {
+  id: string;
+  name: string;
+  description: string;
+  default: boolean;
+  stages: Stage[];
+}
+
+export interface Flows {
+  /** The flows file, relative to the repository: `.t-flow/flows.yaml`. */
+  file: string;
+  flows: Flow[];
+  /** Set when the file on disk is not valid. `flows` is then the last valid reading. */
+  problem: { message: string; issues: string[] } | null;
+}
+
+/**
+ * Where a piece of work stands.
+ * - `queued`: waits for a free agent.
+ * - `working`: its agent is working on a step.
+ * - `waiting`: a human's step is open: a gate.
+ * - `asking`: its agent asked a question, needs a permission, or stopped and waits for a reply.
+ * - `paused`: the human paused it.
+ * - `interrupted`: the server stopped while its agent ran a command, and it waits to be resumed.
+ * - `failed`: its agent stopped with an error.
+ * - `done`: its last step is complete.
+ */
+export type WorkState =
+  'queued' | 'working' | 'waiting' | 'asking' | 'paused' | 'interrupted' | 'failed' | 'done';
+
+export type StepState = 'not-started' | Exclude<WorkState, 'done'> | 'done';
+
+/** One step of the work's flow, in the current cycle. */
+export interface StepProgress {
+  stage: string;
+  step: string;
+  by: Actor;
+  state: StepState;
+}
+
+export interface Link {
+  label: string;
+  url: string;
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  mediaType: string;
+  size: number;
+  /** Who added it. */
+  by: 'you' | 'agent';
+  /** The stage the work was in when it was added: its last, for finished work. `null`: it came with the work. */
+  stage: string | null;
+  cycle: number;
+  caption: string | null;
+  /** Where its bytes are served. */
+  url: string;
+}
+
+/** What an agent hands over when it finishes a step. */
+export interface Handoff {
+  id: string;
+  cycle: number;
+  stage: string;
+  /** The agent's step that produced it. */
+  step: string;
+  title: string;
+  /** One line for the board. */
+  brief: string | null;
+  /** Markdown. */
+  summary: string;
+  links: Link[];
+  attachments: Attachment[];
+  /** What the human decided at the gate it opened. `null`: not decided, or no gate followed. */
+  decision: { kind: 'approved' | 'changes-requested'; note: string | null } | null;
+}
+
+export interface Question {
+  id: string;
+  /** `reply`: the agent stopped without handing over, and waits for a message. */
+  kind: 'question' | 'permission' | 'reply';
+  question: string;
+  detail: string | null;
+  options: { label: string; description: string | null }[];
+}
+
+export type WorkSource =
+  { kind: 'described' } | { kind: 'issue'; repository: string; number: number; url: string };
+
+export interface Work {
+  id: string;
+  title: string;
+  description: string;
+  /** What the human added for the agent when adding the work. */
+  note: string | null;
+  source: WorkSource;
+  /** The flow as it was when the work was added. */
+  flow: Flow;
+  state: WorkState;
+  /** True when the next move is the human's: a gate, a question, a failure, an interrupted command. */
+  needsYou: boolean;
+  /** 1 at first. Each request for changes starts the next. */
+  cycle: number;
+  /** The name of the current stage and step. Both `null` once the work is done. */
+  stage: string | null;
+  step: string | null;
+  steps: StepProgress[];
+  /** The last request for changes: the gate it was made at and the stage it returned to. */
+  sentBack: { from: string; to: string; inCycle: number } | null;
+  /** One line on what is happening now. */
+  live: string | null;
+  /** 1 for the next to start. `null` when not queued. */
+  queuePosition: number | null;
+  /** True once the work was picked up again after the server stopped. */
+  resumed: boolean;
+  failure: string | null;
+  /** The open question, when the work is `asking`. */
+  question: Question | null;
+  /** What the agent handed over for the open gate, when the work is `waiting` on one. */
+  handoff: Handoff | null;
+  branch: string;
+  /** `null` once the work is done or removed. */
+  worktree: string | null;
+  pullRequest: {
+    number: number;
+    url: string;
+    state: 'draft' | 'open' | 'merged' | 'closed';
+  } | null;
+  attachments: number;
+  usage: Usage;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}
+
+interface EntryBase {
+  id: string;
+  /** Rises by one with each entry of a piece of work. */
+  seq: number;
+  cycle: number;
+  stage: string | null;
+  step: string | null;
+}
+
+/** One line of a session's transcript. */
+export type Entry = EntryBase &
+  (
+    | { kind: 'instruction'; text: string }
+    | { kind: 'message'; text: string; attachments: Attachment[] }
+    | { kind: 'text'; text: string }
+    | { kind: 'thinking'; seconds: number; text: string | null }
+    | {
+        kind: 'tool';
+        tool: string;
+        /** What it was called with, in a line: a command, a path, a pattern. */
+        title: string;
+        state: 'running' | 'done' | 'failed' | 'interrupted';
+        /** Its outcome in a few words: `exit 1 · 2 failed, 9 passed`. */
+        result: string | null;
+        output: string | null;
+        /** A unified diff, for a tool that changed a file. */
+        diff: string | null;
+        /** The entry of the subagent call this call was made inside. */
+        parent: string | null;
+      }
+    | { kind: 'todos'; items: { text: string; state: 'done' | 'current' | 'pending' }[] }
+    | { kind: 'handoff'; handoff: string; title: string }
+    | { kind: 'question'; question: Question; answer: string | null }
+    | { kind: 'marker'; marker: Marker; note: string | null }
+  );
+
+/** Where the work changed hands, and when the system spoke. */
+export type Marker =
+  | 'added'
+  | 'step-started'
+  | 'approved'
+  | 'changes-requested'
+  | 'paused'
+  | 'resumed'
+  | 'interrupted'
+  | 'server-restarted'
+  | 'failed'
+  | 'retried'
+  | 'done';
+
+export type EntryOf<Kind extends Entry['kind']> = Extract<Entry, { kind: Kind }>;
+
+/** A message from the human that the agent has not read yet. */
+export interface QueuedMessage {
+  id: string;
+  text: string;
+  attachments: Attachment[];
+}
+
+export interface Session {
+  entries: Entry[];
+  queued: QueuedMessage[];
+}
+
+export interface HistoryEvent {
+  what: 'added' | 'step-done' | 'approved' | 'changes-requested' | 'marked-done' | 'now';
+  stage: string | null;
+  step: string | null;
+  by: 'you' | 'agent';
+  note: string | null;
+  /** The handoff judged at this event, or made by it. */
+  handoff: string | null;
+}
+
+export interface History {
+  /** Newest cycle first, and within a cycle the newest event first. */
+  cycles: { cycle: number; current: boolean; events: HistoryEvent[] }[];
+}
+
+export interface IssuePreview {
+  repository: string;
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  state: 'open' | 'closed';
+  labels: string[];
+  comments: number;
+}
+
+export interface StartupCheck {
+  id: 'agent' | 'github' | 'git' | 'limit';
+  ok: boolean;
+  text: string;
+}
+
+export interface Project {
+  /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
+  repository: string;
+  directory: string;
+  flowsFile: string;
+  version: string;
+  agents: { limit: number; running: number; queued: number };
+  /** How many pieces of work wait on the human. */
+  needsYou: number;
+  checks: StartupCheck[];
+  usageToday: Usage;
+  /** Set when this server took over work that an earlier one left. */
+  restored: { resumed: number; waitingOnYou: number; gatesOpen: number } | null;
+}
+
+export interface Upload {
+  id: string;
+  name: string;
+  size: number;
+}
+
+export interface AddWork {
+  /** An issue's number or link. Either this or `description`. */
+  issue?: string | number;
+  /** The work in the human's words. Its first line is the title. */
+  description?: string;
+  note?: string;
+  /** A flow's id. Left out: the default flow. */
+  flow?: string;
+  branch?: string;
+  /** Ids of files uploaded for it. */
+  attachments?: string[];
+}
+
+export interface ServerEvent {
+  id: string;
+  type: 'work' | 'removed' | 'session' | 'project' | 'flows';
+  data: unknown;
+}

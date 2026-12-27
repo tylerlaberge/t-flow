@@ -1,0 +1,152 @@
+# The flows the tests run on: the owner's own five-stage flow, a short one and a long one.
+# The shapes differ on purpose, so that nothing in T-Flow can depend on a stage's name or count.
+
+flows:
+  github-issue:
+    name: GitHub issue
+    description: "For work that starts from an issue: plan it, pin it with tests, build it, review it, merge it."
+    default: true
+    changes_return_to: plan
+    stages:
+      - id: plan
+        name: Plan
+        steps:
+          - by: agent
+            name: Write the plan
+            guidance: |
+              Read the issue and the code it touches. Write a plan: the goal, the approach, the
+              files, the tests you will write first, and what you need to ask. Change no code.
+          - by: human
+            name: Approve the plan
+            guidance: You judge the plan the agent hands over.
+      - id: tdd
+        name: TDD
+        steps:
+          - by: agent
+            name: Write the tests first
+            guidance: |
+              Use the tdd skill, first half. Write failing tests that pin what the plan promises.
+              Commit them alone, as the first commit, and open a draft pull request. Do not implement.
+          - by: human
+            name: Review the tests
+            guidance: "You judge the tests: the commit, its files and its diff."
+      - id: develop
+        name: Develop
+        steps:
+          - by: agent
+            name: Implement
+            guidance: |
+              Use the tdd skill, second half. Make the tests pass without changing them. Record a
+              video or screenshots that show the feature working, and attach them.
+      - id: review
+        name: Review
+        steps:
+          - by: agent
+            name: Run the code-review agent
+            guidance: |
+              Start the code-reviewer agent on the diff against main. Fix what it finds that belongs
+              to this work. List what does not.
+          - by: human
+            name: Approve the code
+            guidance: "You judge the code: the pull request, the findings and the recordings."
+      - id: merge
+        name: Merge
+        steps:
+          - by: human
+            name: Merge
+            guidance: You merge the pull request, then mark the work done.
+            changes_return_to: none
+
+  quick-fix:
+    name: Quick fix
+    description: "For a small, obvious change: no plan, no tests first. One look before it merges."
+    changes_return_to: fix
+    stages:
+      - id: fix
+        name: Fix
+        steps:
+          - by: agent
+            name: Make the fix
+            guidance: Make the smallest change that does what was asked. Open a pull request.
+      - id: check
+        name: Check
+        steps:
+          - by: agent
+            name: Run the checks
+            guidance: Run the checks and the tests near the change. Fix what fails. Say what you ran.
+          - by: human
+            name: Look it over
+            guidance: You judge the diff and the result of the checks.
+      - id: merge
+        name: Merge
+        steps:
+          - by: human
+            name: Merge
+            guidance: You merge the pull request, then mark the work done.
+            changes_return_to: none
+
+  hardened-change:
+    name: Hardened change
+    description: "For changes to secrets, auth and billing: a threat model first, a security review before release."
+    changes_return_to: design
+    stages:
+      - id: threat-model
+        name: Threat model
+        steps:
+          - by: agent
+            name: Draft the threat model
+            guidance: List what this change protects, who could attack it and how. Say what is out of scope.
+          - by: human
+            name: Approve the threat model
+            guidance: You judge the threat model.
+            changes_return_to: threat-model
+      - id: design
+        name: Design
+        steps:
+          - by: agent
+            name: Write the design note
+            guidance: Write the design that answers the threat model.
+          - by: human
+            name: Approve the design
+            guidance: You judge the design note.
+      - id: tests-first
+        name: Tests first
+        steps:
+          - by: agent
+            name: Write failing tests
+            guidance: Use the tdd skill, first half.
+          - by: human
+            name: Review the tests
+            guidance: You judge the tests.
+      - id: implement
+        name: Implement
+        steps:
+          - by: agent
+            name: Implement
+            guidance: Use the tdd skill, second half.
+      - id: security-review
+        name: Security review
+        steps:
+          - by: agent
+            name: Run the security-review agent
+            guidance: Start the security-review agent on the change, against the threat model.
+          - by: agent
+            name: Fix the findings
+            guidance: Fix each finding, with a test. Ask before a fix that reaches outside this change.
+          - by: human
+            name: Approve the security review
+            guidance: You judge the findings and their fixes.
+            changes_return_to: implement
+      - id: performance-verification
+        name: Performance verification
+        steps:
+          - by: agent
+            name: Run the load profile
+            guidance: Run the load profile and compare it with the last release.
+      - id: release-sign-off
+        name: Release sign-off
+        steps:
+          - by: human
+            name: Sign off and merge
+            guidance: You sign the release off and merge.
+            changes_return_to: implement

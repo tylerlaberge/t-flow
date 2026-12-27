@@ -1,0 +1,102 @@
+import type { Locator, Page } from '@playwright/test';
+import { Timeline } from './timeline.js';
+
+export type BoardSection = 'Needs you' | 'In flight' | 'Done today';
+
+/** One piece of work on the board: a row that reads, left to right, as a sentence. */
+export class BoardRow {
+  readonly timeline: Timeline;
+
+  constructor(readonly row: Locator) {
+    this.timeline = new Timeline(row);
+  }
+
+  /** The row's title, which opens the work. */
+  get title(): Locator {
+    return this.row.getByRole('heading', { level: 3 }).getByRole('link');
+  }
+
+  /** The mark at the row's edge, named for the work's state: "Agent working", "Failed". */
+  stateMark(name: string): Locator {
+    return this.row.getByRole('img', { name, exact: true });
+  }
+
+  /** The tag that says whose turn it is: Agent, You, Failed, Queued, Paused, Interrupted. */
+  turn(name: string): Locator {
+    return this.row.getByText(name, { exact: true });
+  }
+
+  /** A link that opens the work where the human is needed: Review, Answer, Mark done. */
+  open(name: 'Review' | 'Answer' | 'Mark done'): Locator {
+    return this.row.getByRole('link', { name, exact: true });
+  }
+
+  /** A button that acts from the row: Retry, Resume, Start now, Pause the agent. */
+  action(
+    name: 'Retry' | 'Resume' | 'Start now' | 'Pause the agent' | 'Message the agent',
+  ): Locator {
+    return this.row.getByRole('button', { name, exact: true });
+  }
+
+  /** The chip a row carries from its second cycle on. */
+  get cycle(): Locator {
+    return this.row.getByText(/^Cycle \d+$/);
+  }
+}
+
+/** The board: every piece of work as a row, in three sections. */
+export class BoardPage {
+  constructor(private readonly page: Page) {}
+
+  section(name: BoardSection): Locator {
+    return this.page.getByRole('region', { name });
+  }
+
+  /** The heading of a section, which carries its count: "Needs you 02". */
+  heading(name: BoardSection): Locator {
+    return this.section(name).getByRole('heading', { level: 2 });
+  }
+
+  /** The row of the work with this title, wherever it is on the board. */
+  row(title: string): BoardRow {
+    return new BoardRow(this.page.getByRole('article', { name: title, exact: true }));
+  }
+
+  /** The row of the work with this title, if it is in this section. */
+  rowIn(section: BoardSection, title: string): BoardRow {
+    return new BoardRow(this.section(section).getByRole('article', { name: title, exact: true }));
+  }
+
+  /** Every row of a section, top to bottom. Read their titles with `toHaveText([...])`. */
+  titlesIn(section: BoardSection): Locator {
+    return this.section(section).getByRole('heading', { level: 3 });
+  }
+
+  /** The line that opens the folded Done section. */
+  get showDone(): Locator {
+    return this.section('Done today').getByRole('button', { name: /Done today/ });
+  }
+
+  // The first run, before any work
+
+  get emptyHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'The line is clear.' });
+  }
+
+  get emptyAddWork(): Locator {
+    return this.page.getByRole('main').getByRole('button', { name: 'Add work' });
+  }
+
+  get seeYourFlows(): Locator {
+    return this.page.getByRole('link', { name: 'See your flows' });
+  }
+
+  /** The default flow, drawn on the empty board. */
+  get defaultFlow(): Locator {
+    return this.page.getByRole('group', { name: 'Your default flow' });
+  }
+
+  get startupChecks(): Locator {
+    return this.page.getByRole('list', { name: 'Checks at start-up' }).getByRole('listitem');
+  }
+}

@@ -1,0 +1,76 @@
+# Flows for the live tests, which run a real Claude agent. Each asks for something small and
+# exact, so that a cheap model does it the same way every time.
+
+flows:
+  hand-over:
+    name: Hand over
+    default: true
+    stages:
+      - id: write
+        name: Write
+        steps:
+          - by: agent
+            name: Write the file
+            guidance: |
+              Create a file named hello.txt in the current directory that contains exactly the
+              word hello. Then hand the step over with the title "hello.txt written".
+          - by: human
+            name: Check the file
+            guidance: You check that the file is there.
+      - id: extend
+        name: Extend
+        steps:
+          - by: agent
+            name: Add the note
+            guidance: |
+              The human's note names one word. Append that word to hello.txt on a line of its
+              own. Then hand the step over with the title "note added".
+          - by: human
+            name: Check the note
+            guidance: You check that the word was added.
+
+  ask:
+    name: Ask
+    stages:
+      - id: choose
+        name: Choose
+        steps:
+          - by: agent
+            name: Ask for the color
+            guidance: |
+              Ask the human one question with the AskUserQuestion tool: "Which color?", with
+              exactly two options, Red and Blue. Write the answer's label to color.txt. Then hand
+              the step over with the title "color written".
+          - by: human
+            name: Check the color
+            guidance: You check the color.
+
+  command:
+    name: Command
+    stages:
+      - id: run
+        name: Run
+        steps:
+          - by: agent
+            name: Run the command
+            guidance: |
+              Run this exact shell command as one Bash call: sleep 20 && echo finished > done.txt
+              When it has run, hand the step over with the title "command run".
+          - by: human
+            name: Check the result
+            guidance: You check that done.txt is there.
+
+  proof:
+    name: Proof
+    stages:
+      - id: prove
+        name: Prove
+        steps:
+          - by: agent
+            name: Attach the proof
+            guidance: |
+              Create a file named proof.txt that contains the word proven. Attach it to the work
+              with the caption "The proof". Then hand the step over with the title "proof attached".
+          - by: human
+            name: Check the proof
+            guidance: You check the attachment.

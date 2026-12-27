@@ -1,0 +1,135 @@
+import type { EntryOf } from '../../testers/api/types.js';
+import { expect, test } from '../../testers/fixtures.js';
+
+// Every other test drives a puppet agent. These few run T-Flow with a real Claude agent, to
+// prove the parts a puppet cannot: that Claude is told its step, that its tools reach T-Flow,
+// that its questions and permissions reach the human, and that it comes back after a crash.
+//
+// They cost a few cents and take minutes, so they run only when asked for: `npm run e2e:live`.
+// They use the Claude login or the ANTHROPIC_API_KEY of the machine they run on.
+
+test.use({ agentRuntime: 'claude', flows: 'live.yaml' });
+
+/** How long a real agent may take over one step. */
+const SLOW = { timeout: 240_000, intervals: [2_000] };
+
+test.describe('a real agent', () => {
+  test('does its step in its own worktree, and hands it over through T-Flow', async ({
+    api,
+    works,
+  }) => {
+    const work = await api.addWork({ description: 'Write a greeting' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    expect(await api.work(work.id)).toMatchObject({
+      step: 'Check the file',
+      handoff: { title: 'hello.txt written' },
+    });
+    expect((await works.file(work, 'hello.txt')).trim()).toBe('hello');
+  });
+
+  test('its session shows the tools it used, its handoff and what it cost', async ({ api }) => {
+    const work = await api.addWork({ description: 'Write a greeting' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    const { entries } = await api.session(work.id);
+
+    const tools = entries.filter((entry): entry is EntryOf<'tool'> => entry.kind === 'tool');
+    expect(tools.some((tool) => tool.title.includes('hello.txt') && tool.state === 'done')).toBe(
+      true,
+    );
+    expect(entries.some((entry) => entry.kind === 'handoff')).toBe(true);
+    expect((await api.work(work.id)).usage.inputTokens).toBeGreaterThan(0);
+  });
+
+  test('is told the human’s note when a gate is approved, and acts on it', async ({
+    api,
+    works,
+  }) => {
+    const work = await api.addWork({ description: 'Write a greeting' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    await api.approve(work.id, 'The word is: marmalade');
+
+    await expect.poll(async () => (await api.work(work.id)).step, SLOW).toBe('Check the note');
+    expect(await works.file(work, 'hello.txt')).toContain('marmalade');
+  });
+
+  test('asks the human a question with answers to pick, and uses the answer', async ({
+    api,
+    works,
+  }) => {
+    const work = await api.addWork({ description: 'Pick a color', flow: 'ask' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('asking');
+    const { question } = await api.work(work.id);
+
+    await api.answer(work.id, { option: 'Blue' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+    expect(question?.options.map((option) => option.label)).toEqual(['Red', 'Blue']);
+    expect(await works.file(work, 'color.txt')).toContain('Blue');
+  });
+
+  test('asks before it runs a command, and runs it once allowed', async ({ api, works }) => {
+    const work = await api.addWork({ description: 'Run a command', flow: 'command' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('asking');
+    const { question } = await api.work(work.id);
+
+    await api.answer(work.id, { option: 'Allow once' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+    expect(question).toMatchObject({ kind: 'permission' });
+    expect(question?.question).toContain('sleep 20');
+    expect(await works.file(work, 'done.txt')).toContain('finished');
+  });
+
+  test('attaches a file as proof', async ({ api }) => {
+    const work = await api.addWork({ description: 'Prove it', flow: 'proof' });
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    expect(await api.attachments(work.id)).toMatchObject([
+      { name: 'proof.txt', by: 'agent', stage: 'Prove', caption: 'The proof' },
+    ]);
+  });
+});
+
+test.describe('a real agent, when the server is killed', () => {
+  test.use({ agentPermissions: 'bypass' });
+
+  test('waits to be resumed when it was in a command, then finishes its step', async ({
+    api,
+    works,
+    server,
+  }) => {
+    const work = await api.addWork({ description: 'Run a command', flow: 'command' });
+    await expect.poll(async () => (await api.work(work.id)).live, SLOW).toContain('sleep 20');
+
+    await server.crashAndRestart();
+    const interrupted = await api.work(work.id);
+    await api.resume(work.id);
+
+    expect(interrupted.state).toBe('interrupted');
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+    expect((await api.work(work.id)).handoff?.title).toBe('command run');
+    expect(await works.file(work, 'done.txt')).toContain('finished');
+  });
+
+  test('still has its question after the restart, and goes on once it is answered', async ({
+    api,
+    works,
+    server,
+  }) => {
+    const work = await api.addWork({ description: 'Pick a color', flow: 'ask' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('asking');
+
+    await server.crashAndRestart();
+    const restored = await api.work(work.id);
+    await api.answer(work.id, { option: 'Red' });
+
+    expect(restored).toMatchObject({ state: 'asking', question: { question: 'Which color?' } });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+    expect(await works.file(work, 'color.txt')).toContain('Red');
+  });
+});

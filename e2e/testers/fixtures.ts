@@ -1,0 +1,122 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { test as base, expect } from '@playwright/test';
+import { PuppetAgents } from './agent/puppet-agent.js';
+import { ApiClient } from './api/api-client.js';
+import { WorkDriver } from './flow/work-driver.js';
+import {
+  type AgentPermissions,
+  type AgentRuntime,
+  type GitHubState,
+  TempProject,
+} from './project/temp-project.js';
+import { TFlowCli, TFlowServer } from './server/t-flow-server.js';
+import { TFlowApp } from './ui/t-flow-app.js';
+
+/** What a test may set with `test.use({ ... })` before its project is made. */
+export interface Options {
+  /** The file of `fixtures/flows` the project starts with. `null`: T-Flow has never run here. */
+  flows: string | null;
+  /** How many agents may run at once. */
+  agentLimit: number;
+  /** Whether the server finds the GitHub CLI, and finds it signed in. */
+  github: GitHubState;
+  /** Puppet agents, which a test drives, everywhere but in the live tests. */
+  agentRuntime: AgentRuntime;
+  /** What a real agent may do without asking. */
+  agentPermissions: AgentPermissions;
+}
+
+export interface Testers {
+  /** A git repository made for this test. */
+  project: TempProject;
+  /** The `t-flow` command, run in the project. */
+  cli: TFlowCli;
+  /** A T-Flow server for the project, not started: for a test of the start itself. */
+  idleServer: TFlowServer;
+  /** That server, started. A test that never asks for it starts none. */
+  server: TFlowServer;
+  /** The server's HTTP API. */
+  api: ApiClient;
+  /** The agents, with the test holding their strings. */
+  agents: PuppetAgents;
+  /** Adds work and walks it to where a test begins. */
+  works: WorkDriver;
+  /** The files of `fixtures/files`, to attach. */
+  samples: SampleFiles;
+  /** The app, open in a browser on the server. */
+  app: TFlowApp;
+}
+
+/** The sample files a test attaches: a screenshot, a recording, a log, a query. */
+export class SampleFiles {
+  readonly screenshot = this.path('degraded-badge-sketch.png');
+  readonly recording = this.path('dlq-replay-selected.webm');
+  readonly log = this.path('vitest-dlq.log');
+  readonly query = this.path('failure-streak-query.sql');
+
+  path(name: string): string {
+    return fileURLToPath(new URL(`../fixtures/files/${name}`, import.meta.url));
+  }
+
+  bytes(path: string): Promise<Buffer> {
+    return readFile(path);
+  }
+}
+
+export const test = base.extend<Testers & Options>({
+  flows: ['owner.yaml', { option: true }],
+  agentLimit: [4, { option: true }],
+  github: ['signed-in', { option: true }],
+  agentRuntime: ['puppet', { option: true }],
+  agentPermissions: ['accept-edits', { option: true }],
+
+  project: async ({ flows, agentLimit, github, agentRuntime, agentPermissions }, use) => {
+    const project = await TempProject.create({
+      flows,
+      agentLimit,
+      github,
+      runtime: agentRuntime,
+      permissions: agentPermissions,
+    });
+    await use(project);
+    await project.remove();
+  },
+
+  cli: async ({ project }, use) => {
+    await use(new TFlowCli(project));
+  },
+
+  idleServer: async ({ project }, use) => {
+    const server = new TFlowServer(project);
+    await use(server);
+    await server.shutDown();
+  },
+
+  server: async ({ idleServer }, use) => {
+    await idleServer.start();
+    await use(idleServer);
+  },
+
+  api: async ({ server }, use) => {
+    await use(new ApiClient(server));
+  },
+
+  agents: async ({ api }, use) => {
+    await use(new PuppetAgents(api));
+  },
+
+  works: async ({ api, agents }, use) => {
+    await use(new WorkDriver(api, agents));
+  },
+
+  samples: async ({}, use) => {
+    await use(new SampleFiles());
+  },
+
+  app: async ({ page, server }, use) => {
+    await use(new TFlowApp(page, server));
+  },
+});
+
+export { expect };
