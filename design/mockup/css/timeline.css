@@ -1,0 +1,192 @@
+/* Timeline: a flow drawn as a rail of stages, each a run of steps.
+
+   The rules, which hold for any flow in the configuration:
+   - A stage is a column: its name over its steps. Columns share the width equally, and none is
+     narrower than its own nodes. The name of the stage the work is in is never cut short: its
+     column grows to fit it (the renderer gives that column minmax(max-content, 1fr)). The other
+     names give way: they end in an ellipsis, and under 64px they are not shown at all.
+   - When the columns' least widths add up to more than the room there is, the timeline does not
+     shrink further: its row stacks, and the timeline takes a line of its own (tf-row--stacked).
+   - A step is a node. Its SHAPE says who does it: a circle is the Agent, a diamond is the Human.
+   - Its FILL and GLYPH say its state (see the list below). No state is told by color alone.
+   - The rail between nodes is lit in chrome as far as the work has got. The stretch leading into
+     a node the agent is working on moves; nothing else on the rail does.
+   - A dashed amber bracket under the rail marks the last time changes were requested: from the
+     gate that sent the work back, to the stage it went back to.
+
+   Markup:
+   <ol class="tf-timeline" style="--tf-stages: 5">
+     <li class="tf-stage is-done">
+       <span class="tf-stage__name">Plan</span>
+       <span class="tf-stage__steps">
+         <span class="tf-step"><i class="tf-node tf-node--agent is-done" role="img" aria-label="…"></i></span>
+         <span class="tf-step"><i class="tf-node tf-node--human is-done" role="img" aria-label="…"></i></span>
+       </span>
+     </li> …
+   Sizes: default (a board row), --dense (seven stages or more), --lg (a work's header, with step names). */
+
+:root {
+  --tf-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'%3E%3Cpath d='M2.8 6.3l2.2 2.3 4.2-4.9'/%3E%3C/svg%3E");
+  --tf-glyph-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'%3E%3Cpath d='M3.2 3.2l5.6 5.6M8.8 3.2L3.2 8.8'/%3E%3C/svg%3E");
+  --tf-glyph-ask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M3.9 4.2C3.9 2.9 4.8 2 6 2s2.1.9 2.1 2.1c0 1.6-2.1 1.7-2.1 3.3'/%3E%3Cpath d='M6 9.9v.1'/%3E%3C/svg%3E");
+  --tf-glyph-return: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M9.5 2.5v4h-6'/%3E%3Cpath d='M5.6 4.2L3.3 6.5l2.3 2.3'/%3E%3C/svg%3E");
+  --tf-glyph-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='butt'%3E%3Cpath d='M4 2.6v6.8M8 2.6v6.8'/%3E%3C/svg%3E");
+  --tf-glyph-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='black'%3E%3Crect x='1.4' y='5' width='2' height='2'/%3E%3Crect x='5' y='5' width='2' height='2'/%3E%3Crect x='8.6' y='5' width='2' height='2'/%3E%3C/svg%3E");
+  --tf-glyph-bolt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='black'%3E%3Cpath d='M7.2.8L2.6 6.9h2.9L4.8 11.2l4.6-6.1H6.5z'/%3E%3C/svg%3E");
+  --tf-glyph-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='black'%3E%3Ccircle cx='6' cy='6' r='2.6'/%3E%3C/svg%3E");
+  --tf-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='square'%3E%3Cpath d='M4.5 7.5v-6M1.6 4L4.5 1.1 7.4 4'/%3E%3C/svg%3E");
+}
+
+.tf-timeline {
+  --tf-node: 16px; /* the box a node is drawn in */
+  --tf-link: 10px; /* rail between two steps of one stage */
+  --tf-glyph: 10px;
+  --tf-lane: 9px; /* room under the rail for the return bracket */
+  display: grid;
+  grid-template-columns: repeat(var(--tf-stages, 5), minmax(min-content, 1fr));
+  grid-template-rows: auto auto; /* the names, then the steps: every stage shares both rows */
+  row-gap: 6px;
+  min-width: 0;
+}
+.tf-timeline--dense { --tf-node: 12px; --tf-link: 6px; --tf-glyph: 8px; }
+.tf-timeline--lg { --tf-node: 22px; --tf-link: 16px; --tf-glyph: 13px; --tf-lane: 10px; }
+
+/* ── Stage ── */
+.tf-stage { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.tf-stage__name {
+  margin-right: 10px;
+  /* A stage narrower than 64px could say only a stub of its name, so it says none: this width is
+     either unbounded or zero. The name stays in the title. The current stage is exempt. */
+  max-width: max(0px, (100% - 64px) * 9999);
+  contain: inline-size; /* a name never widens its column: only the nodes under it do */
+  font: 600 var(--tf-text-2xs) / 1.2 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase;
+  color: var(--tf-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: end;
+}
+.tf-stage.is-done > .tf-stage__name { color: var(--tf-fg-1); }
+.tf-stage.is-current > .tf-stage__name { color: var(--tf-fg-0); font-weight: 700; overflow: visible; max-width: none; contain: none; }
+.tf-stage__steps { display: flex; align-items: flex-start; min-width: 0; padding-bottom: var(--tf-lane); }
+
+/* ── Step: a node and the rail that leaves it ── */
+.tf-step { position: relative; display: flex; align-items: center; flex: none; height: var(--tf-node); }
+.tf-step::after { content: ""; width: var(--tf-link); height: 2px; margin: 0 2px; background: var(--tf-rail-idle); }
+.tf-step:last-child { flex: 1 1 auto; min-width: calc(var(--tf-node) + 8px); }
+.tf-step:last-child::after { flex: 1; width: auto; }
+.tf-stage:last-child .tf-step:last-child::after { visibility: hidden; }
+.tf-step:has(> .tf-node.is-done)::after { background: var(--tf-chrome-line); }
+/* Metal on the move: only the stretch that leads into a node the agent is working on. */
+.tf-step:has(> .tf-node.is-done):has(+ .tf-step > .tf-node.is-working)::after,
+.tf-stage:has(+ .tf-stage > .tf-stage__steps > .tf-step:first-child > .tf-node.is-working) .tf-step:last-child::after {
+  background: linear-gradient(90deg, var(--tf-chrome-line) 0 50%, var(--tf-agent) 50% 100%) 0 0 / 12px 100% repeat-x;
+  animation: tf-flow var(--tf-loop-flow) linear infinite;
+}
+
+/* ── Node ── */
+.tf-node { position: relative; display: block; flex: none; width: var(--tf-node, 16px); height: var(--tf-node, 16px); color: var(--tf-node-idle); }
+.tf-node::before { /* the shape */
+  content: ""; position: absolute; inset: 6%; border: 1.5px solid currentColor; border-radius: 50%;
+}
+.tf-node--human::before { inset: 17%; border-radius: 1.5px; transform: rotate(45deg); }
+.tf-node::after { /* the glyph */
+  content: ""; position: absolute; inset: 0; background: var(--_ink, currentColor);
+  -webkit-mask: var(--_glyph, none) center / var(--tf-glyph, 10px) no-repeat; mask: var(--_glyph, none) center / var(--tf-glyph, 10px) no-repeat;
+}
+.tf-node:not([class*="is-"])::after, .tf-node.is-pending::after, .tf-node.is-waiting::after { display: none; }
+
+/* Not started: a hollow outline. (default) */
+
+/* Done: solid chrome, a check. */
+.tf-node.is-done { color: var(--tf-chrome); --_glyph: var(--tf-glyph-check); --_ink: var(--tf-ink-chrome); }
+.tf-node.is-done::before { background: linear-gradient(160deg, var(--tf-chrome-hi), var(--tf-chrome-lo)); border-color: transparent; }
+
+/* Agent working: a cyan ring that turns, a dot at its heart. */
+.tf-node.is-working { color: var(--tf-agent); --_glyph: var(--tf-glyph-dot); }
+.tf-node.is-working::before { border-right-color: transparent; animation: tf-spin var(--tf-loop-spin) linear infinite; }
+
+/* Waiting on the human at a gate: a solid amber diamond inside a second outline. It holds still. */
+.tf-node.is-waiting { color: var(--tf-you); }
+.tf-node.is-waiting::before { background: currentColor; outline: 1.5px solid currentColor; outline-offset: 2px; }
+
+/* The agent is asking: solid amber with a question mark, in the agent's own circle. */
+.tf-node.is-asking { color: var(--tf-you); --_glyph: var(--tf-glyph-ask); --_ink: var(--tf-ink-you); }
+.tf-node.is-asking::before { background: currentColor; outline: 1.5px solid currentColor; outline-offset: 2px; }
+
+/* Changes requested here: an amber outline with a return arrow. Seen in history. */
+.tf-node.is-returned { color: var(--tf-you); --_glyph: var(--tf-glyph-return); }
+
+/* Failed: solid red, a cross. */
+.tf-node.is-failed { color: var(--tf-fail); --_glyph: var(--tf-glyph-x); --_ink: var(--tf-ink-fail); }
+.tf-node.is-failed::before { background: currentColor; }
+
+/* Queued: a dotted outline, three dots. */
+.tf-node.is-queued { color: var(--tf-fg-2); --_glyph: var(--tf-glyph-dots); }
+.tf-node.is-queued::before { border-style: dotted; }
+
+/* Paused by the human: a steady outline, two bars. */
+.tf-node.is-paused { color: var(--tf-fg-1); --_glyph: var(--tf-glyph-pause); }
+
+/* Interrupted when the server stopped, and resumable: a dashed outline, a bolt. */
+.tf-node.is-interrupted { color: var(--tf-fg-1); --_glyph: var(--tf-glyph-bolt); }
+.tf-node.is-interrupted::before { border-style: dashed; }
+
+/* A node standing alone, as a row's state mark or in a legend. */
+.tf-node--md { --tf-node: 20px; --tf-glyph: 12px; }
+.tf-node--xl { --tf-node: 26px; --tf-glyph: 15px; }
+
+/* ── The return bracket ──
+   Steps from the first of the stage the work went back to, up to the gate that sent it back,
+   carry in-return; the two ends carry is-return-start (with <i class="tf-return">) and is-return-end. */
+.tf-step.in-return::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(var(--tf-node) + 3px); height: calc(var(--tf-lane) - 4px);
+  background: repeating-linear-gradient(90deg, var(--tf-you) 0 4px, transparent 4px 7px) left bottom / 100% 1.5px no-repeat;
+  opacity: 0.85; pointer-events: none;
+}
+.tf-step.is-return-start::before { left: calc(var(--tf-node) / 2); }
+.tf-step.is-return-end::before { right: auto; width: calc(var(--tf-node) / 2); border-right: 1.5px solid var(--tf-you); }
+.tf-step.is-return-start.is-return-end::before { left: calc(var(--tf-node) / 2); width: 0; }
+.tf-return {
+  position: absolute; left: calc(var(--tf-node) / 2 - 4.5px); top: calc(var(--tf-node) + 1px); width: 9px; height: calc(var(--tf-lane) - 1px);
+  background: var(--tf-you); opacity: 0.95;
+  -webkit-mask: var(--tf-glyph-up) center top / 9px 100% no-repeat; mask: var(--tf-glyph-up) center top / 9px 100% no-repeat;
+}
+
+/* ── Large: a work's header. Each step is spelled out under its node. ── */
+.tf-timeline--lg { row-gap: 8px; }
+.tf-timeline--lg .tf-stage__name { font-size: var(--tf-text-xs); max-width: none; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.tf-timeline--lg .tf-stage__steps { padding-bottom: 0; }
+.tf-timeline--lg .tf-step {
+  display: grid; grid-template-columns: var(--tf-node) minmax(0, 1fr); grid-template-rows: var(--tf-node) var(--tf-lane) auto auto;
+  align-items: center; height: auto; flex: 1 1 0; min-width: 0;
+}
+.tf-timeline--lg .tf-step::after { grid-area: 1 / 2; width: auto; margin: 0 4px; }
+.tf-timeline--lg .tf-step:last-child { min-width: 0; }
+.tf-step__name {
+  grid-area: 3 / 1 / 4 / 3; padding-right: 12px;
+  font: 500 var(--tf-text-sm) / 1.3 var(--tf-font-sans); color: var(--tf-fg-2);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.tf-step__meta { grid-area: 4 / 1 / 5 / 3; padding-right: 12px; margin-top: 2px; font: 400 var(--tf-text-xs) / 1.3 var(--tf-font-mono); color: var(--tf-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-step:has(> .tf-node.is-done) > .tf-step__name { color: var(--tf-fg-1); }
+.tf-step:has(> .tf-node.is-working) > .tf-step__name,
+.tf-step:has(> .tf-node.is-waiting) > .tf-step__name,
+.tf-step:has(> .tf-node.is-asking) > .tf-step__name,
+.tf-step:has(> .tf-node.is-failed) > .tf-step__name,
+.tf-step:has(> .tf-node.is-paused) > .tf-step__name,
+.tf-step:has(> .tf-node.is-interrupted) > .tf-step__name { color: var(--tf-fg-0); font-weight: 600; }
+.tf-step:has(> .tf-node.is-working) > .tf-step__meta { color: var(--tf-agent); }
+.tf-step:has(> .tf-node.is-waiting) > .tf-step__meta, .tf-step:has(> .tf-node.is-asking) > .tf-step__meta { color: var(--tf-you); }
+.tf-step:has(> .tf-node.is-failed) > .tf-step__meta { color: var(--tf-fail); }
+.tf-timeline:not(.tf-timeline--lg) .tf-step__name, .tf-timeline:not(.tf-timeline--lg) .tf-step__meta { display: none; }
+/* A done step in the large timeline is a link to that moment of the session. */
+.tf-timeline--lg a.tf-step:hover > .tf-step__name { color: var(--tf-fg-0); text-decoration: underline; text-decoration-color: var(--tf-line-3); text-underline-offset: 3px; }
+
+/* ── Legend: a node and what it means ── */
+.tf-legend { display: inline-flex; align-items: center; gap: 7px; }
+
+/* ── Mini: one bar per stage, for the rail beside an open piece of work ── */
+.tf-mini { display: flex; gap: 2px; height: 3px; }
+.tf-mini > i { flex: 1; background: var(--tf-rail-idle); }
+.tf-mini > i.is-done { background: var(--tf-chrome-line); }
+.tf-mini > i.is-agent { background: var(--tf-agent); }
+.tf-mini > i.is-you { background: var(--tf-you); }
+.tf-mini > i.is-failed { background: var(--tf-fail); }
+.tf-mini > i.is-held { background: repeating-linear-gradient(90deg, var(--tf-fg-2) 0 3px, transparent 3px 5px); }

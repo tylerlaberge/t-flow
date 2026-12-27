@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+
+# The design's screenshots are retaken with design/tools/shoot.mjs.
+design/screenshots/
+
+# T-Flow's own state, when it runs on this repository.
+.t-flow/state/
+.t-flow/worktrees/

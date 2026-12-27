@@ -1,0 +1,159 @@
+/* Session: the agent's work as it happens, in the grammar of a Claude Code terminal.
+   Prose is sans. Everything the machine ran or printed is mono. A tool call is one line that opens.
+   Markers rule the log where the work changed hands. The composer is always there. */
+
+.tf-log { padding: 16px 20px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.tf-log__earlier { justify-self: center; }
+
+/* ── Messages ─────────────────────────────────────────────────────────────── */
+.tf-msg { min-width: 0; }
+.tf-msg--you { padding: 9px 12px 10px; background: var(--tf-you-tint); border-left: 2px solid var(--tf-you); }
+.tf-msg__who { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font: 400 var(--tf-text-xs) / 1 var(--tf-font-mono); color: var(--tf-fg-2); }
+.tf-msg--you .tf-md { color: var(--tf-fg-0); }
+
+/* ── Tool call: one summary line, its output behind it ────────────────────── */
+.tf-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.tf-tool { min-width: 0; background: var(--tf-bg-2); border: 1px solid var(--tf-line-1); }
+.tf-tool[open] { border-color: var(--tf-line-2); }
+.tf-tool__line {
+  display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto auto 12px; column-gap: 9px; align-items: center;
+  min-height: 30px; padding: 4px 10px; font: 400 var(--tf-text-sm) / 1.4 var(--tf-font-mono); color: var(--tf-fg-1);
+}
+.tf-tool__line:hover { background: var(--tf-bg-3); }
+.tf-tool__line > .tf-icon { color: var(--tf-fg-2); }
+.tf-tool__verb { font-weight: 500; color: var(--tf-fg-0); }
+.tf-tool__arg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-tool__arg em { font-style: normal; color: var(--tf-fg-2); }
+.tf-tool__result { color: var(--tf-fg-2); white-space: nowrap; }
+.tf-tool__result.is-fail { color: var(--tf-fail); }
+.tf-tool__result.is-ok { color: var(--tf-ok); }
+.tf-tool__time { color: var(--tf-fg-2); white-space: nowrap; }
+.tf-tool__chev { color: var(--tf-fg-3); transition: transform var(--tf-dur-2) var(--tf-ease); }
+.tf-tool[open] > .tf-tool__line .tf-tool__chev { transform: rotate(90deg); }
+.tf-tool[open] > .tf-tool__line { border-bottom: 1px solid var(--tf-line-1); }
+.tf-tool.is-running { border-color: rgb(61 224 255 / 0.35); }
+.tf-tool.is-running .tf-tool__result { color: var(--tf-agent); }
+.tf-tool--sub > .tf-tool__line > .tf-icon { color: var(--tf-agent); } /* a subagent it started */
+.tf-tool__body { min-width: 0; }
+.tf-tool__more { display: block; width: 100%; padding: 5px 12px; text-align: left; font: 400 var(--tf-text-xs) / 1.4 var(--tf-font-mono); color: var(--tf-fg-2); border-top: 1px solid var(--tf-line-1); }
+.tf-tool__more:hover { color: var(--tf-fg-0); background: var(--tf-bg-3); }
+
+/* A run of calls folded to one line. */
+.tf-fold { display: flex; align-items: center; gap: 9px; min-height: 28px; padding: 4px 10px; font: 400 var(--tf-text-sm) / 1.4 var(--tf-font-mono); color: var(--tf-fg-2); border: 1px dashed var(--tf-line-2); }
+.tf-fold:hover { color: var(--tf-fg-0); border-color: var(--tf-line-3); }
+
+/* ── What a command printed ───────────────────────────────────────────────── */
+.tf-term { margin: 0; padding: 10px 12px; max-height: 300px; overflow: auto; font: 400 var(--tf-text-sm) / var(--tf-leading-code) var(--tf-font-mono); color: var(--tf-fg-1); background: var(--tf-bg-0); white-space: pre; tab-size: 2; }
+.tf-term .is-fail { color: var(--tf-fail); }
+.tf-term .is-ok { color: var(--tf-ok); }
+.tf-term .is-dim { color: var(--tf-fg-2); }
+.tf-term .is-hi { color: var(--tf-fg-0); font-weight: 500; }
+
+/* ── Diff: unified. A sign in the gutter says added or removed, not the tint alone. ── */
+.tf-diff { font: 400 var(--tf-text-sm) / var(--tf-leading-code) var(--tf-font-mono); background: var(--tf-bg-0); overflow: hidden; }
+.tf-diff__file { display: flex; align-items: center; gap: 10px; padding: 6px 12px; color: var(--tf-fg-1); background: var(--tf-bg-2); border-bottom: 1px solid var(--tf-line-1); }
+.tf-diff__file > .tf-icon { color: var(--tf-fg-2); }
+.tf-diff__path { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.tf-diff__hunk { padding: 2px 12px 2px 68px; color: var(--tf-fg-2); background: var(--tf-bg-3); }
+.tf-diff__line { display: grid; grid-template-columns: 30px 30px 18px minmax(0, 1fr); }
+.tf-diff__no { padding-right: 6px; text-align: right; color: var(--tf-fg-3); user-select: none; }
+.tf-diff__sign { text-align: center; color: var(--tf-fg-3); user-select: none; }
+.tf-diff__code { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--tf-fg-1); padding-right: 12px; }
+.tf-diff__line.is-add { background: var(--tf-ok-tint); }
+.tf-diff__line.is-add .tf-diff__sign { color: var(--tf-ok); font-weight: 700; }
+.tf-diff__line.is-add .tf-diff__code { color: var(--tf-fg-0); }
+.tf-diff__line.is-del { background: var(--tf-del-tint); }
+.tf-diff__line.is-del .tf-diff__sign { color: var(--tf-fail); font-weight: 700; }
+
+/* ── Thinking ─────────────────────────────────────────────────────────────── */
+.tf-think { font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono); color: var(--tf-fg-2); }
+.tf-think > summary { display: inline-flex; align-items: center; gap: 8px; }
+.tf-think > summary:hover { color: var(--tf-fg-0); }
+.tf-think[open] > summary .tf-tool__chev { transform: rotate(90deg); }
+.tf-think__body { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--tf-line-2); font-style: italic; max-width: var(--tf-measure); }
+
+/* ── Marker: where the work changed hands, or the system spoke ────────────── */
+.tf-marker { display: flex; align-items: center; gap: 10px; min-width: 0; font: 600 var(--tf-text-2xs) / 1.3 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase; color: var(--tf-fg-2); }
+.tf-marker::before, .tf-marker::after { content: ""; flex: 1; min-width: 12px; height: 1px; background: var(--tf-line-2); }
+.tf-marker::before { flex: 0 0 12px; }
+.tf-marker__time { font: 400 var(--tf-text-xs) / 1 var(--tf-font-mono); letter-spacing: 0; color: var(--tf-fg-2); }
+.tf-marker b { font-weight: 700; color: var(--tf-fg-0); }
+.tf-marker--stage { color: var(--tf-chrome); }
+.tf-marker--stage::before, .tf-marker--stage::after { background: var(--tf-line-3); }
+.tf-marker--you { color: var(--tf-you); }
+.tf-marker--you::before, .tf-marker--you::after { background: rgb(255 194 61 / 0.4); }
+.tf-marker--fail { color: var(--tf-fail); }
+.tf-marker--fail::before, .tf-marker--fail::after { background: rgb(255 93 120 / 0.4); }
+.tf-marker--system::before, .tf-marker--system::after { background: repeating-linear-gradient(90deg, var(--tf-line-3) 0 4px, transparent 4px 8px); }
+.tf-marker__note { font: 400 var(--tf-text-md) / 1.5 var(--tf-font-sans); letter-spacing: 0; text-transform: none; color: var(--tf-fg-1); margin: -6px 0 0 22px; padding-left: 10px; border-left: 2px solid rgb(255 194 61 / 0.5); }
+
+/* The handoff, where it happened in the log. */
+.tf-handed { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--tf-you-tint); border: 1px solid rgb(255 194 61 / 0.45); }
+.tf-handed__text { flex: 1; min-width: 0; }
+.tf-handed__title { font: 600 var(--tf-text-md) / 1.3 var(--tf-font-sans); color: var(--tf-fg-0); }
+.tf-handed__sub { font-size: var(--tf-text-sm); color: var(--tf-fg-2); }
+
+/* ── Working: the live line at the foot of the log ────────────────────────── */
+.tf-working { display: flex; align-items: center; gap: 9px; font: 400 var(--tf-text-sm) / 1.4 var(--tf-font-mono); color: var(--tf-agent); }
+.tf-working__hint { color: var(--tf-fg-2); }
+.tf-working.is-idle { color: var(--tf-fg-2); font: 400 var(--tf-text-md) / 1.45 var(--tf-font-sans); }
+.tf-caret { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--tf-agent); animation: tf-caret var(--tf-loop-caret) steps(1) infinite; }
+
+/* ── Ask: a question or a permission, with its answers as buttons ─────────── */
+.tf-ask { position: relative; padding: 12px 14px 14px; background: var(--tf-you-tint); border: 1px solid var(--tf-you); display: grid; gap: 10px; }
+.tf-ask__kicker { display: flex; align-items: center; gap: 8px; color: var(--tf-you); }
+.tf-ask__title { font: 600 var(--tf-text-xl) / 1.35 var(--tf-font-sans); color: var(--tf-fg-0); }
+.tf-ask__cmd { padding: 8px 10px; font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono); color: var(--tf-fg-0); background: var(--tf-bg-0); border: 1px solid var(--tf-line-2); overflow-wrap: anywhere; }
+.tf-ask__options { display: flex; flex-wrap: wrap; gap: 8px; }
+.tf-ask__hint { font-size: var(--tf-text-sm); color: var(--tf-fg-2); }
+.tf-ask__answered { display: none; align-items: center; gap: 8px; font-size: var(--tf-text-md); color: var(--tf-fg-1); }
+.tf-ask.is-answered { background: transparent; border-color: var(--tf-line-2); padding: 8px 12px; gap: 6px; }
+.tf-ask.is-answered .tf-ask__options, .tf-ask.is-answered .tf-ask__hint, .tf-ask.is-answered .tf-ask__body, .tf-ask.is-answered .tf-ask__cmd { display: none; }
+.tf-ask.is-answered .tf-ask__kicker { color: var(--tf-fg-2); }
+.tf-ask.is-answered .tf-ask__title { font-size: var(--tf-text-md); font-weight: 500; color: var(--tf-fg-1); }
+.tf-ask.is-answered .tf-ask__answered { display: flex; }
+.tf-ask.is-answered .tf-ask__answered b { color: var(--tf-fg-0); font-weight: 600; }
+
+/* ── Todo: the agent's own list, docked above the composer ────────────────── */
+.tf-todo { flex: none; background: var(--tf-bg-2); border-top: 1px solid var(--tf-line-2); }
+.tf-todo__line { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 14px 0 16px; color: var(--tf-fg-2); }
+.tf-todo__line:hover { background: var(--tf-bg-3); }
+.tf-todo__count { font: 500 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-0); }
+.tf-todo__pips { display: inline-flex; gap: 2px; }
+.tf-todo__pips i { width: 10px; height: 4px; background: var(--tf-rail-idle); }
+.tf-todo__pips i.is-done { background: var(--tf-chrome-line); }
+.tf-todo__pips i.is-now { background: var(--tf-agent); }
+.tf-todo__now { flex: 1; min-width: 0; font-size: var(--tf-text-md); color: var(--tf-fg-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-todo[open] .tf-todo__now { visibility: hidden; }
+.tf-todo[open] .tf-tool__chev { transform: rotate(90deg); }
+.tf-todo__list { display: grid; gap: 5px; padding: 2px 16px 12px; max-height: 220px; overflow: auto; }
+.tf-todo__item { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 10px; align-items: start; font-size: var(--tf-text-md); line-height: 1.4; color: var(--tf-fg-1); }
+.tf-todo__item::before { content: ""; width: 10px; height: 10px; margin-top: 4px; border: 1.5px solid var(--tf-node-idle); }
+.tf-todo__item.is-done { color: var(--tf-fg-2); }
+.tf-todo__item.is-done::before { border-color: transparent; background: var(--tf-chrome-lo); -webkit-mask: var(--tf-glyph-check) center / 12px no-repeat; mask: var(--tf-glyph-check) center / 12px no-repeat; width: 12px; height: 12px; margin-top: 3px; }
+.tf-todo__item.is-now { color: var(--tf-fg-0); font-weight: 500; }
+.tf-todo__item.is-now::before { border-color: var(--tf-agent); background: var(--tf-agent); box-shadow: inset 0 0 0 2px var(--tf-bg-2); }
+
+/* ── Queued: messages the agent has not read yet ──────────────────────────── */
+.tf-queued { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px 0; background: var(--tf-bg-1); }
+.tf-queued__item { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; border: 1px dashed var(--tf-line-3); background: var(--tf-bg-2); }
+.tf-queued__text { flex: 1 0 40%; min-width: 0; font-size: var(--tf-text-md); color: var(--tf-fg-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-queued__when { flex: 0 1 auto; min-width: 0; font-size: var(--tf-text-sm); color: var(--tf-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Composer ─────────────────────────────────────────────────────────────── */
+.tf-composer { flex: none; padding: 10px 14px 12px; background: var(--tf-bg-1); border-top: 1px solid var(--tf-line-1); }
+.tf-todo + .tf-composer, .tf-queued + .tf-composer { border-top: 0; }
+.tf-composer__box { background: var(--tf-bg-0); border: 1px solid var(--tf-line-2); border-radius: var(--tf-radius-1); transition: border-color var(--tf-dur-1) var(--tf-ease); }
+.tf-composer__box:focus-within { border-color: var(--tf-chrome); }
+.tf-composer__input { display: block; width: 100%; min-height: 40px; max-height: 180px; padding: 10px 12px 4px; resize: none; background: none; border: 0; font: 400 var(--tf-text-lg) / 1.5 var(--tf-font-sans); color: var(--tf-fg-0); }
+.tf-composer__input:focus-visible { box-shadow: none; }
+.tf-composer__input::placeholder { color: var(--tf-fg-2); }
+.tf-composer__bar { display: flex; align-items: center; gap: 6px; padding: 4px 6px 6px; }
+.tf-composer__hint { font-size: var(--tf-text-sm); color: var(--tf-fg-2); margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tf-composer__spacer { flex: 1; }
+
+@media (max-width: 1199px) {
+  .tf-log { padding: 14px 14px 18px; }
+  .tf-tool__time, .tf-composer__hint { display: none; }
+  .tf-tool__line { grid-template-columns: 14px auto minmax(0, 1fr) auto 12px; }
+}

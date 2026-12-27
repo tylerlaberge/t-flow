@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen — T-Flow</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/icons.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/timeline.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/board.css">
+<link rel="stylesheet" href="css/markdown.css">
+<link rel="stylesheet" href="css/work.css">
+<link rel="stylesheet" href="css/session.css">
+<link rel="stylesheet" href="css/handoff.css">
+<link rel="stylesheet" href="css/specimen.css">
+</head>
+<body data-state="default" data-view="specimen">
+<div class="tf-app">
+
+<header class="tf-topbar">
+  <a class="tf-brand" href="index.html" aria-label="T-Flow 1000, the board">
+    <svg class="tf-brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+      <defs><linearGradient id="tf-chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fd"/><stop offset=".46" stop-color="#c3cede"/><stop offset=".54" stop-color="#8b98ad"/><stop offset="1" stop-color="#dfe6f0"/></linearGradient></defs>
+      <g fill="url(#tf-chrome)"><circle cx="4.4" cy="6" r="3.1"/><path d="M19.6 2.4 23.2 6l-3.6 3.6L16 6z"/><path d="M6.5 4.8h10.6v2.4H6.5z"/><path d="M10.7 6h2.6v9.6h-2.6z"/><path d="M12 17c1.4 1.8 2.1 2.9 2.1 3.8a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.8z"/></g>
+    </svg>
+    <span class="tf-brand__name">T-FLOW</span>
+    <span class="tf-plate tf-brand__model">1000</span>
+  </a>
+  <nav class="tf-nav tf-tabs" aria-label="Views">
+    <a class="tf-tab" href="index.html">Board</a>
+    <a class="tf-tab" href="flows.html">Flows</a>
+    <a class="tf-tab is-current" href="specimen.html" aria-current="page">Specimen</a>
+  </nav>
+  <span class="tf-topbar__spacer"></span>
+  <span class="tf-dim">A reference sheet for building. Not a view of the app.</span>
+</header>
+<div class="tf-app__banner"></div>
+
+<main class="tf-spec">
+<div class="tf-spec__inner">
+
+  <!-- ══ Wordmark ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>Wordmark</h2><p>T-FLOW is the name, in chrome. The plate is the model, and it changes with the version.</p></header>
+    <div class="tf-spec__row" style="gap:56px">
+      <span class="tf-brand tf-brand--hero"><svg class="tf-brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="url(#tf-chrome)"><circle cx="4.4" cy="6" r="3.1"/><path d="M19.6 2.4 23.2 6l-3.6 3.6L16 6z"/><path d="M6.5 4.8h10.6v2.4H6.5z"/><path d="M10.7 6h2.6v9.6h-2.6z"/><path d="M12 17c1.4 1.8 2.1 2.9 2.1 3.8a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.8z"/></g></svg><span class="tf-brand__name">T-FLOW</span><span class="tf-plate tf-brand__model">1000</span></span>
+      <span class="tf-brand"><svg class="tf-brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="url(#tf-chrome)"><circle cx="4.4" cy="6" r="3.1"/><path d="M19.6 2.4 23.2 6l-3.6 3.6L16 6z"/><path d="M6.5 4.8h10.6v2.4H6.5z"/><path d="M10.7 6h2.6v9.6h-2.6z"/><path d="M12 17c1.4 1.8 2.1 2.9 2.1 3.8a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.8z"/></g></svg><span class="tf-brand__name">T-FLOW</span><span class="tf-plate tf-brand__model">2000</span></span>
+      <span class="tf-brand"><span class="tf-brand__name">T-FLOW</span><span class="tf-plate tf-brand__model">1000</span></span>
+      <span class="tf-spec__row" style="gap:12px"><img src="img/favicon.svg" width="32" height="32" alt="Favicon"><img src="img/favicon-attn.svg" width="32" height="32" alt="Favicon while something waits on you"><span class="tf-spec__label">favicon, and with something waiting</span></span>
+    </div>
+    <p class="tf-spec__note">The mark is the product in one glyph: a circle (the Agent) joined to a diamond (your gate) across the bar of a T, and a drop of metal leaving the stem.</p>
+  </section>
+
+  <!-- ══ Step states ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>A step, in every state</h2><p>Shape says who. Fill and glyph say what. No state is told by color alone.</p></header>
+    <div class="tf-spec__panel">
+      <table class="tf-states">
+        <thead><tr><th>State</th><th>Agent</th><th>Human</th><th>How it is drawn</th><th>Class</th><th>Moves?</th></tr></thead>
+        <tbody>
+          <tr><td>Not started</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent"></i><i class="tf-node tf-node--agent"></i></span></td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--human"></i><i class="tf-node tf-node--human"></i></span></td><td>A hollow outline.</td><td><code>(none)</code></td><td>no</td></tr>
+          <tr><td>Agent working</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-working"></i><i class="tf-node tf-node--agent is-working"></i></span></td><td class="is-na">never</td><td>A cyan ring with a gap, a dot at its heart. The rail leading in is dashed cyan.</td><td><code>is-working</code></td><td>the ring turns, the rail flows</td></tr>
+          <tr><td>Waiting on you at a gate</td><td class="is-na">never</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--human is-waiting"></i><i class="tf-node tf-node--human is-waiting"></i></span></td><td>A solid amber diamond inside a second amber outline.</td><td><code>is-waiting</code></td><td>no: what waits on you holds still</td></tr>
+          <tr><td>The agent asks you</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-asking"></i><i class="tf-node tf-node--agent is-asking"></i></span></td><td class="is-na">never</td><td>The agent's circle, solid amber, a question mark, a second outline. For a question and for a permission.</td><td><code>is-asking</code></td><td>no</td></tr>
+          <tr><td>Done</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-done"></i><i class="tf-node tf-node--agent is-done"></i></span></td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--human is-done"></i><i class="tf-node tf-node--human is-done"></i></span></td><td>Solid chrome, a check. The rail leaving it is lit.</td><td><code>is-done</code></td><td>no</td></tr>
+          <tr><td>Changes requested</td><td class="is-na">never</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--human is-returned"></i><i class="tf-node tf-node--human is-returned"></i></span></td><td>An amber outline, a return arrow. Shown in History. On the timeline the gate is redrawn for the new cycle, with the dashed bracket under the rail.</td><td><code>is-returned</code></td><td>no</td></tr>
+          <tr><td>Failed</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-failed"></i><i class="tf-node tf-node--agent is-failed"></i></span></td><td class="is-na">never</td><td>Solid red, a cross.</td><td><code>is-failed</code></td><td>no</td></tr>
+          <tr><td>Queued</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-queued"></i><i class="tf-node tf-node--agent is-queued"></i></span></td><td class="is-na">never</td><td>A dotted grey outline, three dots.</td><td><code>is-queued</code></td><td>no</td></tr>
+          <tr><td>Paused by you</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-paused"></i><i class="tf-node tf-node--agent is-paused"></i></span></td><td class="is-na">never</td><td>A steady grey outline, two bars.</td><td><code>is-paused</code></td><td>no</td></tr>
+          <tr><td>Interrupted, resumable</td><td class="is-shape"><span><i class="tf-node tf-node--xl tf-node--agent is-interrupted"></i><i class="tf-node tf-node--agent is-interrupted"></i></span></td><td class="is-na">never</td><td>A dashed grey outline, a bolt. The server stopped under it.</td><td><code>is-interrupted</code></td><td>no</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══ Rows ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>A row, in the states the board does not show today</h2><p>The board's own rows cover: a gate, a question, failed, working, cycle 2, queued, done.</p></header>
+    <div class="tf-rows">
+      <span class="tf-spec__label">Starting up: the agent's first minute</span>
+      <article class="tf-row is-agent">
+        <span class="tf-row__state"><i class="tf-node tf-node--md tf-node--agent is-working"></i></span>
+        <div class="tf-row__id"><h3 class="tf-row__title"><a href="#">Endpoint health: mark an endpoint degraded after 5 consecutive failures</a></h3><p class="tf-row__meta"><span class="tf-ref"><i class="tf-icon tf-icon--issue"></i>#451</span><span class="tf-row__flow">GitHub issue</span><span>added just now</span></p></div>
+        <ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-current"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol>
+        <div class="tf-row__now"><p class="tf-row__step"><span class="tf-turn tf-turn--agent">Agent</span><span>Starting · Write the plan</span></p><span class="tf-live"><b>Setup</b>git worktree add ~/.tflow/worktrees/451</span></div>
+        <div class="tf-row__clock"><span class="tf-clock">00:04</span><span class="tf-row__clock-label">in step</span></div>
+        <div class="tf-row__act"></div>
+      </article>
+
+      <span class="tf-spec__label">Paused by you</span>
+      <article class="tf-row is-held">
+        <span class="tf-row__state"><i class="tf-node tf-node--md tf-node--agent is-paused"></i></span>
+        <div class="tf-row__id"><h3 class="tf-row__title"><a href="#">Audit log: record who changed an endpoint's secret</a></h3><p class="tf-row__meta"><span class="tf-ref"><i class="tf-icon tf-icon--issue"></i>#437</span><span class="tf-row__flow">GitHub issue</span><span><i class="tf-icon tf-icon--clock"></i> 48m</span></p></div>
+        <ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-paused"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol>
+        <div class="tf-row__now"><p class="tf-row__step"><span class="tf-turn tf-turn--none">Paused</span><span>Implement</span></p><span class="tf-live is-quiet">You paused it at 13:51. Its place went to queued work.</span></div>
+        <div class="tf-row__clock"><span class="tf-clock">12:30</span><span class="tf-row__clock-label">paused</span></div>
+        <div class="tf-row__act"><button class="tf-btn tf-btn--sm" type="button"><i class="tf-icon tf-icon--play tf-icon--sm"></i>Resume</button></div>
+      </article>
+
+      <span class="tf-spec__label">Interrupted when the server stopped, and resuming by itself</span>
+      <article class="tf-row is-held">
+        <span class="tf-row__state"><i class="tf-node tf-node--md tf-node--agent is-interrupted"></i></span>
+        <div class="tf-row__id"><h3 class="tf-row__title"><a href="#">CSV export for the delivery log</a></h3><p class="tf-row__meta"><span class="tf-ref"><i class="tf-icon tf-icon--issue"></i>#425</span><span class="tf-row__flow">GitHub issue</span><span><i class="tf-icon tf-icon--clock"></i> 1h 12m</span></p></div>
+        <ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-interrupted"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol>
+        <div class="tf-row__now"><p class="tf-row__step"><span class="tf-turn tf-turn--none">Interrupted</span><span>Run the code-review agent</span></p><span class="tf-live is-quiet">Saved at 13:58:19. Resuming from there, third in line.</span></div>
+        <div class="tf-row__clock"><span class="tf-clock">00:08</span><span class="tf-row__clock-label">resuming</span></div>
+        <div class="tf-row__act"></div>
+      </article>
+
+      <span class="tf-spec__label">A step that is yours alone: no handoff, one action, the pull request beside it</span>
+      <article class="tf-row is-you">
+        <span class="tf-row__state"><i class="tf-node tf-node--md tf-node--human is-waiting"></i></span>
+        <div class="tf-row__id"><h3 class="tf-row__title"><a href="#">Show the next retry time in the delivery log</a></h3><p class="tf-row__meta"><span class="tf-ref"><i class="tf-icon tf-icon--issue"></i>#419</span><span class="tf-row__flow">GitHub issue</span><span><i class="tf-icon tf-icon--clock"></i> 2h 40m</span></p></div>
+        <ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human is-waiting"></i></span></span></li>
+        </ol>
+        <div class="tf-row__now"><p class="tf-row__step"><span class="tf-turn tf-turn--you">You</span><span>Merge</span></p><a class="tf-live is-you" href="#" style="position:relative;z-index:1"><i class="tf-icon tf-icon--pr tf-icon--sm"></i> PR #441 · approved, checks passing <i class="tf-icon tf-icon--external tf-icon--xs"></i></a></div>
+        <div class="tf-row__clock"><span class="tf-clock">21:14</span><span class="tf-row__clock-label">waiting</span></div>
+        <div class="tf-row__act"><button class="tf-btn tf-btn--you tf-btn--sm" type="button"><i class="tf-icon tf-icon--check tf-icon--sm"></i>Mark done</button></div>
+      </article>
+
+      <span class="tf-spec__label">A flow too long to sit beside the text (8 stages of 3 steps): the row stacks at any width</span>
+      <article class="tf-row is-agent">
+        <span class="tf-row__state"><i class="tf-node tf-node--md tf-node--agent is-working"></i></span>
+        <div class="tf-row__id"><h3 class="tf-row__title"><a href="#">Public API v2: cursor pagination on every list endpoint</a></h3><p class="tf-row__meta"><span class="tf-ref"><i class="tf-icon tf-icon--issue"></i>#402</span><span class="tf-row__flow">Platform change</span><span><i class="tf-icon tf-icon--clock"></i> 3h 08m</span></p></div>
+        <ol class="tf-timeline tf-timeline--dense" style="--tf-stages:8; grid-template-columns: repeat(3, minmax(min-content,1fr)) minmax(max-content,1fr) repeat(4, minmax(min-content,1fr))">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Scope</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Spike</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Design</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Contract tests</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Build</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Staging soak</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Release</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol>
+        <div class="tf-row__now"><p class="tf-row__step"><span class="tf-turn tf-turn--agent">Agent</span><span>Write the consumer contract tests</span></p><span class="tf-live"><b>Edit</b>test/contract/list-endpoints.pact.ts</span></div>
+        <div class="tf-row__clock"><span class="tf-clock">09:27</span><span class="tf-row__clock-label">in step</span></div>
+        <div class="tf-row__act"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══ Timeline shapes ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>The timeline, on flows of any shape</h2><p>Each at 520px, the width a board row gives it at 1440, and at 380px, the width at 1280.</p></header>
+    <div class="tf-spec__cols" style="grid-template-columns: 552px 412px; justify-content: start">
+      <div class="tf-spec__pad" style="padding:0">
+        <span class="tf-spec__label">2 stages, 1 step each</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:2">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Do it</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Accept</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human is-waiting"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">3 stages: Quick fix</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:3">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Fix</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Check</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">5 stages, on cycle 3: changes requested twice, last at the test review</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-current"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step in-return is-return-start"><i class="tf-node tf-node--agent is-done"></i><i class="tf-return"></i></span><span class="tf-step in-return"><i class="tf-node tf-node--human is-waiting"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step in-return"><i class="tf-node tf-node--agent"></i></span><span class="tf-step in-return is-return-end"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">7 stages, long names, dense: only the current stage is sure of its name</span>
+        <div class="tf-spec__track"><ol class="tf-timeline tf-timeline--dense" style="--tf-stages:7; grid-template-columns: repeat(5, minmax(min-content,1fr)) minmax(max-content,1fr) minmax(min-content,1fr)">
+          <li class="tf-stage is-done"><span class="tf-stage__name" title="Threat model">Threat model</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name" title="Design">Design</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name" title="Tests first">Tests first</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name" title="Implement">Implement</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name" title="Security review">Security review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name" title="Performance verification">Performance verification</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name" title="Release sign-off">Release sign-off</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">8 stages of 3 steps: the most a row is asked to hold</span>
+        <div class="tf-spec__track"><ol class="tf-timeline tf-timeline--dense" style="--tf-stages:8; grid-template-columns: repeat(3, minmax(min-content,1fr)) minmax(max-content,1fr) repeat(4, minmax(min-content,1fr))">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Scope</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Spike</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-done"><span class="tf-stage__name">Design</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--human is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Contract tests</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Build</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Stage</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Release</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+      </div>
+
+      <div class="tf-spec__pad" style="padding:0">
+        <span class="tf-spec__label">the same, at 380px</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:2">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Do it</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Accept</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human is-waiting"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">&nbsp;</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:3">
+          <li class="tf-stage is-done"><span class="tf-stage__name">Fix</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-done"></i></span></span></li>
+          <li class="tf-stage is-current"><span class="tf-stage__name">Check</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent is-working"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">&nbsp;</span>
+        <div class="tf-spec__track"><ol class="tf-timeline" style="--tf-stages:5">
+          <li class="tf-stage is-current"><span class="tf-stage__name">Plan</span><span class="tf-stage__steps"><span class="tf-step in-return is-return-start"><i class="tf-node tf-node--agent is-done"></i><i class="tf-return"></i></span><span class="tf-step in-return"><i class="tf-node tf-node--human is-waiting"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">TDD</span><span class="tf-stage__steps"><span class="tf-step in-return"><i class="tf-node tf-node--agent"></i></span><span class="tf-step in-return is-return-end"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Develop</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Review</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--agent"></i></span><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+          <li class="tf-stage"><span class="tf-stage__name">Merge</span><span class="tf-stage__steps"><span class="tf-step"><i class="tf-node tf-node--human"></i></span></span></li>
+        </ol></div>
+        <span class="tf-spec__label">7 and 8 stages do not fit in 380px. Nothing is squeezed: the row stacks, and its timeline takes a full line. See the last row of the section above.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Session pieces and handoff variants ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>The session's other pieces, and two more handoffs</h2><p>What the four open pieces of work do not show.</p></header>
+    <div class="tf-spec__cols">
+      <div class="tf-spec__pad" style="padding:0">
+        <span class="tf-spec__label">Markers: where the work changed hands, and when the system spoke</span>
+        <div class="tf-log">
+          <p class="tf-marker tf-marker--stage"><span>Review · <b>Run the code-review agent</b></span><span class="tf-marker__time">13:44</span></p>
+          <p class="tf-marker tf-marker--you"><i class="tf-node tf-node--human is-done" style="--tf-node:12px;--tf-glyph:8px"></i><span>You approved the plan</span><span class="tf-marker__time">13:15</span></p>
+          <p class="tf-marker tf-marker--you"><i class="tf-node tf-node--human is-returned" style="--tf-node:14px;--tf-glyph:9px"></i><span>You requested changes · back to Plan · cycle 2 begins</span><span class="tf-marker__time">14:06</span></p>
+          <p class="tf-marker__note">Replay must be idempotent. Don't mint new idempotency keys.</p>
+          <p class="tf-marker tf-marker--system"><i class="tf-icon tf-icon--pause tf-icon--xs"></i><span>Paused by you</span><span class="tf-marker__time">13:51</span></p>
+          <p class="tf-marker tf-marker--system"><i class="tf-icon tf-icon--play tf-icon--xs"></i><span>Resumed by you</span><span class="tf-marker__time">14:03</span></p>
+          <p class="tf-marker tf-marker--system"><i class="tf-icon tf-icon--stop tf-icon--xs"></i><span>Interrupted by you · the agent waits for your next message</span><span class="tf-marker__time">14:12</span></p>
+          <p class="tf-marker tf-marker--system"><i class="tf-icon tf-icon--save tf-icon--xs"></i><span>The server stopped 13:58:21 · resumed 14:06:03 from the last saved step</span></p>
+          <p class="tf-marker tf-marker--fail"><i class="tf-node tf-node--agent is-failed" style="--tf-node:12px;--tf-glyph:8px"></i><span>Failed · API error 529: overloaded · gave up after 5 retries</span><span class="tf-marker__time">14:14</span></p>
+          <div class="tf-spec__row" style="justify-content:center"><button class="tf-btn tf-btn--sm tf-btn--you" type="button"><i class="tf-icon tf-icon--refresh tf-icon--sm"></i>Retry from here</button><button class="tf-btn tf-btn--sm" type="button">Copy the error</button></div>
+        </div>
+
+        <span class="tf-spec__label">Thinking, live</span>
+        <div class="tf-log"><p class="tf-working"><i class="tf-node tf-node--agent is-working" style="--tf-node:14px;--tf-glyph:8px"></i><span>Thinking<span class="tf-caret"></span></span><span class="tf-working__hint">14s · <span class="tf-kbd">esc</span> to interrupt</span></p></div>
+
+        <span class="tf-spec__label">A permission, waiting</span>
+        <div class="tf-ask">
+          <p class="tf-caps tf-ask__kicker"><i class="tf-node tf-node--agent is-asking" style="--tf-node:14px;--tf-glyph:9px"></i>Permission · waiting 00:41</p>
+          <p class="tf-ask__title">Let the agent run this command?</p>
+          <p class="tf-ask__cmd">gh pr create --draft --title "CSV export for the delivery log" --body-file .tflow/pr-body.md</p>
+          <div class="tf-ask__options">
+            <button class="tf-btn tf-btn--you" type="button">Allow once</button>
+            <button class="tf-btn tf-btn--outline-you" type="button">Always allow <span style="text-transform:none;letter-spacing:0;font-family:var(--tf-font-mono)">gh pr create</span></button>
+            <button class="tf-btn tf-btn--outline-fail" type="button">Deny</button>
+          </div>
+          <p class="tf-ask__hint">Deny, and say what to do instead, in the box below.</p>
+        </div>
+      </div>
+
+      <div class="tf-spec__pad" style="padding:0">
+        <span class="tf-spec__label">A handoff of findings: the code review gate</span>
+        <article class="tf-handoff tf-ticks">
+          <header class="tf-handoff__head">
+            <p class="tf-caps tf-handoff__kicker"><i class="tf-node tf-node--human is-waiting" style="--tf-node:12px"></i>Handoff · Review · Approve the code</p>
+            <h2 class="tf-handoff__title">Code review: 3 findings, 2 fixed, 1 for you</h2>
+            <p class="tf-handoff__meta"><span class="tf-turn tf-turn--agent">Agent</span><span>handed off 13:57 · cycle 1</span></p>
+            <p class="tf-handoff__links">
+              <a class="tf-ref tf-ref--chip" href="#"><i class="tf-icon tf-icon--pr"></i><span><b>#452</b> ready for review</span><i class="tf-icon tf-icon--external tf-icon--xs"></i></a>
+              <a class="tf-ref tf-ref--chip" href="#"><i class="tf-icon tf-icon--file-diff"></i><span>9 files</span><span class="tf-stat"><span class="tf-stat__add">+312</span> <span class="tf-stat__del">−48</span></span></a>
+              <a class="tf-ref tf-ref--chip" href="#"><i class="tf-icon tf-icon--video"></i><span>1 recording</span></a>
+              <span class="tf-ref tf-ref--chip"><i class="tf-icon tf-icon--tests"></i><span style="color:var(--tf-ok)">231 passing</span></span>
+            </p>
+          </header>
+          <div class="tf-handoff__body">
+            <div class="tf-md"><p>The feature works end to end: the recording shows a filtered replay of three dead letters. The review agent raised three points.</p></div>
+            <div class="tf-findings">
+              <div class="tf-finding is-fixed"><span class="tf-tag tf-tag--you tf-finding__sev">Medium</span><p class="tf-finding__what">The replay endpoint had no upper bound on batch size</p><p class="tf-finding__where">src/dlq/dlq.controller.ts:41 · fixed in 7be2c10</p></div>
+              <div class="tf-finding is-fixed"><span class="tf-tag tf-finding__sev">Low</span><p class="tf-finding__what">The filter query was not covered by an index</p><p class="tf-finding__where">migrations/0041_dead_letters_endpoint_idx.sql · fixed in 7be2c10</p></div>
+              <div class="tf-finding"><span class="tf-tag tf-tag--fail tf-finding__sev">High</span><p class="tf-finding__what">A replay mints a new idempotency key, so a late success can deliver twice</p><p class="tf-finding__where">src/dlq/replay.service.ts:45 · not fixed: it changes the plan, so it is yours to decide</p></div>
+            </div>
+          </div>
+          <footer class="tf-decide" data-gate data-mode="open">
+            <label class="tf-sr" for="note-spec">Note to the agent</label>
+            <textarea class="tf-textarea tf-decide__note" id="note-spec" placeholder="A note for the agent. Optional when you approve, needed when you ask for changes."></textarea>
+            <p class="tf-decide__warn">Asking for changes sends this work <b>back to Plan</b> and starts <b>cycle 2</b>.</p>
+            <div class="tf-decide__row">
+              <p class="tf-decide__then"><b>Approve</b> moves on to Merge, which is yours.<br><b>Request changes</b> returns to Plan, as cycle 2.</p>
+              <div class="tf-decide__acts">
+              <button class="tf-btn tf-btn--outline-you" type="button" data-decide="changes"><i class="tf-icon tf-icon--return"></i>Request changes</button>
+              <button class="tf-btn tf-btn--you" type="button" data-decide="approve"><i class="tf-icon tf-icon--check"></i>Approve</button>
+              <button class="tf-btn" type="button" data-decide="cancel">Cancel</button>
+              <button class="tf-btn tf-btn--you" type="button" data-decide="send"><i class="tf-icon tf-icon--return"></i>Send back to Plan</button>
+                          </div>
+            </div>
+            <p class="tf-decide__done is-approved"><i class="tf-node tf-node--human is-done"></i><span><b>Approved.</b> Next is Merge, which is yours.</span></p>
+            <p class="tf-decide__done is-returned"><i class="tf-node tf-node--human is-returned"></i><span><b>Sent back to Plan.</b> Cycle 2 has started, opening with your note.</span></p>
+          </footer>
+        </article>
+
+        <span class="tf-spec__label">A step that is yours alone: Merge. No handoff to judge, one action, the pull request beside it.</span>
+        <article class="tf-handoff">
+          <header class="tf-handoff__head">
+            <p class="tf-caps tf-handoff__kicker"><i class="tf-node tf-node--human is-waiting" style="--tf-node:12px"></i>Your step · Merge</p>
+            <h2 class="tf-handoff__title">Merge the pull request</h2>
+            <p class="tf-handoff__meta"><span class="tf-turn tf-turn--you">You</span><span>yours since 14:31 · the agent does nothing here</span></p>
+          </header>
+          <div class="tf-handoff__body">
+            <div class="tf-md tf-md--sm"><p>From the flow: <em>Merge the pull request, then mark the work done.</em></p></div>
+            <div class="tf-evidence">
+              <a class="tf-evidence__row" href="#"><i class="tf-icon tf-icon--pr"></i><span><b>#441</b>Show the next retry time in the delivery log</span><span class="tf-evidence__side"><span style="color:var(--tf-ok)">approved · checks passing</span><i class="tf-icon tf-icon--external tf-icon--xs"></i></span></a>
+            </div>
+          </div>
+          <footer class="tf-decide">
+            <div class="tf-decide__row">
+              <p class="tf-decide__then">T-Flow does not merge for you. <b>Mark as done</b> closes the work and removes its worktree.</p>
+              <div class="tf-decide__acts">
+              <a class="tf-btn" href="#"><i class="tf-icon tf-icon--pr"></i>Open #441<i class="tf-icon tf-icon--external tf-icon--sm"></i></a>
+              <button class="tf-btn tf-btn--you" type="button"><i class="tf-icon tf-icon--check"></i>Mark as done</button>
+                          </div>
+            </div>
+          </footer>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Controls ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>Controls</h2><p>A filled plate has one cut corner. An outlined control is square.</p></header>
+    <div class="tf-spec__row">
+      <button class="tf-btn tf-btn--chrome" type="button"><i class="tf-icon tf-icon--plus"></i>Add work</button>
+      <button class="tf-btn tf-btn--you" type="button"><i class="tf-icon tf-icon--check"></i>Approve</button>
+      <button class="tf-btn tf-btn--outline-you" type="button"><i class="tf-icon tf-icon--return"></i>Request changes</button>
+      <button class="tf-btn" type="button">Cancel</button>
+      <button class="tf-btn tf-btn--outline-fail" type="button"><i class="tf-icon tf-icon--stop tf-icon--xs"></i>Interrupt</button>
+      <button class="tf-btn tf-btn--fail" type="button"><i class="tf-icon tf-icon--trash"></i>Stop and discard</button>
+      <button class="tf-btn tf-btn--quiet" type="button">Fold all</button>
+      <button class="tf-btn" type="button" disabled>Disabled</button>
+      <button class="tf-btn tf-btn--sm" type="button">Small</button>
+      <button class="tf-btn tf-btn--lg tf-btn--chrome" type="button">Large</button>
+      <button class="tf-btn tf-btn--icon" type="button" aria-label="More"><i class="tf-icon tf-icon--more"></i></button>
+    </div>
+    <div class="tf-spec__row">
+      <span class="tf-turn tf-turn--agent">Agent</span><span class="tf-turn tf-turn--you">You</span><span class="tf-turn tf-turn--fail">Failed</span><span class="tf-turn tf-turn--none">Queued</span>
+      <span class="tf-tag">Draft</span><span class="tf-tag tf-tag--agent">Resumed</span><span class="tf-tag tf-tag--you">Queued</span><span class="tf-tag tf-tag--ok">Open</span><span class="tf-tag tf-tag--fail">High</span><span class="tf-tag tf-tag--chrome">Default</span>
+      <span class="tf-cycle"><i class="tf-icon tf-icon--cycle"></i>Cycle 2</span>
+      <span class="tf-count">04</span><span class="tf-count tf-count--you">04</span>
+      <a class="tf-ref tf-ref--chip" href="#"><i class="tf-icon tf-icon--pr"></i><span>#452 draft</span><i class="tf-icon tf-icon--external tf-icon--xs"></i></a>
+      <span class="tf-ref"><i class="tf-icon tf-icon--branch"></i><span>tf/431-dlq-filter-replay</span></span>
+      <span class="tf-stat"><span class="tf-stat__add">+118</span> <span class="tf-stat__del">−64</span></span>
+      <span class="tf-clock">14:02</span><span class="tf-kbd">esc</span><span class="tf-kbd">⌘↵</span>
+      <button class="tf-attn" type="button"><i class="tf-attn__mark"></i><span class="tf-attn__num">4</span> need you</button>
+      <button class="tf-attn is-clear" type="button"><i class="tf-attn__mark"></i>All clear</button>
+    </div>
+  </section>
+
+  <!-- ══ Color and type ══ -->
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>Color</h2><p>Ratios are against the row surface, #10151D.</p></header>
+    <div class="tf-swatches">
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-bg-0);color:var(--tf-fg-2)">bg-0</div><div class="tf-swatch__text"><b>#06080C</b>the void</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-bg-1);color:var(--tf-fg-2)">bg-1</div><div class="tf-swatch__text"><b>#0B0F15</b>panels</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-bg-2);color:var(--tf-fg-2)">bg-2</div><div class="tf-swatch__text"><b>#10151D</b>rows, cards</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-bg-3);color:var(--tf-fg-2)">bg-3</div><div class="tf-swatch__text"><b>#171E29</b>hover, inputs</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-bg-4);color:var(--tf-fg-2)">bg-4</div><div class="tf-swatch__text"><b>#202938</b>pressed</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-fg-0);color:var(--tf-bg-0)">fg-0</div><div class="tf-swatch__text"><b>#EEF2F8</b>16.3 : 1 · body</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-fg-1);color:var(--tf-bg-0)">fg-1</div><div class="tf-swatch__text"><b>#B9C4D6</b>10.4 : 1 · secondary</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-fg-2);color:var(--tf-bg-0)">fg-2</div><div class="tf-swatch__text"><b>#8A97AD</b>6.2 : 1 · meta</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-fg-3);color:var(--tf-bg-0)">fg-3</div><div class="tf-swatch__text"><b>#606D85</b>3.5 : 1 · decoration</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-chrome-fill);color:var(--tf-ink-chrome)">chrome</div><div class="tf-swatch__text"><b>#CFD8E6</b>12.7 : 1 · done, brand</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-agent);color:var(--tf-ink-agent)">agent</div><div class="tf-swatch__text"><b>#3DE0FF</b>11.6 : 1 · the Agent</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-you);color:var(--tf-ink-you)">you</div><div class="tf-swatch__text"><b>#FFC23D</b>11.4 : 1 · waits on you</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-fail);color:var(--tf-ink-fail)">fail</div><div class="tf-swatch__text"><b>#FF5D78</b>6.2 : 1 · failed, removed</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-ok);color:var(--tf-ink-agent)">ok</div><div class="tf-swatch__text"><b>#3DDC97</b>10.4 : 1 · passing, added</div></div>
+      <div class="tf-swatch"><div class="tf-swatch__chip" style="background:var(--tf-neon);color:var(--tf-ink-fail)">neon</div><div class="tf-swatch__text"><b>#FF5FDC</b>6.9 : 1 · the model plate</div></div>
+    </div>
+  </section>
+
+  <section class="tf-spec__section">
+    <header class="tf-spec__title"><h2>Type</h2><p>Three families, all SIL Open Font License 1.1, shipped with the app.</p></header>
+    <div class="tf-types">
+      <div class="tf-type"><span>Chakra Petch 700 · 19px · +0.16em<br>the wordmark</span><span class="tf-brand__name">T-FLOW</span></div>
+      <div class="tf-type"><span>Chakra Petch 700 · 12px caps · +0.16em<br>section heads</span><span style="font:700 12px/1 var(--tf-font-display);letter-spacing:.16em;text-transform:uppercase">// Needs you</span></div>
+      <div class="tf-type"><span>Chakra Petch 600 · 10px caps · +0.1em<br>stage names, labels, tags</span><span class="tf-caps">Security review · Plan · TDD · Develop</span></div>
+      <div class="tf-type"><span>Chakra Petch 600 · 12px caps · +0.08em<br>buttons</span><span style="font:600 12px/1 var(--tf-font-display);letter-spacing:.08em;text-transform:uppercase">Request changes</span></div>
+      <div class="tf-type"><span>IBM Plex Sans 600 · 20px<br>a work's title</span><span style="font:600 20px/1.25 var(--tf-font-sans);letter-spacing:-.01em">Dead-letter queue: filter by endpoint and replay selected</span></div>
+      <div class="tf-type"><span>IBM Plex Sans 600 · 14px<br>a row's title</span><span style="font:600 14px/1.3 var(--tf-font-sans)">Retry webhook deliveries with exponential backoff and jitter</span></div>
+      <div class="tf-type"><span>IBM Plex Sans 400 · 14px / 1.6<br>prose: the agent, a handoff</span><span style="font:400 14px/1.6 var(--tf-font-sans);color:var(--tf-fg-1)">The worker already dedupes on the endpoint and the idempotency key, so a replay should carry the original key.</span></div>
+      <div class="tf-type"><span>IBM Plex Sans 400 · 13px / 1.4<br>the UI's base</span><span>Starts when an agent is free. 4 of 4 are running.</span></div>
+      <div class="tf-type"><span>JetBrains Mono 400 · 12px / 1.55<br>tool lines, code, diffs, output</span><span class="tf-mono" style="font-size:12px;color:var(--tf-fg-1)">pnpm vitest run src/dlq --reporter=dot   0O 1lI {}[]() =&gt; !== 5_000</span></div>
+      <div class="tf-type"><span>JetBrains Mono 500 · 14px, tabular<br>clocks and counts</span><span class="tf-clock" style="font-size:14px">14:07 · 06:12 · 1h 31m · #1</span></div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer class="tf-status">
+  <span class="tf-status__item"><i class="tf-link-dot"></i><b>LINKED</b> localhost:4317</span>
+  <span class="tf-status__spacer"></span>
+  <span class="mock-switch"><span>MOCKUP</span><a href="index.html">board</a><a href="work.html?w=431">session</a><a href="flows.html">flows</a><a class="is-on" href="specimen.html">specimen</a></span>
+  <span class="tf-status__item">T-FLOW <b>1000</b> · build a3f9c1e</span>
+</footer>
+</div>
+<script src="js/mock.js"></script>
+</body>
+</html>

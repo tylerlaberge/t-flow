@@ -1,0 +1,26 @@
+/* States of the whole app: first run, the server out of reach, restored after a restart. */
+
+/* ── First run ── */
+.tf-empty { display: grid; justify-items: center; align-content: start; gap: var(--tf-s-8); padding: 8vh var(--tf-gutter) var(--tf-s-9); text-align: center; }
+.tf-empty__lede { display: grid; gap: var(--tf-s-4); justify-items: center; max-width: 620px; }
+.tf-empty__title { font: 600 var(--tf-text-3xl) / 1.2 var(--tf-font-sans); letter-spacing: -0.01em; }
+.tf-empty__text { font-size: var(--tf-text-xl); line-height: 1.55; color: var(--tf-fg-1); }
+.tf-empty__actions { display: flex; align-items: center; gap: var(--tf-s-5); }
+.tf-empty__flow {
+  position: relative; width: min(920px, 100%); padding: var(--tf-s-6) var(--tf-s-7) var(--tf-s-5); text-align: left;
+  background: var(--tf-bg-1); border: 1px solid var(--tf-line-2);
+}
+.tf-empty__flow-head { display: flex; align-items: center; gap: var(--tf-s-4); margin-bottom: var(--tf-s-6); color: var(--tf-fg-2); }
+.tf-empty__flow-head b { color: var(--tf-fg-0); font: 600 var(--tf-text-lg) / 1 var(--tf-font-sans); }
+.tf-empty__flow-foot { display: flex; align-items: center; gap: var(--tf-s-6); margin-top: var(--tf-s-5); padding-top: var(--tf-s-4); border-top: 1px solid var(--tf-line-1); font-size: var(--tf-text-sm); color: var(--tf-fg-2); }
+.tf-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--tf-s-3) var(--tf-s-6); font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-2); }
+.tf-checks span { display: inline-flex; align-items: center; gap: 6px; }
+.tf-checks .tf-icon { color: var(--tf-ok); }
+.tf-checks b { font-weight: 500; color: var(--tf-fg-1); }
+
+/* ── The server is out of reach: the last picture stays, drained and still. ── */
+body[data-state="offline"] .tf-board__inner { filter: saturate(0.15); opacity: 0.5; pointer-events: none; }
+body[data-state="offline"] .tf-board *, body[data-state="offline"] .tf-topbar .tf-cap * { animation-play-state: paused !important; }
+body[data-state="offline"] .tf-topbar .tf-attn, body[data-state="offline"] .tf-topbar .tf-cap, body[data-state="offline"] .tf-topbar .tf-btn { filter: saturate(0.15); opacity: 0.5; pointer-events: none; }
+.tf-stale { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-1); }
+.tf-retry { font: 500 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-1); white-space: nowrap; }

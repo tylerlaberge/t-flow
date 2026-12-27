@@ -1,0 +1,54 @@
+/* Flows: the configured flows, read only. Each is drawn with the same timeline the board uses,
+   then spelled out step by step: who does it, what the agent is told, where a request for
+   changes sends the work. The file to edit is named at the top and under every flow. */
+
+.tf-flows { overflow: auto; padding: var(--tf-s-6) var(--tf-gutter) var(--tf-s-10); background: var(--tf-bg-0); }
+.tf-flows__inner { max-width: 1240px; margin: 0 auto; display: grid; gap: var(--tf-s-6); }
+.tf-page__head { display: flex; align-items: baseline; gap: var(--tf-s-4); }
+.tf-page__title { font: 700 var(--tf-text-xl) / 1.2 var(--tf-font-display); letter-spacing: var(--tf-track-wide); text-transform: uppercase; }
+.tf-page__title::before { content: "//"; margin-right: 8px; color: var(--tf-fg-3); letter-spacing: 0; }
+.tf-page__sub { color: var(--tf-fg-2); }
+
+/* ── The file ── */
+.tf-config { display: flex; align-items: center; gap: var(--tf-s-5); padding: 12px 16px; background: var(--tf-bg-1); border: 1px solid var(--tf-line-2); border-left: 3px solid var(--tf-chrome-lo); }
+.tf-config__text { flex: 1; min-width: 0; color: var(--tf-fg-1); line-height: 1.5; }
+.tf-config__path { font: 500 var(--tf-text-md) / 1 var(--tf-font-mono); color: var(--tf-fg-0); }
+.tf-config__state { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-ok); white-space: nowrap; }
+
+/* ── One flow ── */
+.tf-flow { background: var(--tf-bg-1); border: 1px solid var(--tf-line-2); }
+.tf-flow__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--tf-s-4); padding: 14px 20px; border-bottom: 1px solid var(--tf-line-1); }
+.tf-flow__name { font: 600 var(--tf-text-2xl) / 1.2 var(--tf-font-sans); letter-spacing: -0.01em; }
+.tf-flow__sum { font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-2); }
+.tf-flow__desc { flex: 1 0 100%; color: var(--tf-fg-1); max-width: var(--tf-measure); }
+.tf-flow__map { padding: 18px 20px 14px; border-bottom: 1px solid var(--tf-line-1); background: var(--tf-bg-2); }
+.tf-flow__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--tf-s-6); margin-top: 12px; font-size: var(--tf-text-sm); color: var(--tf-fg-2); }
+.tf-flow__foot { display: flex; align-items: center; gap: var(--tf-s-4); padding: 10px 20px; border-top: 1px solid var(--tf-line-1); font-size: var(--tf-text-sm); color: var(--tf-fg-2); }
+.tf-flow > details > summary { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: var(--tf-fg-1); }
+.tf-flow > details > summary:hover { background: var(--tf-bg-2); color: var(--tf-fg-0); }
+.tf-flow > details[open] > summary .tf-icon { transform: rotate(90deg); }
+
+/* ── Its steps, spelled out ── */
+.tf-steps { width: 100%; border-collapse: collapse; }
+.tf-steps th { padding: 10px 16px 8px 0; text-align: left; font: 600 var(--tf-text-2xs) / 1.2 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase; color: var(--tf-fg-2); border-bottom: 1px solid var(--tf-line-1); }
+.tf-steps th:first-child, .tf-steps td:first-child { padding-left: 20px; }
+.tf-steps th:last-child, .tf-steps td:last-child { padding-right: 20px; }
+.tf-steps td { padding: 11px 16px 11px 0; vertical-align: top; border-bottom: 1px solid var(--tf-line-1); font-size: var(--tf-text-md); line-height: 1.5; color: var(--tf-fg-1); }
+.tf-steps tr:last-child td { border-bottom: 0; }
+.tf-steps__stage { width: 150px; font: 700 var(--tf-text-xs) / 1.5 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase; color: var(--tf-fg-0); border-right: 1px solid var(--tf-line-1); }
+.tf-steps__stage small { display: block; margin-top: 2px; font: 400 var(--tf-text-xs) / 1.3 var(--tf-font-mono); letter-spacing: 0; text-transform: none; color: var(--tf-fg-2); }
+.tf-steps td.tf-steps__who { width: 104px; padding-left: 16px; white-space: nowrap; }
+.tf-steps__who > span { display: inline-flex; align-items: center; gap: 8px; }
+.tf-steps__name { width: 210px; font-weight: 600; color: var(--tf-fg-0); }
+.tf-steps__guide { max-width: 520px; }
+.tf-steps__guide.is-gate { color: var(--tf-fg-2); }
+.tf-steps__back { width: 190px; white-space: nowrap; }
+.tf-back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--tf-text-sm); color: var(--tf-you); }
+.tf-back b { font-weight: 600; }
+.tf-steps .tf-dim { font-size: var(--tf-text-sm); }
+
+@media (max-width: 1199px) {
+  .tf-steps__stage { width: 110px; }
+  .tf-steps__name { width: 160px; }
+  .tf-steps__back { width: 150px; white-space: normal; }
+}
