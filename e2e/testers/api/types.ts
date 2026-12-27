@@ -302,6 +302,8 @@ export interface Project {
   needsYou: number;
   checks: StartupCheck[];
   usageToday: Usage;
+  /** When this server started. */
+  startedAt: string;
   /** Set when this server took over work that an earlier one left. */
   restored: { resumed: number; waitingOnYou: number; gatesOpen: number } | null;
 }

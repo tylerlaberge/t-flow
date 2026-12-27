@@ -104,7 +104,25 @@ test.describe('when the server is back', () => {
     await app.page.reload();
 
     await expect(app.board.section('In flight')).toBeVisible();
+    // The banner is drawn from the project, as this name is: only now would it be there.
+    await expect(app.repository).toHaveText('quietloop/switchyard');
     await expect(app.restored).toBeHidden();
+  });
+
+  test('a dismissed banner is back when the server restarts again', async ({
+    app,
+    works,
+    server,
+  }) => {
+    await works.addAt('Implement');
+    await app.openBoard();
+    await server.crashAndRestart();
+    await app.restored.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(app.restored).toBeHidden();
+
+    await server.crashAndRestart();
+
+    await expect(app.restored).toContainText('Nothing was lost.');
   });
 
   test('the banner is there for an app opened after the restart, too', async ({
@@ -126,6 +144,8 @@ test.describe('when the server is back', () => {
     await app.openBoard();
 
     await expect(app.board.section('In flight')).toBeVisible();
+    // The banner is drawn from the project, as this name is: only now would it be there.
+    await expect(app.repository).toHaveText('quietloop/switchyard');
     await expect(app.restored).toBeHidden();
   });
 });

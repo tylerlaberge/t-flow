@@ -26,6 +26,18 @@ test.describe('the project', () => {
     expect((await api.project()).repository).toBe('switchyard');
   });
 
+  test('says when its server started, which is later after each restart', async ({
+    api,
+    server,
+  }) => {
+    const { startedAt } = await api.project();
+    expect((await api.project()).startedAt).toBe(startedAt);
+
+    await server.restart();
+
+    expect(Date.parse((await api.project()).startedAt)).toBeGreaterThan(Date.parse(startedAt));
+  });
+
   test('counts the agents that run, against the limit of the settings', async ({ api, works }) => {
     await works.add('Rate-limit the events API per API key');
     await works.add('CSV export for the delivery log');

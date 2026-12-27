@@ -128,6 +128,39 @@ describe('when the link to the server is lost', () => {
   });
 });
 
+describe('the Restored banner, once it is dismissed', () => {
+  async function openAndDismiss() {
+    const world = new World();
+    world.project.restored = { resumed: 1, waitingOnYou: 0, gatesOpen: 0 };
+    const opened = await open('/', world);
+    expect(opened.stores.shell.restored).not.toBeNull();
+    opened.stores.shell.dismissRestored();
+    return opened;
+  }
+
+  test('stays away when the link was lost and the server is still the same', async () => {
+    const { stores, services } = await openAndDismiss();
+
+    services.events.drop();
+    stores.link.retryNow();
+    await settle();
+
+    expect(stores.link.word).toBe('LINKED');
+    expect(stores.shell.restored).toBeNull();
+  });
+
+  test('is back when another server has taken the work over', async () => {
+    const { stores, services, world } = await openAndDismiss();
+
+    services.events.drop();
+    world.project.startedAt = minutesAgo(0);
+    stores.link.retryNow();
+    await settle();
+
+    expect(stores.shell.restored?.resumed?.lead).toBe('1 agent resumed');
+  });
+});
+
 describe('deciding at a gate', () => {
   test('approving says what the agent is starting, and offers the next thing waiting', async () => {
     const world = new World();

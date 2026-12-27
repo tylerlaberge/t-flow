@@ -28,6 +28,7 @@ export class World {
       { id: 'github', ok: true, text: 'gh signed in' },
     ],
     usageToday: { inputTokens: 2_300_000, outputTokens: 110_000, costUsd: 18.6 },
+    startedAt: minutesAgo(90),
     restored: null,
   };
 
