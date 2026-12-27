@@ -22,7 +22,7 @@ T-Flow is a Claude Code plugin. Install it once:
 
 Then, in a Claude Code session in any git repository, say **"enter flow state"**. T-Flow starts
 for that repository and opens in your browser. The first start sets itself up, which takes about a
-minute. Say "leave flow state" to stop it.
+minute. Say "exit flow state" to stop it.
 
 It needs:
 
