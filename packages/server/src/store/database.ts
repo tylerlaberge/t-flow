@@ -10,8 +10,10 @@ export class Database {
   private readonly statements = new Map<string, StatementSync>();
   private inTransaction = false;
 
-  constructor(file: string) {
-    this.connection = new DatabaseSync(file);
+  /** `readOnly`: to look at a board, and leave it as it is. */
+  constructor(file: string, { readOnly = false } = {}) {
+    this.connection = new DatabaseSync(file, { readOnly });
+    if (readOnly) return;
     this.connection.exec(
       'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;',
     );
@@ -30,6 +32,23 @@ export class Database {
         this.run('INSERT INTO migrations (id, name) VALUES (?, ?)', migration.id, migration.name);
       });
     }
+  }
+
+  /** Whether a migration was applied to it. One that no server ever opened has had none. */
+  hasHad(migration: Migration): boolean {
+    return (
+      this.has('migrations') &&
+      this.first('SELECT id FROM migrations WHERE id = ?', migration.id) !== undefined
+    );
+  }
+
+  /** Whether it has a table of this name. */
+  has(table: string): boolean {
+    const found = this.first(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      table,
+    );
+    return found !== undefined;
   }
 
   run(sql: string, ...values: SQLInputValue[]): void {

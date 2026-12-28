@@ -10,7 +10,7 @@ React page, and a Claude Code plugin that starts them.
 
 ## Design
 
-**The flow is configuration.** `.t-flow/flows.yaml` names what a flow takes as its input (a
+**The flow is configuration.** `~/.t-flow/flows.yaml` names what a flow takes as its input (a
 GitHub issue or a description), the stages, the steps, who does each (`agent` or `human`), what
 the agent is told, and where a request for changes returns. The Add work form asks only for what
 the chosen flow takes. A piece of work keeps the flow it was added with.
@@ -19,8 +19,8 @@ the chosen flow takes. A piece of work keeps the flow it was added with.
 tests are written, or whether an agent reviews the work, is for the developer's flows to say, with
 skills and agents of their own, and nothing in T-Flow assumes one.
 
-**It brings no flows either.** A repository has none until the human adds one, and that is a state, not
-a problem: a flows file that is missing, or holds none, reads as no flows. `FlowDrafts` has Claude
+**It brings no flows either.** There are none until the human adds one, and that is a state, not a
+problem: a flows file that is missing, or holds none, reads as no flows. `FlowDrafts` has Claude
 write a flow from a description. `FlowRequest` is all Claude is told, since it gets no tools and no
 file, and the manual in it is the one at the top of a flows file. `LoneFlow` reads the answer by the
 rules of the file, and one that breaks a rule goes back to Claude with every problem. A draft is
@@ -64,10 +64,19 @@ are told. Whoever asked for the move waits for all of it.
 T-Flow knows of an agent. The runtime also writes a text on request, with no agent: a flow. `claude` fills the port with the Agent SDK. `puppet` fills it for the
 tests, which say what each agent does, and only where the environment has `T_FLOW_PUPPET=1`.
 
-**The settings file may ask, and the person decides.** `settings.yaml` comes with a repository that
-a stranger may have written. What would hand them the machine, `permissions: bypass` and the
-puppets, is refused at the start until whoever starts T-Flow says so too: `StartConsent` decides
-it, before anything is written or run. The status bar shows the permissions in force.
+**Flows and settings are the developer's, and no repository's.** They are in the `HomeFolder`,
+`~/.t-flow` or where `T_FLOW_HOME` says, and hold for every repository. It is refused inside a
+checkout of the repository, where a commit could bring it. `flows.yaml` and `settings.yaml` in the
+`.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that they are not read. It
+takes them along to the home folder in one case, a repository whose trust an earlier version was
+given, when the question was about those files too (`TrustFromBefore`), and then follows no link and
+replaces nothing.
+
+**The settings file may ask, and the person decides.** An agent runs as the developer and can write
+`settings.yaml`, which holds for every repository. What would hand over the machine,
+`permissions: bypass` and the puppets, is refused at the start until whoever starts T-Flow says so
+too: `StartConsent` decides it, before anything is written or run, for settings that come along from
+a checkout as well. The status bar shows the permissions in force.
 
 **Outside words are quoted, and sent as composed.** Anyone can write an issue, so `Instructions`
 quotes its title and body, line by line, and marks the `Instruction` with `holdsOutsideText`, which
@@ -105,10 +114,10 @@ use services, and services wrap the API, the stream of events and the browser. N
 
 **State lives in the git folder.** `StateFolder` is `t-flow` in the folder that every worktree of
 the repository shares, `.git`: the database, the attached files, the note that says where the server
-is. No commit can bring it, and it is for the owner alone (0700, files 0600). The checkout's
-`.t-flow` holds what the developer edits and commits, `flows.yaml` and `settings.yaml`, and the
-worktrees. A `.t-flow/state` there is of an earlier version or came with the repository: it is never
-read, and `FormerState` says what to do with it.
+is. No commit can bring it, and it is for the owner alone (0700, files 0600), as the home folder is.
+The checkout's `.t-flow`, the `TFlowFolder`, holds the worktrees. A `.t-flow/state` there is of an
+earlier version or came with the repository: it is never read, and `FormerState` says what to do with
+it.
 
 ## Layout
 
@@ -127,7 +136,7 @@ packages/server     the server and the `t-flow` command
   src/access        the key: its file, its cookie, and the guard that asks for it
   src/trust         whether the human trusts the repository, and what it brings for them to judge
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
-  src/server        the composition root
+  src/server        the composition root, and the folders T-Flow keeps things in
 packages/web        the app
   src/services      the API, the stream of events, the browser
   src/stores        one store per view or part of one, and the pure classes they decide with
@@ -187,12 +196,13 @@ claude plugin validate .
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
     makes is a computed value on a store. Find things in tests as a person does, by role and name.
 12. **The design's CSS is not edited in the app.** What the app adds goes in `styles/app`.
-13. **A file of the repository never loosens a check on agents by itself.** A setting that would
-    goes through `settings/start-consent.ts`, and needs a word that no committed file can hold: a
-    flag typed at the start, or the environment.
-14. **Nothing in the checkout is T-Flow's own.** What T-Flow keeps goes in the `StateFolder`, made
-    for the owner alone. What it must write in the checkout is named in `TFlowFolder.refuseLinks`,
-    so that no link leads the writing elsewhere.
+13. **No file loosens a check on agents by itself.** A setting that would goes through
+    `settings/start-consent.ts`, and needs a word that no file can hold: a flag typed at the start,
+    or the environment.
+14. **Nothing in the checkout is T-Flow's own, or the developer's word.** What T-Flow keeps goes in
+    the `StateFolder`, and what the developer sets in the `HomeFolder`, both made for the owner alone.
+    Nothing a repository brings may reach either. What T-Flow must write in the checkout is named in
+    `TFlowFolder.refuseLinks`, so that no link leads the writing elsewhere.
 
 15. **Nothing of an agent runs before the trust.** No agent starts, no setting or server of the
     repository is loaded, and nothing on the board changes, until the human trusts the repository.
@@ -205,6 +215,8 @@ claude plugin validate .
 - `packages/server/bin/t-flow.js` loads `dist`, and the server serves `packages/web/dist`: build
   before running the end-to-end tests, or they test the last build.
 - Two Playwright runs at once clear each other's results: give each its own `--output`.
+- Anything that runs `t-flow` outside of the tests uses the real `~/.t-flow` of whoever runs it. Set
+  `T_FLOW_HOME` to a folder of its own to try something out.
 - The live tests use this machine's own Claude sign-in and count against its usage. At a usage
   limit they stall until they time out, and do not fail fast.
 - A message sent as `client_composed` comes without what Claude Code adds to a typed one, such as

@@ -21,7 +21,10 @@ export interface Project {
   directory: string;
   /** The branch new work starts from: the one checked out in the repository. */
   baseBranch: string;
+  /** The flows file, as it is named to the developer: `~/.t-flow/flows.yaml`. */
   flowsFile: string;
+  /** Where the flows file is on disk, as a whole path, whether it is there yet or not. */
+  flowsPath: string;
   version: string;
   agents: { limit: number; running: number; queued: number };
   /** The setting in force: `bypass` only when whoever started the server allowed it. */

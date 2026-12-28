@@ -40,7 +40,7 @@ export interface FlowsProblem {
 }
 
 export interface Flows {
-  /** The flows file, relative to the repository: `.t-flow/flows.yaml`. */
+  /** The flows file, as it is named to the developer: `~/.t-flow/flows.yaml`. */
   file: string;
   flows: Flow[];
   /** Set when the file on disk is not valid. `flows` is then the last valid reading. */

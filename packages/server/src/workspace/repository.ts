@@ -47,6 +47,14 @@ export class Repository {
     return (await Repository.gitFolderAt(this.git, directory)) === this.gitFolder;
   }
 
+  /** The top folder of every checkout of the repository: this one, and each worktree git knows. */
+  async checkouts(): Promise<string[]> {
+    const listed = await this.git.attempt('worktree', 'list', '--porcelain');
+    const beginning = 'worktree ';
+    const lines = listed.stdout.split('\n').filter((line) => line.startsWith(beginning));
+    return [this.root, ...lines.map((line) => line.slice(beginning.length))];
+  }
+
   /** The commit that is checked out: where the branch of new work starts. */
   async headCommit(): Promise<string> {
     return PrintedLine.parse(await this.git.read('rev-parse', 'HEAD'));

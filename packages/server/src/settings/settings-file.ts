@@ -4,7 +4,6 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { ZodIssues } from '../errors/zod-issues.js';
-import type { TFlowFolder } from '../server/t-flow-folder.js';
 import type { Settings } from './settings.js';
 
 const HeavySchema = z.strictObject({
@@ -49,24 +48,40 @@ const SettingsSchema = z
   })
   .prefault({});
 
-/** `.t-flow/settings.yaml`: how many agents run, what runs as one, and where worktrees go. */
+/** The folder a settings file is in. */
+export interface SettingsPlace {
+  /** Where the file is on disk. */
+  readonly settingsFile: string;
+  /** A file of the folder as the developer knows it: `~/.t-flow/settings.yaml`. */
+  named(file: string): string;
+}
+
+/** The checkout T-Flow is started in, which a place that the settings name is seen from. */
+export interface SettingsCheckout {
+  readonly root: string;
+  /** The folder the worktrees go in, unless the settings name another. */
+  readonly worktrees: string;
+}
+
+/** The developer's settings: how many agents run, what runs as one, and where worktrees go. */
 export class SettingsFile {
   constructor(
-    private readonly folder: TFlowFolder,
-    private readonly repositoryRoot: string,
+    private readonly place: SettingsPlace,
+    private readonly checkout: SettingsCheckout,
   ) {}
 
   /** The settings in force: the file's, and the default for whatever it leaves out. */
   async read(): Promise<Settings> {
-    const written = this.parsed(await this.text());
+    return this.saying(await this.text());
+  }
+
+  /** The settings that a file with this text in it puts in force. */
+  saying(text: string): Settings {
+    const written = this.parsed(text);
+    const { root, worktrees } = this.checkout;
     return {
       agents: written.agents,
-      worktrees: {
-        directory: resolve(
-          this.repositoryRoot,
-          written.worktrees.directory ?? this.folder.worktrees,
-        ),
-      },
+      worktrees: { directory: resolve(root, written.worktrees.directory ?? worktrees) },
     };
   }
 
@@ -91,13 +106,13 @@ export class SettingsFile {
   }
 
   private get name(): string {
-    return this.folder.named('settings.yaml');
+    return this.place.named('settings.yaml');
   }
 
   /** The file's text, or nothing when there is no file: every setting has a default. */
   private async text(): Promise<string> {
     try {
-      return await readFile(this.folder.settingsFile, 'utf8');
+      return await readFile(this.place.settingsFile, 'utf8');
     } catch {
       return '';
     }

@@ -7,7 +7,7 @@ import type { WorksStore } from '../works/works-store';
 import { FlowDrawing } from './flow-drawing';
 import type { FlowsStore } from './flows-store';
 
-/** One configured flow, drawn and tabled, with its place in the repository. */
+/** One configured flow, drawn and tabled, with its place in the flows file. */
 export interface FlowCard {
   id: string;
   drawing: FlowDrawing;
@@ -36,12 +36,12 @@ export class FlowsViewStore {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  /** True once it is known that the repository has no flows. */
+  /** True once it is known that there are no flows. */
   get isEmpty(): boolean {
     return this.stores.flows.isEmpty;
   }
 
-  /** The flows file, by its path in the repository. */
+  /** The flows file, as the server names it: `~/.t-flow/flows.yaml`. */
   get file(): string {
     return this.stores.flows.flows?.file ?? '';
   }
@@ -77,12 +77,9 @@ export class FlowsViewStore {
     }));
   }
 
-  /** Where the flows file is on disk: the repository's folder, then the file's path in it. */
+  /** Where the flows file is on disk. */
   get pathOnDisk(): string | null {
-    const project = this.stores.project.project;
-    if (!project) return null;
-    const separator = project.directory.includes('\\') ? '\\' : '/';
-    return `${project.directory}${separator}${project.flowsFile}`;
+    return this.stores.project.project?.flowsPath ?? null;
   }
 
   copyPath(): void {

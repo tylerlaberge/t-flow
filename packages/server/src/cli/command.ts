@@ -10,6 +10,8 @@ export interface CommandSetting {
   directory: string;
   /** The environment it was run in. */
   environment: Readonly<Record<string, string | undefined>>;
+  /** The home of whoever ran it. */
+  userHome: string;
   terminal: Terminal;
   commands: Commands;
 }

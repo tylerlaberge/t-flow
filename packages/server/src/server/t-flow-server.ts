@@ -80,8 +80,8 @@ import { BaseBranch } from '../workspace/base-branch.js';
 import type { Repository } from '../workspace/repository.js';
 import { WorktreeFiles } from '../workspace/worktree-files.js';
 import { WorktreeKeeper } from '../workspace/worktree-keeper.js';
+import type { HomeFolder } from './home-folder.js';
 import type { StateFolder } from './state-folder.js';
-import type { TFlowFolder } from './t-flow-folder.js';
 
 /** What the machine gives the server: programs to run, the time, ids, and somewhere to log. */
 export interface Machine {
@@ -94,7 +94,8 @@ export interface Machine {
 /** The repository a server serves, with its settings and its flows read and found valid. */
 export interface Served {
   repository: Repository;
-  folder: TFlowFolder;
+  /** Where the developer's flows and settings are. */
+  home: HomeFolder;
   state: StateFolder;
   /** What a caller shows to be let in. */
   key: ServerKey;
@@ -123,7 +124,7 @@ export class TFlowServer {
   ) {}
 
   static async start(served: Served, machine: Machine, port: number): Promise<TFlowServer> {
-    const { repository, folder, state, key, settings, flows } = served;
+    const { repository, home, state, key, settings, flows } = served;
     const { commands, clock, ids, log } = machine;
     const limit = settings.agents.limit;
 
@@ -171,7 +172,8 @@ export class TFlowServer {
     const project = new ProjectSummary({
       repository,
       baseBranch,
-      flowsFile: folder.named('flows.yaml'),
+      flowsFile: home.named('flows.yaml'),
+      flowsPath: home.flowsFile,
       limit,
       permissions: settings.agents.permissions,
       question,

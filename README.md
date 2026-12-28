@@ -123,12 +123,11 @@ The first time you open a repository, T-Flow asks whether you trust it. Until yo
 starts and nothing on the board changes: you can only look.
 
 An agent works in a repository as Claude Code would. It runs the hooks of `.claude/settings.json`,
-starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. T-Flow's own
-files there tell it what to do as well: the flows and the settings in `.t-flow`. All of it acts with
-your rights on this machine, and if you cloned the repository, somebody else wrote it. So the
-question names each hook and each server with its command, what else the repository sets of Claude
-Code, and what T-Flow's settings there let agents do. Nothing of it has run yet. If you do not trust
-it, stop T-Flow with `t-flow stop`.
+starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. All of it
+acts with your rights on this machine, and if you cloned the repository, somebody else wrote it. So
+the question names each hook and each server with its command, what else the repository sets of
+Claude Code, and what your own T-Flow settings let agents do there. Nothing of it has run yet. If you
+do not trust it, stop T-Flow with `t-flow stop`.
 
 T-Flow asks once for a repository and all of its worktrees. **It does not ask again when these files
 change later**, as after a pull or on another branch: look at such a change as you would at any code
@@ -136,8 +135,9 @@ you are about to run. A clone is asked about anew, and so is a repository you co
 
 ## Flows
 
-A flow is the stages a piece of work goes through, and the gates where it waits for you. A
-repository starts with none, and T-Flow brings none: you add the first before you add any work.
+A flow is the stages a piece of work goes through, and the gates where it waits for you. You start
+with none, and T-Flow brings none: you add the first before you add any work. Your flows are yours,
+and there in every repository you start T-Flow in.
 
 **Add a flow** by describing it, on the board or on the Flows page: what the work is, what the agent
 does, and where you want to approve. Two examples are there to start from. Claude writes the flow,
@@ -145,7 +145,7 @@ and you see it drawn, with what the agent is told at each step. Say what to chan
 like: nothing is saved until you press Add flow. Claude writes with the model your agents run with,
 reads nothing of the repository, and counts against the same usage.
 
-**Your flows are in `.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
+**Your flows are in `~/.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
 else in the file changes. To change or remove a flow, edit the file, or write one there yourself:
 T-Flow reads it again whenever you save it. Work already on the board keeps the flow it started with.
 
@@ -224,7 +224,7 @@ A piece of work shows how full its agent's context is, as `ctx 23%`.
 
 ## Settings
 
-`.t-flow/settings.yaml` is optional. These are the defaults:
+`~/.t-flow/settings.yaml` is optional, and holds for every repository. These are the defaults:
 
 ```yaml
 agents:
@@ -235,7 +235,7 @@ agents:
   #   limit: 2
   #   commands: [npm test, npm run build]
 worktrees:
-  directory: .t-flow/worktrees
+  directory: .t-flow/worktrees   # seen from the top of each repository
 ```
 
 `permissions` is one of:
@@ -250,9 +250,9 @@ worktrees:
 Whatever the setting, an agent's own questions to you still reach you. The bar along the bottom
 of the app shows the setting in force, as `permissions auto`, and shows `bypass` in amber.
 
-The settings file comes with the repository, so `bypass` in it may be the choice of whoever wrote
-it, and not yours. With `bypass` in the file, `t-flow start` refuses to start and says why. If you
-mean it, say so yourself, each time you start:
+`bypass` in your settings holds for every repository, those of strangers included, and an agent runs
+as you and can write to that file. So with `bypass` in it, `t-flow start` refuses to start and says
+why. If you mean it, say so yourself, each time you start:
 
 ```
 t-flow start --allow-bypass
@@ -284,22 +284,28 @@ side by side.
 The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
 work whose agent waits says so.
 
-Commit `flows.yaml` and `settings.yaml` to share them with your team.
-
 ## Where it keeps things
 
 | Path                | What it holds                                                                 |
 | ------------------- | ----------------------------------------------------------------------------- |
-| `.t-flow/`          | Your flows and your settings. Commit them                                     |
-| `.t-flow/worktrees` | The agents' worktrees, unless your settings name another folder. Git ignores it |
-| `.git/t-flow/`      | The board: a SQLite database with every transcript, the attached files, the key |
+| `~/.t-flow/`        | `flows.yaml` and `settings.yaml`: yours, for every repository                 |
+| `.t-flow/worktrees` | In a repository, the agents' worktrees, unless your settings name another folder. Git ignores it |
+| `.git/t-flow/`      | In a repository, its board: a SQLite database with every transcript, the attached files, the key |
+
+**No repository brings flows or settings.** Somebody else may have written a `.t-flow/flows.yaml` or
+`.t-flow/settings.yaml` that lies in one, so T-Flow does not read it, and `t-flow start` says so. To
+use a flow that somebody shares with you, read it, and copy it into your own file.
+
+**To keep your folder somewhere else**, set `T_FLOW_HOME` to its whole path in the environment you
+start T-Flow in. It cannot be inside the repository T-Flow is started in, where a commit could bring
+what is in it.
 
 The board is in the git folder so that nobody else can bring one: no commit, clone or checkout
-holds it. It is one board for all worktrees of the repository, and no other user of the machine can
-read it.
+holds it. It is one board for all worktrees of the repository. No other user of the machine can read
+the board, or your folder.
 
-T-Flow does not start when `.t-flow`, or a file or folder in it that T-Flow writes, is a symbolic
-link: it would write wherever the link leads.
+T-Flow does not start when `.t-flow` in a repository, or a file or folder of T-Flow's in it, is a
+symbolic link: that could lead to any place on the machine.
 
 ### The key
 
@@ -323,7 +329,13 @@ To get a new key, and shut out every browser that has the old one: stop T-Flow, 
 
 ### If you ran an earlier version
 
-T-Flow used to keep the board in `.t-flow/state`. It does not read that folder any more, since one
+**Flows and settings** used to be in the `.t-flow` folder of each repository. The first time you start
+T-Flow again in a repository that you trusted before, they are copied to `~/.t-flow`, for every
+repository from then on. A file that is in `~/.t-flow` already stays as it is, so the first repository
+you start brings its own, and `t-flow start` says what it copied and what it does not read. The files
+in the repository are left there, and nothing reads them any more: delete them when you like.
+
+**The board** used to be in `.t-flow/state`. T-Flow does not read that folder any more, since one
 may come with a repository. While you have no board in the git folder, `t-flow start` refuses to
 start and prints the command that moves yours there. By hand, from the top of the repository:
 

@@ -31,8 +31,8 @@ interface Found {
 const NotThere = z.object({ code: z.literal('ENOENT') });
 
 /**
- * `.t-flow/flows.yaml`, the flows a repository configures. The file is read again whenever it
- * changes. With no file there are no flows, which is how a repository starts. A file that is not
+ * `~/.t-flow/flows.yaml`, the flows a developer configures. The file is read again whenever it
+ * changes. With no file there are no flows, which is how a developer starts. A file that is not
  * valid changes nothing: the last valid flows stay, with the problem told beside them.
  */
 export class FlowsFile {
@@ -47,7 +47,7 @@ export class FlowsFile {
   constructor(
     /** Where the file is on disk. */
     private readonly path: string,
-    /** The file as the developer knows it: `.t-flow/flows.yaml`. */
+    /** The file as the developer knows it: `~/.t-flow/flows.yaml`. */
     private readonly name: string,
     private readonly reader: FlowsReader,
   ) {}
@@ -162,13 +162,13 @@ export class FlowsFile {
 
   /**
    * Puts this text in the file's place in one move, so that the developer's file is never half
-   * written. A link that stands there is replaced, not followed.
+   * written. A link that stands there is replaced, not followed. A new file is for them alone.
    */
   private replace(text: string): void {
     const written = `${this.path}.${process.pid}.new`;
     try {
-      const mode = statSync(this.path, { throwIfNoEntry: false })?.mode;
-      writeFileSync(written, text, { flag: 'wx', ...(mode !== undefined && { mode }) });
+      const mode = statSync(this.path, { throwIfNoEntry: false })?.mode ?? 0o600;
+      writeFileSync(written, text, { flag: 'wx', mode });
       renameSync(written, this.path);
     } catch (error) {
       rmSync(written, { force: true });

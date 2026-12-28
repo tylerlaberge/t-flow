@@ -48,7 +48,7 @@ export class TrustStore {
     return brings.hooks.length === 0 && brings.mcpServers.length === 0;
   }
 
-  /** What T-Flow's settings there let agents do without asking. */
+  /** What the developer's own settings let agents do without asking. */
   get permissions(): PermissionsReading | null {
     const permissions = this.stores.project.project?.permissions;
     return permissions ? new PermissionsReading(permissions) : null;

@@ -2,13 +2,16 @@ import { KeyFile } from '../access/key-file.js';
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
 import { FreePort } from '../http/free-port.js';
+import { FilesFromBefore } from '../server/files-from-before.js';
 import { FormerState } from '../server/former-state.js';
+import { HomeFolder } from '../server/home-folder.js';
 import { ServerFile } from '../server/server-file.js';
 import { StateFolder } from '../server/state-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import { type Machine, TFlowServer } from '../server/t-flow-server.js';
 import { SettingsFile } from '../settings/settings-file.js';
 import { StartConsent } from '../settings/start-consent.js';
+import { TrustFromBefore } from '../trust/trust-from-before.js';
 import { Repository } from '../workspace/repository.js';
 import { Browser } from './browser.js';
 import { type CommandSetting, type Outcome, openAt } from './command.js';
@@ -36,7 +39,7 @@ export class StartCommand {
   ) {}
 
   async run(options: StartOptions): Promise<Outcome> {
-    const { directory, environment, terminal, commands } = this.setting;
+    const { directory, environment, userHome, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
     const serverFile = new ServerFile(repository);
     const running = await serverFile.running();
@@ -47,28 +50,38 @@ export class StartCommand {
     }
 
     // Whatever is refused here is refused before anything is written, and the repository stays as it was.
+    const home = HomeFolder.of(environment, userHome);
     const folder = new TFlowFolder(repository.root);
     const state = new StateFolder(repository.gitFolder);
+    await home.refuseIn(repository);
     await folder.refuseLinks();
     const notRead = await new FormerState(repository, folder, state).check();
-    const settings = await new SettingsFile(folder, repository.root).read();
-    const consent = new StartConsent(folder.named('settings.yaml'), {
+    const wereTrusted = new TrustFromBefore(state.database).covers(repository.gitFolder);
+    const before = await FilesFromBefore.find(folder, home, wereTrusted);
+    // Settings that come along hold from this start on, so they need the same consent as any.
+    const brought = before.textOf('settings.yaml');
+    const settingsPlace = brought === null ? home : folder;
+    const settingsFile = new SettingsFile(settingsPlace, folder);
+    const settings = brought === null ? await settingsFile.read() : settingsFile.saying(brought);
+    const consent = new StartConsent(settingsPlace.named('settings.yaml'), {
       allowsBypass: options.allowsBypass,
       environment,
     });
     consent.check(settings);
 
-    if (notRead) terminal.say(notRead);
+    await home.prepare();
+    await before.bring();
+    for (const line of [...(notRead ? [notRead] : []), ...before.lines]) terminal.say(line);
     await folder.prepare();
-    const flowsName = folder.named('flows.yaml');
-    const flows = new FlowsFile(folder.flowsFile, flowsName, new FlowsReader(flowsName));
+    const flowsName = home.named('flows.yaml');
+    const flows = new FlowsFile(home.flowsFile, flowsName, new FlowsReader(flowsName));
     flows.load();
     await state.prepare();
     const key = await new KeyFile(state.keyFile).readOrMake();
 
     const port = options.port ?? (await new FreePort().orAny(USUAL_PORT));
     const server = await TFlowServer.start(
-      { repository, folder, state, key, settings, flows },
+      { repository, home, state, key, settings, flows },
       this.machine,
       port,
     );

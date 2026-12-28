@@ -11,7 +11,7 @@ export type FlowsReading = { valid: true; flows: Flow[] } | { valid: false; prob
 
 /** Reads the text of a flows file into flows, or into every problem it has, each named by where it is. */
 export class FlowsReader {
-  /** `fileName` is the file as the developer knows it: `.t-flow/flows.yaml`. */
+  /** `fileName` is the file as the developer knows it: `~/.t-flow/flows.yaml`. */
   constructor(private readonly fileName: string) {}
 
   read(text: string): FlowsReading {

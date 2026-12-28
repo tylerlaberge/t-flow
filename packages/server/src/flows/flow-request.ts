@@ -15,7 +15,7 @@ export interface RefusedAnswer {
 export class FlowRequest {
   constructor(
     private readonly described: DescribeFlow,
-    /** The flows the repository has already. */
+    /** The flows the developer has already. */
     private readonly flows: readonly Flow[],
   ) {}
 

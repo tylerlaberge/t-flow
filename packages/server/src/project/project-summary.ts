@@ -15,8 +15,10 @@ import type { UsageRepository } from './usage.repository.js';
 export interface ProjectParts {
   repository: Repository;
   baseBranch: BaseBranch;
-  /** The flows file as the developer knows it: `.t-flow/flows.yaml`. */
+  /** The flows file as the developer knows it: `~/.t-flow/flows.yaml`. */
   flowsFile: string;
+  /** Where it is on disk, as a whole path. */
+  flowsPath: string;
   /** How many agents may run at once. */
   limit: number;
   /** What they may do without asking. */
@@ -52,6 +54,7 @@ export class ProjectSummary {
       directory: repository.root,
       baseBranch: baseBranch.lastRead,
       flowsFile: this.parts.flowsFile,
+      flowsPath: this.parts.flowsPath,
       version: VERSION,
       agents: { limit: this.parts.limit, running, queued },
       permissions: this.parts.permissions,

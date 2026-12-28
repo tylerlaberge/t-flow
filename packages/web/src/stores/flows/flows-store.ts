@@ -4,7 +4,7 @@ import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { LinkStore } from '../link/link-store';
 import { LiveCopy } from '../link/live-copy';
 
-/** The flows the repository configures, read again whenever the flows file is saved. */
+/** The flows the developer configures, read again whenever the flows file is saved. */
 export class FlowsStore {
   flows: Flows | null = null;
   private readonly copy: LiveCopy<Flows, Flows>;
@@ -32,7 +32,7 @@ export class FlowsStore {
     return this.flows?.flows ?? [];
   }
 
-  /** True once it is known that the repository has no flows. */
+  /** True once it is known that there are no flows. */
   get isEmpty(): boolean {
     return this.flows !== null && this.flows.flows.length === 0;
   }

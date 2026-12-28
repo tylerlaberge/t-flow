@@ -29,7 +29,7 @@ const DescribeFlowBody = z.object({
 
 const AddFlowBody = z.object({ yaml: Yaml });
 
-/** `/api/flows`: the flows the repository configures, having Claude draft one, and adding it. */
+/** `/api/flows`: the flows the developer configures, having Claude draft one, and adding it. */
 export class FlowsRoutes extends Routes {
   constructor(
     private readonly flows: FlowsFile,

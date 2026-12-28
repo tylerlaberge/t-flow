@@ -2,7 +2,7 @@
  * How a flows file is written, as the comments at the top of one: for the developer who edits it,
  * and for Claude when it writes a flow. It is the only manual of the format there is.
  */
-export const FLOWS_MANUAL = `# The flows of this repository: the stages a piece of work goes through in T-Flow.
+export const FLOWS_MANUAL = `# Your flows, for every repository: the stages a piece of work goes through in T-Flow.
 #
 # Add a flow on the Flows page of the app, by describing it, or write one here. Edit this file to
 # change a flow. T-Flow reads it again when you save. Work already on the board keeps the flow it

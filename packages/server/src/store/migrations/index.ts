@@ -5,6 +5,7 @@ import { context } from './004-context.js';
 import { planHold } from './005-plan-hold.js';
 import { outsideText } from './006-outside-text.js';
 import { trust } from './007-trust.js';
+import { filesAtHome } from './008-files-at-home.js';
 import type { Migration } from './migration.js';
 
 /** Every migration, in the order it is applied when the server starts. */
@@ -16,4 +17,5 @@ export const MIGRATIONS: readonly Migration[] = [
   planHold,
   outsideText,
   trust,
+  filesAtHome,
 ];

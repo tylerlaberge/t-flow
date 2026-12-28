@@ -34,7 +34,7 @@ export class Inventory {
   constructor(
     private readonly files: Pick<RepositoryFiles, 'read'>,
     private readonly repositoryRoot: string,
-    /** The folder the agents' worktrees go in, as the settings in force say it. */
+    /** The folder the agents' worktrees go in, as the developer's settings say it. */
     private readonly worktrees: string,
   ) {}
 

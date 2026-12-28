@@ -5,9 +5,9 @@ import type { TrustRepository } from './trust.repository.js';
 
 /**
  * Whether the human trusts the repository. An agent runs what the repository brings: its hooks,
- * its MCP servers, its instructions, and what T-Flow's flows there say. Whoever cloned it may have
- * written none of that, so nothing of an agent runs, and nothing changes, before they say so. It
- * is asked once, and holds for every worktree of the repository.
+ * its MCP servers and its instructions. Whoever cloned it may have written none of that, so nothing
+ * of an agent runs, and nothing changes, before they say so. It is asked once, and holds for every
+ * worktree of the repository.
  */
 export class Trust {
   constructor(

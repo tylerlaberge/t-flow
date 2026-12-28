@@ -90,7 +90,7 @@ describe('the first flow of a flows file', () => {
   ])('with %s, how a flow is written stands above it', (_what, file) => {
     const text = new FlowsText(file).with('spike', spike);
 
-    expect(text).toMatch(/^# The flows of this repository/);
+    expect(text).toMatch(/^# Your flows, for every repository/);
     expect(idsIn(text)).toEqual(['spike']);
   });
 

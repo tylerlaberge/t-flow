@@ -18,7 +18,6 @@ import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { readsFilesAtHome } from './built-t-flow.js';
 import { SlowChecks } from './slow-checks.js';
 import { modesUnder, pathExists, TFlowHome } from './t-flow-home.js';
 
@@ -98,8 +97,6 @@ interface Machine {
   /** The temporary folder that all of the test is in. */
   root: string;
   options: ProjectOptions;
-  /** Whether the flows and the settings are in the home folder, and not in the checkout. */
-  filesAreAtHome: boolean;
   /** Where `T_FLOW_HOME` says the home folder is. `null`: it is not set. */
   homeNamed: string | null;
 }
@@ -123,9 +120,8 @@ export class TempProject implements Place {
   static async create(options: ProjectOptions): Promise<TempProject> {
     // The real path, as git prints it: on macOS the temporary folder is behind a link.
     const root = await realpath(await mkdtemp(join(tmpdir(), 't-flow-e2e-')));
-    const filesAreAtHome = !options.fromBefore && (await readsFilesAtHome());
     const homeNamed = join(root, 'home', '.t-flow');
-    const project = new TempProject({ root, options, filesAreAtHome, homeNamed }, 'switchyard');
+    const project = new TempProject({ root, options, homeNamed }, 'switchyard');
     await project.makeRepository();
     await project.installGitHubCli(options.github);
     await project.installSlowCheck();
@@ -272,7 +268,7 @@ export class TempProject implements Place {
   }
 
   private fileOfTheDevelopers(name: string): string {
-    return this.machine.filesAreAtHome ? this.home.path(name) : this.path('.t-flow', name);
+    return this.options.fromBefore ? this.path('.t-flow', name) : this.home.path(name);
   }
 
   async git(...args: string[]): Promise<string> {
@@ -325,7 +321,7 @@ export class TempProject implements Place {
   async another(folder = 'ledger'): Promise<TempProject> {
     const other = new TempProject(this.machine, folder);
     await other.makeRepository();
-    if (!this.machine.filesAreAtHome) await other.setUpFiles();
+    if (this.options.fromBefore) await other.setUpFiles();
     return other;
   }
 
@@ -356,7 +352,6 @@ export class TempProject implements Place {
     });
     const clone = new TempProject(this.machine, folder, basename(folder), this.name);
     await clone.git('remote', 'set-url', 'origin', this.addressOnGitHub);
-    if (!this.machine.filesAreAtHome) await clone.setUpFiles();
     return clone;
   }
 
