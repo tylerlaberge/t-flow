@@ -7,7 +7,7 @@ export type MarkerTone = 'stage' | 'you' | 'system' | 'fail';
 /** What stands at the head of a marker: a small node, an icon, or nothing. */
 export type MarkerSign =
   | { kind: 'node'; doer: 'agent' | 'human'; nodeClass: string }
-  | { kind: 'icon'; icon: 'pause' | 'play' | 'stop' | 'save' | 'refresh' }
+  | { kind: 'icon'; icon: 'clock' | 'pause' | 'play' | 'stop' | 'save' | 'refresh' }
   | { kind: 'none' };
 
 /** A rule across the log, in words. `strong` is the part set in heavier type. */
@@ -32,6 +32,8 @@ const TONES: Record<Marker, MarkerTone> = {
   resumed: 'system',
   interrupted: 'system',
   'server-restarted': 'system',
+  'limit-reached': 'system',
+  'limit-reset': 'system',
   failed: 'fail',
   retried: 'system',
   done: 'stage',
@@ -46,6 +48,8 @@ const SIGNS: Record<Marker, MarkerSign> = {
   resumed: { kind: 'icon', icon: 'play' },
   interrupted: { kind: 'icon', icon: 'stop' },
   'server-restarted': { kind: 'icon', icon: 'save' },
+  'limit-reached': { kind: 'icon', icon: 'clock' },
+  'limit-reset': { kind: 'icon', icon: 'play' },
   failed: { kind: 'node', doer: 'agent', nodeClass: 'is-failed' },
   retried: { kind: 'icon', icon: 'refresh' },
   done: { kind: 'node', doer: 'human', nodeClass: 'is-done' },
@@ -100,6 +104,16 @@ export class MarkerWriter {
         return { before: 'Interrupted by you · the agent waits for your next message' };
       case 'server-restarted':
         return { before: `The server stopped${entry.note ? ` · ${entry.note}` : ''}` };
+      case 'limit-reached':
+        return {
+          before: `Your ${entry.note ? `${entry.note} ` : ''}Claude limit was reached · the agent waits`,
+        };
+      case 'limit-reset':
+        return {
+          before: entry.note
+            ? 'The agent tries again · Claude did not say when your limit resets'
+            : 'Your Claude limit has reset · the agent goes on',
+        };
       case 'failed':
         return { before: `Failed${entry.note ? ` · ${entry.note}` : ''}` };
       case 'retried':

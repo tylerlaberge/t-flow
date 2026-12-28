@@ -320,3 +320,48 @@ describe('after the server stopped', () => {
     expect(bench.told).toHaveLength(toldBefore);
   });
 });
+
+describe('a limit of the plan that is reached', () => {
+  const limit = { which: '5-hour', resetsAt: '2999-01-01T00:00:00.000Z' } as const;
+
+  test('cuts off nothing the agent was told: it carries on with its step once the limit has reset', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.reachedLimit(limit);
+    bench.places.open();
+    bench.work.goOnAfterLimit(true);
+
+    expect(bench.work.record).toMatchObject({ state: 'working', planLimit: null });
+    expect(bench.told.at(-1)).toContain('Write it');
+  });
+
+  test('is not taken for open again because an agent that was not refused is still talking', () => {
+    const bench = WorkBench.begun();
+    bench.places.close(limit, new Date());
+
+    bench.work.says('The limiter is in place.');
+
+    expect(bench.places.hold).not.toBeNull();
+  });
+
+  test('is open again as soon as an agent that was refused does something', () => {
+    const bench = WorkBench.begun();
+    bench.work.reachedLimit(limit);
+
+    bench.work.startsTool({ call: 'call-1', tool: 'Read', title: 'src/limiter.ts', parent: null });
+
+    expect(bench.places.hold).toBeNull();
+    expect(bench.work.record.planLimit).toBeNull();
+  });
+
+  test('at a gate leaves the gate open, and says that the message was not answered', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.read({ id: 'message-1', text: 'Why Redis?', attachments: [], files: [] });
+
+    bench.work.reachedLimit(limit);
+
+    expect(bench.work.record).toMatchObject({ state: 'waiting', planLimit: null });
+    expect(bench.transcript.of('marker').at(-1)).toContain('your message was not answered');
+    expect(bench.places.hold).not.toBeNull();
+  });
+});

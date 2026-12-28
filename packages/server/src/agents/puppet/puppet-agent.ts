@@ -143,6 +143,11 @@ export class PuppetAgent extends AgentSession {
       case 'fail':
         await this.endingTheTurn(() => this.listener.failed(act.message));
         return {};
+      case 'reach-limit':
+        await this.endingTheTurn(() =>
+          this.listener.reachedLimit(act.limit ?? { which: null, resetsAt: null }),
+        );
+        return {};
       case 'usage':
         await this.listener.used({
           inputTokens: act.inputTokens,

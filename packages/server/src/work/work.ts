@@ -9,6 +9,7 @@ import type {
 import type {
   FileForAgent,
   QuestionDraft,
+  ReachedLimit,
   Todo,
   ToolCallFinished,
   ToolCallStarted,
@@ -57,7 +58,14 @@ export class Work {
   ) {
     const { transcript, followUps, places, instructions } = around;
     this.standing = new Standing(record, places, around.clock);
-    this.run = new AgentRun(this.standing, transcript, followUps, places, instructions);
+    this.run = new AgentRun(
+      this.standing,
+      transcript,
+      followUps,
+      places,
+      instructions,
+      around.clock,
+    );
     this.journey = new Journey(this.standing, transcript, this.run, followUps, instructions);
     this.exchange = new Exchange(this.standing, transcript, followUps, around.ids);
   }
@@ -89,6 +97,7 @@ export class Work {
   }
 
   handOver(handoff: { id: string; title: string }): void {
+    this.run.gotThrough();
     this.journey.handOver(handoff);
   }
 
@@ -134,6 +143,16 @@ export class Work {
     this.run.fail(message);
   }
 
+  /** Claude refused its agent: a limit of the plan is reached. */
+  reachedLimit(limit: ReachedLimit): void {
+    this.run.reachedLimit(limit);
+  }
+
+  /** Sets the agent going again, if it waited for a limit. `sure`: the limit is known to have reset. */
+  goOnAfterLimit(sure: boolean): void {
+    this.run.goOnAfterLimit(sure);
+  }
+
   /** Picks the work up after the server stopped. */
   recover(): void {
     this.run.recover();
@@ -148,10 +167,12 @@ export class Work {
   // Between agent and human
 
   says(text: string): void {
+    this.run.gotThrough();
     this.exchange.says(text);
   }
 
   thinks(seconds: number, text: string | null): void {
+    this.run.gotThrough();
     this.exchange.thinks(seconds, text);
   }
 
@@ -160,6 +181,7 @@ export class Work {
   }
 
   startsTool(call: ToolCallStarted): void {
+    this.run.gotThrough();
     this.exchange.startsTool(call);
   }
 
@@ -169,12 +191,14 @@ export class Work {
 
   /** Gives the question as it is kept, with its id. */
   asks(question: QuestionDraft): Question {
+    this.run.gotThrough();
     return this.exchange.asks(question);
   }
 
   /** The agent ended its turn. On a step of its own that leaves the work waiting for a reply. */
   agentStopped(): void {
     if (this.state !== 'working') return;
+    this.run.gotThrough();
     this.exchange.awaitsReply(this.record.said ?? STOPPED_WITHOUT_A_WORD);
   }
 
@@ -197,6 +221,7 @@ export class Work {
 
   read(message: MessageToRead): void {
     this.exchange.read(message);
+    this.run.triesAgain();
   }
 
   // Facts its agent reports

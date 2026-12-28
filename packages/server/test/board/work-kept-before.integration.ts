@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { WorkRepository } from '../../src/board/work.repository.js';
+import { PlanHoldRepository } from '../../src/limits/plan-hold.repository.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import { twoStageFlow } from '../fakes/flows.js';
@@ -48,5 +49,12 @@ describe('work an earlier version of T-Flow kept', () => {
 
     expect(work.context).toBeNull();
     expect(works.find('work-1')?.context).toEqual({ tokens: 46_000, window: 1_000_000 });
+  });
+
+  test('is held up by no limit of the plan', () => {
+    const database = updatedDatabase();
+
+    expect(new WorkRepository(database).find('work-1')?.planLimit).toBeNull();
+    expect(new PlanHoldRepository(database).find()).toBeNull();
   });
 });

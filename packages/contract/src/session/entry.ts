@@ -24,6 +24,10 @@ export type Marker =
   | 'resumed'
   | 'interrupted'
   | 'server-restarted'
+  /** Claude refused the agent: a limit of the plan is reached. The note names it, if known: `5-hour`. */
+  | 'limit-reached'
+  /** The agent goes on after that. The note is `unsure` when nobody could say that the limit has reset. */
+  | 'limit-reset'
   | 'failed'
   | 'retried'
   | 'done';

@@ -108,6 +108,14 @@ export interface QuestionDraft {
   options: QuestionOption[];
 }
 
+/** A limit of the human's plan that is reached, as far as the runtime can say. */
+export interface ReachedLimit {
+  /** `null`: it cannot say which. */
+  which: '5-hour' | 'weekly' | null;
+  /** When it resets. `null`: it cannot say. */
+  resetsAt: string | null;
+}
+
 /** Whether agents can run here, in a line for the checks at start-up. */
 export interface RuntimeCheck {
   ok: boolean;
@@ -149,6 +157,11 @@ export abstract class AgentListener {
   abstract stopped(): Promise<void>;
   /** The agent works again without having been told anything: what it had started has ended. */
   abstract wentOn(): Promise<void>;
+  /**
+   * The agent's turn ended because a limit of the human's plan is reached. It can go on once the
+   * limit has reset, and is then told so.
+   */
+  abstract reachedLimit(limit: ReachedLimit): Promise<void>;
   /** The agent stopped with an error it cannot recover from. */
   abstract failed(message: string): Promise<void>;
   /**

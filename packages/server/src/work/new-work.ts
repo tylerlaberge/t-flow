@@ -41,6 +41,7 @@ export class NewWork {
       said: null,
       command: null,
       resumed: false,
+      planLimit: null,
       queueTicket: null,
       ...workspace,
       pullRequest: null,

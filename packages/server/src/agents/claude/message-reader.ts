@@ -2,6 +2,7 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { Usage } from '@t-flow/contract';
 import { z } from 'zod';
 import type { Clock } from '../../system/clock.js';
+import type { ReachedLimit } from '../agent-runtime.js';
 import type { AgentReport, Reading } from './agent-report.js';
 import type { FailureWords } from './failure-words.js';
 import { TFlowTools } from './t-flow-tools.js';
@@ -75,6 +76,10 @@ export class MessageReader {
   /** When the message before this one was read: the model has been at its next one since. */
   private lastHeardAt: number | null = null;
   private wentWrong: string | null = null;
+  /** The limit of the plan that ended the turn that runs, if one did. */
+  private reached: ReachedLimit | null = null;
+  /** The limit Claude Code last said it is refused for. It says so just before or after the refusal. */
+  private refusedFor: ReachedLimit | null = null;
 
   constructor(
     private readonly tools: ToolLines,
@@ -100,6 +105,9 @@ export class MessageReader {
         return { reports: this.turnEnd(message), calls: [] };
       case 'system':
         return { reports: this.system(message), calls: [] };
+      case 'rate_limit_event':
+        this.refusedFor = this.refusal(message.rate_limit_info);
+        return { reports: [], calls: [] };
       default:
         return { reports: [], calls: [] };
     }
@@ -111,6 +119,7 @@ export class MessageReader {
     if (message.error) {
       const said = blocks.map((block) => TextBlock.safeParse(block).data?.text ?? '').join(' ');
       this.wentWrong = this.failures.ofApi(message.error, said);
+      if (message.error === 'rate_limit') this.reached = { which: null, resetsAt: null };
       return { reports: [], calls: [] };
     }
     const reports: AgentReport[] = [];
@@ -202,12 +211,34 @@ export class MessageReader {
   /** A turn ended: what the process has spent in all, then how the turn went. */
   private turnEnd(message: Of<'result'>): AgentReport[] {
     const failure = this.failureOf(message);
+    const limit = this.reached === null ? null : (this.refusedFor ?? this.reached);
     this.open.clear();
     this.wentWrong = null;
+    this.reached = null;
     return [
       { kind: 'spent', reading: { at: 'turn-end', count: this.countOf(message) } },
-      { kind: 'turn-ended', answered: message.user_message_uuids ?? [], failure },
+      {
+        kind: 'turn-ended',
+        answered: message.user_message_uuids ?? [],
+        failure,
+        ...(limit && { limit }),
+      },
     ];
+  }
+
+  /** Which limit Claude Code says is reached, and when it resets. `null`: none is. */
+  private refusal(told: Of<'rate_limit_event'>['rate_limit_info']): ReachedLimit | null {
+    if (told.status !== 'rejected') return null;
+    return {
+      which: this.limitNamed(told.rateLimitType),
+      resetsAt: told.resetsAt === undefined ? null : new Date(told.resetsAt * 1000).toISOString(),
+    };
+  }
+
+  /** The weekly limits of single models are weekly limits. What is bought on top is neither. */
+  private limitNamed(type: string | undefined): ReachedLimit['which'] {
+    if (type === 'five_hour') return '5-hour';
+    return type?.startsWith('seven_day') ? 'weekly' : null;
   }
 
   private failureOf(message: Of<'result'>): string | null {

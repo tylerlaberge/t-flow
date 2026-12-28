@@ -68,6 +68,8 @@ export class Standing {
     if (!HOLDS_A_PLACE[before] && HOLDS_A_PLACE[next]) this.places.take();
     this.record.state = next;
     if (next !== 'queued') this.record.queueTicket = null;
+    // Whoever is set to work while a limit is reached tries whether Claude answers all the same.
+    this.record.planLimit = next === 'working' && this.places.hold !== null ? 'tries' : null;
     if (!NEEDS_YOU[next]) this.record.needsYouSince = null;
     else this.record.needsYouSince ??= this.clock.timestamp();
   }

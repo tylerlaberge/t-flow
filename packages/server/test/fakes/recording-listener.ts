@@ -4,6 +4,7 @@ import {
   type AttachmentDraft,
   type HandoffDraft,
   type QuestionDraft,
+  type ReachedLimit,
 } from '../../src/agents/agent-runtime.js';
 
 /** A listener that keeps what an agent reports, for a test to read, and takes every report in. */
@@ -64,6 +65,10 @@ export class RecordingListener extends AgentListener {
 
   async stopped(): Promise<void> {
     this.heard.push('stopped');
+  }
+
+  async reachedLimit(limit: ReachedLimit): Promise<void> {
+    this.heard.push(`reached the ${limit.which} limit until ${limit.resetsAt}`);
   }
 
   async failed(message: string): Promise<void> {

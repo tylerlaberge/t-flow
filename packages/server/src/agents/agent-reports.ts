@@ -13,6 +13,7 @@ import {
   type AttachmentDraft,
   type HandoffDraft,
   type QuestionDraft,
+  type ReachedLimit,
   type Todo,
   type ToolCallFinished,
   type ToolCallStarted,
@@ -115,6 +116,10 @@ export class AgentReports extends AgentListener {
 
   wentOn(): Promise<void> {
     return this.parts.moves.make((move) => move.work(this.work).agentWentOn());
+  }
+
+  reachedLimit(limit: ReachedLimit): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).reachedLimit(limit));
   }
 
   failed(message: string): Promise<void> {

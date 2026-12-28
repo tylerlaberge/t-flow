@@ -60,11 +60,20 @@ export class Move {
     this.news.gone(work.id);
   }
 
+  /** The limit that held every agent up has reset, or it is time to try whether it has. */
+  endHold(): void {
+    const sure = this.places.hold?.resetsAt !== null;
+    this.places.open();
+    this.goOnAfterLimit(sure);
+  }
+
   /**
-   * Finishes the move: each agent that can now read its messages reads them, and each place
-   * that came free goes to the work that has queued longest.
+   * Finishes the move: when Claude answers again, every agent that waited for it goes on. Then
+   * each agent that can now read its messages reads them, and each place that came free goes to
+   * the work that has queued longest.
    */
   settle(): void {
+    if (this.places.hold === null) this.goOnAfterLimit(true);
     for (;;) {
       for (const work of this.inHand.values()) this.parts.mailbox.deliver(work, this.news);
       this.save();
@@ -72,6 +81,10 @@ export class Move {
       if (!next) return;
       this.work(next.id).start();
     }
+  }
+
+  private goOnAfterLimit(sure: boolean): void {
+    for (const { id } of this.parts.works.heldUp()) this.work(id).goOnAfterLimit(sure);
   }
 
   private hold(record: WorkRecord): Work {

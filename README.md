@@ -125,6 +125,16 @@ weekly limits is used, and when each resets. Everything you do with Claude count
 only T-Flow's agents. The figures come from Claude Code and are read every two minutes, or every
 ten while no agent runs. On an API key there are no such limits, and nothing is shown.
 
+When a limit is reached, Claude refuses every agent until it resets. T-Flow waits with them:
+
+- An agent that was refused keeps its place and says `Waits for your 5-hour Claude limit to reset.`
+  It has not failed, and it goes on by itself after the reset.
+- Nothing else is started meanwhile. Queued work says so too, and starts after the reset.
+- To go on sooner, as when you have bought more usage, send a waiting agent a message. It tries at
+  once, and when Claude answers it, all the others go on as well.
+- When Claude does not say when the limit resets, the agents try again every 15 minutes.
+- None of this needs the board open, and a T-Flow that was stopped picks it up when it starts.
+
 A piece of work shows how full its agent's context is, as `ctx 23%`.
 
 ## Settings

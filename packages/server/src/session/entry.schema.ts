@@ -66,6 +66,8 @@ export const EntryBodySchema: z.ZodType<EntryBody> = z.discriminatedUnion('kind'
       'resumed',
       'interrupted',
       'server-restarted',
+      'limit-reached',
+      'limit-reset',
       'failed',
       'retried',
       'done',

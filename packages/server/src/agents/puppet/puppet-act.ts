@@ -65,6 +65,11 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
   /** Work again unasked, after a stop: the one act of an agent that is not in its turn. */
   z.object({ act: z.literal('go-on') }),
   z.object({ act: z.literal('fail'), message: Words }),
+  /** Be refused by Claude: a limit of the plan is reached. `null`: Claude does not say which. */
+  z.object({
+    act: z.literal('reach-limit'),
+    limit: z.object({ which: z.enum(['5-hour', 'weekly']), resetsAt: z.iso.datetime() }).nullable(),
+  }),
   z.object({
     act: z.literal('usage'),
     inputTokens: z.number().nonnegative(),

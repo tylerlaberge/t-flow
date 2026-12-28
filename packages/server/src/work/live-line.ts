@@ -1,5 +1,6 @@
 import type { Handoff, HeavyCommand, HeavyCount } from '@t-flow/contract';
 import { FlowCourse } from '../flows/flow-course.js';
+import type { PlanHold } from '../limits/plan-hold.js';
 import type { WorkRecord } from './work-record.js';
 
 /** How many agents run against the limit: what queued work says it waits for. */
@@ -23,15 +24,19 @@ export class LiveLine {
     private readonly handoff: Handoff | null,
     private readonly places: PlacesNow,
     private readonly heavy: HeavyNow,
+    /** The hold a reached limit of the plan puts on every agent, if one stands. */
+    private readonly hold: PlanHold | null,
   ) {}
 
   get text(): string | null {
     const { state } = this.work;
     switch (state) {
       case 'queued':
-        return `Starts when an agent is free. ${this.places.running} of ${this.places.limit} are running.`;
+        return this.hold
+          ? `Starts when your ${this.hold.name} resets.`
+          : `Starts when an agent is free. ${this.places.running} of ${this.places.limit} are running.`;
       case 'working':
-        return this.turnWaitedFor ?? this.work.command ?? this.work.said;
+        return this.limitWaitedFor ?? this.turnWaitedFor ?? this.work.command ?? this.work.said;
       case 'waiting':
         return this.handoff ? (this.handoff.brief ?? this.handoff.title) : this.guidance;
       case 'asking':
@@ -51,6 +56,13 @@ export class LiveLine {
         return unknown;
       }
     }
+  }
+
+  /** What the agent waits for, when Claude refused it. */
+  private get limitWaitedFor(): string | null {
+    if (this.hold === null || this.work.planLimit !== 'waits') return null;
+    const until = this.hold.resetsAt === null ? ' Tries again every 15 minutes.' : '';
+    return `Waits for your ${this.hold.name} to reset.${until}`;
   }
 
   /** What the agent waits for, when it cannot go on before a heavy command has had its turn. */

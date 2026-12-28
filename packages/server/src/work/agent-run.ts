@@ -1,8 +1,13 @@
+import type { ReachedLimit } from '../agents/agent-runtime.js';
 import type { Transcript } from '../session/transcript.js';
+import type { Clock } from '../system/clock.js';
 import type { FollowUps } from './follow-ups.js';
 import type { Instructions } from './instructions.js';
 import type { Places } from './places.js';
 import type { Standing } from './standing.js';
+
+const NOT_ANSWERED =
+  'Claude’s usage limit is reached, so your message was not answered. Send it again once the limit has reset.';
 
 /**
  * The agent's hold on a piece of work: when it starts, waits in the queue, is paused, fails,
@@ -16,6 +21,7 @@ export class AgentRun {
     private readonly followUps: FollowUps,
     private readonly places: Places,
     private readonly instructions: Instructions,
+    private readonly clock: Clock,
   ) {}
 
   private get record() {
@@ -94,6 +100,41 @@ export class AgentRun {
   }
 
   /**
+   * Claude refused the agent, as it would any other: a limit of the plan is reached. The agent
+   * keeps its place and waits, unless it was only answering a message at a gate.
+   */
+  reachedLimit(limit: ReachedLimit): void {
+    const hold = this.places.close(limit, this.clock.now());
+    if (!this.standing.is('working')) {
+      this.fail(NOT_ANSWERED);
+      return;
+    }
+    this.transcript.interruptRunningTools();
+    this.record.command = null;
+    if (this.record.planLimit !== 'waits') this.transcript.marker('limit-reached', hold.which);
+    this.record.planLimit = 'waits';
+  }
+
+  /** The agent did something, so Claude has answered it: whatever limit held it up does no more. */
+  gotThrough(): void {
+    if (this.record.planLimit === null) return;
+    this.record.planLimit = null;
+    this.places.open();
+  }
+
+  /** The agent that waited was given something to read, and so tries whether Claude answers by now. */
+  triesAgain(): void {
+    if (this.record.planLimit === 'waits') this.record.planLimit = 'tries';
+  }
+
+  /** The limit has reset, or nobody can say and it is time to try. The agent that waited goes on. */
+  goOnAfterLimit(sure: boolean): void {
+    if (this.record.planLimit !== 'waits') return;
+    this.transcript.marker('limit-reset', sure ? undefined : 'unsure');
+    this.takeUp(this.instructions.afterLimit(this.standing.place));
+  }
+
+  /**
    * The agent stopped with an error. The work fails with it, unless the agent was only
    * answering a message at a gate: the gate is still the human's to decide.
    */
@@ -125,6 +166,8 @@ export class AgentRun {
     this.transcript.interruptRunningTools();
     // Work found interrupted by an earlier stop still waits, with the command it was cut off in.
     if (this.standing.is('interrupted')) return;
+    // An agent that waited for a limit still does. It is told to go on once the limit has reset.
+    if (this.record.planLimit === 'waits') return;
     const wasInACommand = this.record.command !== null;
     if (!this.standing.is('working') || !wasInACommand) this.record.command = null;
     if (!this.standing.is('working', 'asking')) return;

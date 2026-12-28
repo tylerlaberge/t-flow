@@ -296,12 +296,13 @@ export class ClaudeAgent extends AgentSession {
   /**
    * A turn ended. T-Flow hears of it only when the agent now rests: not when T-Flow itself cut
    * the turn short, not when the agent was told more meanwhile, which it reads at once, and not
-   * when it waits for a command of its own. A failure is news even then.
+   * when it waits for a command of its own. A failure is news even then, and so is a limit.
    */
   private async turnEnded(report: Extract<AgentReport, { kind: 'turn-ended' }>): Promise<void> {
     const end = this.turns.ended(report.answered);
     if (end !== 'rests' && end !== 'waits') return;
-    if (report.failure !== null) await this.listener.failed(report.failure);
+    if (report.limit) await this.listener.reachedLimit(report.limit);
+    else if (report.failure !== null) await this.listener.failed(report.failure);
     else if (end === 'waits') this.wakeWatch.begin();
     else await this.listener.stopped();
   }

@@ -57,6 +57,14 @@ export class Instructions {
     );
   }
 
+  /** For an agent that Claude refused, once it can go on. */
+  afterLimit(place: Place): string {
+    return this.joined(
+      'You were stopped because a Claude limit of the human’s plan was reached. Nothing you did was lost, and you can go on now.',
+      `Carry on with "${place.step.name}".`,
+    );
+  }
+
   /**
    * For an agent that was working when the server stopped. The step is told again, since the
    * server may have stopped before the agent heard of it, and so is the work itself when the

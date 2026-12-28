@@ -38,6 +38,8 @@ import { Input } from '../http/input.js';
 import { OwnAddress } from '../http/own-address.js';
 import type { Routes } from '../http/routes.js';
 import { WebApp } from '../http/web-app.js';
+import { HoldWatch } from '../limits/hold-watch.js';
+import { PlanHoldRepository } from '../limits/plan-hold.repository.js';
 import { ModelCatalog } from '../models/model-catalog.js';
 import { ModelChoice } from '../models/model-choice.js';
 import { ModelsRoutes } from '../models/models.routes.js';
@@ -99,6 +101,7 @@ export class TFlowServer {
     private readonly flows: FlowsFile,
     private readonly plan: PlanGauge,
     private readonly heavy: HeavyTurns,
+    private readonly holdWatch: HoldWatch,
     private readonly database: Database,
   ) {}
 
@@ -113,6 +116,8 @@ export class TFlowServer {
     const entries = new EntryRepository(database);
     const messages = new MessageRepository(database);
     const usage = new UsageRepository(database);
+    const holds = new PlanHoldRepository(database);
+    const holdWatch = new HoldWatch(clock);
 
     const files = new FileStore(folder.files);
     const attachments = new Attachments(files, new AttachmentRepository(database), ids);
@@ -150,7 +155,7 @@ export class TFlowServer {
     });
 
     const modelChoice = new ModelChoice(settings.agents.model);
-    const views = new WorkViews(works, handoffs, attachments, modelChoice, heavy, limit);
+    const views = new WorkViews(works, handoffs, attachments, modelChoice, heavy, holds, limit);
     const stream = new EventStream(ids);
     const announcer = new Announcer(stream, works, views, mailbox, project);
     // Agents are told what moves decide, and their reports are moves: each needs the other.
@@ -168,6 +173,8 @@ export class TFlowServer {
       limit,
       announcer,
       new FollowThrough(agents, worktrees, files, log),
+      holds,
+      holdWatch,
     );
     const reportParts: ReportParts = {
       moves,
@@ -224,11 +231,16 @@ export class TFlowServer {
 
     await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write()]);
     await new Restoration(moves, works, takeover).restore();
+    holdWatch.follow(holds.find(), () => {
+      moves
+        .make((move) => move.endHold())
+        .catch((error) => log.error('The agents that waited for a limit could not go on.', error));
+    });
     flows.follow((reading) => announcer.flowsChanged(reading));
     plan.follow(runtime, () => announcer.projectIfChanged());
     heavy.follow((works) => announcer.heavyMoved(works));
     const url = await http.listen(port);
-    return new TFlowServer(url, http, agents, flows, plan, heavy, database);
+    return new TFlowServer(url, http, agents, flows, plan, heavy, holdWatch, database);
   }
 
   /** Stops serving, and ends every agent with the server. What they were doing is saved already. */
@@ -236,6 +248,7 @@ export class TFlowServer {
     this.flows.close();
     this.plan.stop();
     this.heavy.close();
+    this.holdWatch.stop();
     await this.http.close();
     await this.agents.stopAll();
     this.database.close();

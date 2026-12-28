@@ -50,6 +50,11 @@ export interface WorkRecord {
   command: string | null;
   /** True once the work was picked up again after the server stopped. */
   resumed: boolean;
+  /**
+   * How its agent stands with a limit of the plan that is reached: refused, and waiting for the
+   * reset, or trying all the same. `null`: neither.
+   */
+  planLimit: 'waits' | 'tries' | null;
   /** Its place in the queue: the lowest starts first. `null`: not queued. */
   queueTicket: number | null;
   branch: string;

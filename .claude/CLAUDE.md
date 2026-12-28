@@ -37,6 +37,12 @@ server: it runs no agent itself, so agents outlive it and are picked up again af
 runs in the background is at work, not stopped: Claude Code wakes it when that ends, and `Turns`
 tells such a turn from one T-Flow asked for. `WakeWatch` tells the human when it never wakes.
 
+**A reached limit of the plan holds every agent up, and is no failure.** One `PlanHold` stands, in
+the database, until the limit resets: `Places` gives out no place while it does, and `HoldWatch`
+ends it. A piece of work whose agent was refused is still `working`, with `planLimit` saying that
+it waits. An agent set to work all the same `tries`: the first thing it does proves that Claude
+answers again, and ends the hold for all.
+
 **Every change is a move.** A human approves, an agent hands over, the server takes over what an
 earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one
 SQLite transaction, then the app is told through the stream of events, then agents and worktrees
@@ -65,6 +71,7 @@ packages/server     the server and the `t-flow` command
   src/board         what the human does to work; src/session, handoffs, attachments beside it
   src/agents        the runtime port, the pool, and the `claude` and `puppet` runtimes
   src/flows         the flows file: read, validated, watched
+  src/limits        the hold a reached limit of the Claude plan puts on every agent
   src/models        which model an agent is started with, and the ones there are
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations

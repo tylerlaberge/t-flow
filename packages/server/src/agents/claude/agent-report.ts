@@ -1,5 +1,5 @@
 import type { Usage } from '@t-flow/contract';
-import type { Todo, ToolCallFinished, ToolCallStarted } from '../agent-runtime.js';
+import type { ReachedLimit, Todo, ToolCallFinished, ToolCallStarted } from '../agent-runtime.js';
 
 /** One look at what the agent's process has spent. */
 export type UsageReading =
@@ -27,9 +27,10 @@ export type AgentReport =
   | { kind: 'runs-behind'; count: number }
   /**
    * A turn of the agent's ended. `answered` are the ids of the messages the turn read;
-   * `failure` says what went wrong, in words for a person, when the turn did not end well.
+   * `failure` says what went wrong, in words for a person, when the turn did not end well, and
+   * `limit` is there when that was a limit of the plan.
    */
-  | { kind: 'turn-ended'; answered: string[]; failure: string | null };
+  | { kind: 'turn-ended'; answered: string[]; failure: string | null; limit?: ReachedLimit };
 
 /** What reading one message of Claude Code's came to. */
 export interface Reading {

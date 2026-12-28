@@ -34,6 +34,7 @@ const WorkRow = z
     said: z.string().nullable(),
     command: z.string().nullable(),
     resumed: flagColumn,
+    plan_limit: z.enum(['waits', 'tries']).nullable(),
     queue_ticket: z.number().nullable(),
     branch: z.string(),
     base_commit: z.string(),
@@ -71,6 +72,7 @@ const WorkRow = z
       said: row.said,
       command: row.command,
       resumed: row.resumed,
+      planLimit: row.plan_limit,
       queueTicket: row.queue_ticket,
       branch: row.branch,
       baseCommit: row.base_commit,
@@ -114,6 +116,7 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   said: (work) => work.said,
   command: (work) => work.command,
   resumed: (work) => (work.resumed ? 1 : 0),
+  plan_limit: (work) => work.planLimit,
   queue_ticket: (work) => work.queueTicket,
   branch: (work) => work.branch,
   base_commit: (work) => work.baseCommit,
@@ -174,6 +177,11 @@ export class WorkRepository {
   /** The work that waits for a free agent, in the order it starts. */
   queue(): WorkRecord[] {
     return this.read("WHERE state = 'queued' ORDER BY queue_ticket");
+  }
+
+  /** The work whose agent waits for a limit of the plan to reset, oldest first. */
+  heldUp(): WorkRecord[] {
+    return this.read("WHERE plan_limit = 'waits' ORDER BY seq");
   }
 
   /** The last ticket given to queued work: the next goes behind it. */

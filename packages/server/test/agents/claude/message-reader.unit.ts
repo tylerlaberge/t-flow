@@ -194,6 +194,56 @@ describe('a turn that goes wrong', () => {
   });
 });
 
+describe('a turn that Claude refuses since a limit of the plan is reached', () => {
+  /** What Claude Code said of the limits to a real agent, here with the limit reached. */
+  const told = (rate_limit_info: object): SDKMessage =>
+    ({ type: 'rate_limit_event', rate_limit_info }) as unknown as SDKMessage;
+  const fiveHours = { resetsAt: 1798436400, rateLimitType: 'five_hour' };
+  const refused = {
+    type: 'assistant',
+    error: 'rate_limit',
+    parent_tool_use_id: null,
+    message: { content: [{ type: 'text', text: "You've hit your 5-hour limit" }] },
+  } as unknown as SDKMessage;
+  const ended = {
+    type: 'result',
+    subtype: 'success',
+    is_error: true,
+    result: "You've hit your 5-hour limit",
+    total_cost_usd: 0,
+    modelUsage: {},
+  } as unknown as SDKMessage;
+  const limitOf = (messages: SDKMessage[]) => only(reportsOf(messages), 'turn-ended')[0]?.limit;
+
+  test('ends with which limit it is, and when it resets', () => {
+    const rejected = told({ ...fiveHours, status: 'rejected' });
+    const limit = { which: '5-hour', resetsAt: '2026-12-28T05:40:00.000Z' };
+
+    expect(limitOf([rejected, refused, ended])).toEqual(limit);
+    expect(limitOf([refused, rejected, ended])).toEqual(limit);
+  });
+
+  test.each([
+    ['seven_day', 'weekly'],
+    ['seven_day_opus', 'weekly'],
+    ['overage', null],
+  ])('calls the limit that Claude Code names %s: %s', (rateLimitType, which) => {
+    const rejected = told({ ...fiveHours, rateLimitType, status: 'rejected' });
+
+    expect(limitOf([rejected, refused, ended])?.which).toBe(which);
+  });
+
+  test('still says that a limit is reached when Claude Code tells nothing of it', () => {
+    expect(limitOf([refused, ended])).toEqual({ which: null, resetsAt: null });
+  });
+
+  test('is not taken for one that ends well while a limit only runs low', () => {
+    const low = told({ ...fiveHours, status: 'allowed_warning' });
+
+    expect(limitOf([low, { ...ended, is_error: false } as SDKMessage])).toBeUndefined();
+  });
+});
+
 test('what the agent left running in the background is counted, without what is Claude Code’s own', () => {
   const shell = { task_id: 'b1', task_type: 'local_bash', description: 'npm test' };
   const watcher = { task_id: 'b2', task_type: 'local_bash', description: 'git', ambient: true };
