@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../testers/fixtures.js';
+import type { TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // An agent may have read hostile text, and a stranger may have written an issue. What they write is
 // shown without the browser fetching anything for it: an address may carry data out, and asking
@@ -75,6 +76,15 @@ test.describe('a picture in someone’s markdown is a link, and is fetched by no
   });
 });
 
+/**
+ * Gives a bare page the key, as the address that `t-flow start` opens does. These tests open a
+ * file by itself, outside the app, and the file breaks its own policy on purpose.
+ */
+async function withTheKey(page: Page, server: TFlowServer): Promise<void> {
+  const { url, cookie } = server;
+  await page.context().addCookies([{ ...cookie, url, httpOnly: true, sameSite: 'Strict' }]);
+}
+
 test.describe('an attachment opened by itself', () => {
   test('a page shows its own styles and pictures, runs nothing and loads nothing', async ({
     page,
@@ -96,6 +106,7 @@ test.describe('an attachment opened by itself', () => {
     );
     const report = await agents.of(work).attaches('report.html');
 
+    await withTheKey(page, server);
     await page.goto(new URL(report.url, server.url).href);
 
     const widthOf = (name: string) =>
@@ -111,6 +122,7 @@ test.describe('an attachment opened by itself', () => {
     const work = await works.addAt('Implement');
     const picture = await api.attach(work.id, samples.screenshot);
 
+    await withTheKey(page, server);
     await page.goto(new URL(picture.url, server.url).href);
 
     const width = page.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth);

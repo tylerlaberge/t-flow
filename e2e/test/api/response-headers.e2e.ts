@@ -1,14 +1,27 @@
 import type { ApiClient } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
+import type { TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // Every answer of the server tells the browser what may be done with it. No other site may put it
 // in a frame and lay a page of its own over Approve, and a page may load only what the server
 // itself serves. A file that an agent attached is trusted less still: opened by itself, it may
 // load nothing at all.
 
+/** How an address is asked for: with the key unless a test says otherwise. */
+interface Asked {
+  headers?: Record<string, string>;
+  withKey?: boolean;
+}
+
 /** The headers of the answer to a GET of this address. */
-async function headersOf(url: string, path: string, headers = {}): Promise<Headers> {
-  const response = await fetch(new URL(path, url), { headers });
+async function headersOf(
+  server: TFlowServer,
+  path: string,
+  { headers = {}, withKey = true }: Asked = {},
+): Promise<Headers> {
+  const { name, value } = server.cookie;
+  const key: Record<string, string> = withKey ? { cookie: `${name}=${value}` } : {};
+  const response = await fetch(new URL(path, server.url), { headers: { ...key, ...headers } });
   await response.body?.cancel();
   return response.headers;
 }
@@ -32,7 +45,7 @@ async function builtScript(api: ApiClient): Promise<string> {
   return script;
 }
 
-const ANSWERS: { answer: string; path: string; headers?: Record<string, string> }[] = [
+const ANSWERS: ({ answer: string; path: string } & Asked)[] = [
   { answer: 'the page', path: '/' },
   { answer: 'the page at the address of a view', path: '/work/w1' },
   { answer: 'what the API says', path: '/api/project' },
@@ -41,6 +54,11 @@ const ANSWERS: { answer: string; path: string; headers?: Record<string, string> 
   { answer: 'an address that cannot be read', path: '/%zz' },
   { answer: 'the stream of events', path: '/api/events' },
   {
+    answer: 'the refusal of a caller without the key',
+    path: '/api/project',
+    withKey: false,
+  },
+  {
     answer: 'the refusal of another site’s request',
     path: '/api/project',
     headers: { origin: 'https://elsewhere.example' },
@@ -48,9 +66,9 @@ const ANSWERS: { answer: string; path: string; headers?: Record<string, string> 
 ];
 
 test.describe('no other site may frame, and the browser may not guess or tell', () => {
-  for (const { answer, path, headers } of ANSWERS) {
+  for (const { answer, path, ...asked } of ANSWERS) {
     test(answer, async ({ server }) => {
-      const answered = await headersOf(server.url, path, headers);
+      const answered = await headersOf(server, path, asked);
 
       expect(Object.fromEntries(answered)).toMatchObject({
         'x-frame-options': 'DENY',
@@ -66,7 +84,7 @@ test.describe('no other site may frame, and the browser may not guess or tell', 
   }
 
   test('a built file of the app', async ({ server, api }) => {
-    const answered = await headersOf(server.url, await builtScript(api));
+    const answered = await headersOf(server, await builtScript(api));
 
     expect(answered.get('x-frame-options')).toBe('DENY');
     expect(answered.get('x-content-type-options')).toBe('nosniff');
@@ -82,7 +100,7 @@ test.describe('the policy of the app', () => {
   test('allows what the server serves and icons kept as data, and nothing else', async ({
     server,
   }) => {
-    const policy = policyOf(await headersOf(server.url, '/'));
+    const policy = policyOf(await headersOf(server, '/'));
 
     expect(policy).toEqual({
       'default-src': "'self'",
@@ -105,7 +123,7 @@ test.describe('an attachment', () => {
     await agents.of(work).writes('report.html', '<h1>Report</h1>');
     const report = await agents.of(work).attaches('report.html');
 
-    const answered = await headersOf(server.url, report.url);
+    const answered = await headersOf(server, report.url);
 
     expect(policyOf(answered)).toEqual({
       sandbox: '',
@@ -126,8 +144,13 @@ test.describe('an attachment', () => {
     const work = await works.addAt('Implement');
     const { url } = await api.attach(work.id, samples.recording);
 
-    for (const range of [{}, { range: 'bytes=0-9' }, { range: 'bytes=999999-' }]) {
-      const answered = await headersOf(server.url, url, range);
+    const ranges: Record<string, string>[] = [
+      {},
+      { range: 'bytes=0-9' },
+      { range: 'bytes=999999-' },
+    ];
+    for (const headers of ranges) {
+      const answered = await headersOf(server, url, { headers });
 
       expect(answered.get('x-frame-options')).toBe('DENY');
       expect(answered.get('x-content-type-options')).toBe('nosniff');
