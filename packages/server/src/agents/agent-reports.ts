@@ -127,13 +127,21 @@ export class AgentReports extends AgentListener {
 
   /**
    * An agent whose disk was unplugged may fail before T-Flow has seen that it is gone. That is no fault of
-   * its work, which is taken up again once the disk is back. So the repository is looked at first.
+   * its work, which is taken up again once the disk is back. So the repository is looked at first. What
+   * the agent was to be told is kept until then.
    */
   async failed(message: string, untold?: Instruction): Promise<void> {
     const { repositories, works, moves } = this.parts;
     const repository = works.find(this.work)?.repository;
-    if (repository !== undefined && !(await repositories.isReady(repository))) return;
+    if (repository !== undefined && !(await repositories.isReady(repository))) {
+      if (untold) await this.couldNotHear(untold);
+      return;
+    }
     await moves.make((move) => move.work(this.work).fail(message, untold));
+  }
+
+  couldNotHear(untold: Instruction): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).couldNotHear(untold));
   }
 
   startedOver(told: string): Promise<void> {

@@ -4,8 +4,15 @@ import type { ModelChoice } from '../models/model-choice.js';
 import type { Workplaces } from '../repositories/workplaces.js';
 import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
+import { Instructions } from '../work/instructions.js';
 import type { WorkRecord } from '../work/work-record.js';
-import type { AgentListener, AgentRuntime, AgentSession, Instruction } from './agent-runtime.js';
+import type {
+  AgentAssignment,
+  AgentListener,
+  AgentRuntime,
+  AgentSession,
+  Instruction,
+} from './agent-runtime.js';
 import { NotNow } from './not-now.js';
 
 /** What the pool must know of a piece of work to staff it. */
@@ -42,6 +49,7 @@ export interface AgentPoolParts {
 export class AgentPool {
   private readonly sessions = new Map<string, AgentSession>();
   private readonly lines = new Map<string, Promise<void>>();
+  private readonly instructions = new Instructions();
 
   constructor(private readonly parts: AgentPoolParts) {}
 
@@ -56,8 +64,15 @@ export class AgentPool {
     const failure = await outcome;
     // The failure is told once the line has moved on, since telling it is a move of its own.
     if (failure === null) return;
-    const untold = order.kind === 'instruct' ? order.instruction : undefined;
-    await this.parts.listenerOf(order.work).failed(failure, untold);
+    if (failure instanceof NotNow) return this.putOff(order);
+    const why = failure instanceof Error ? failure.message : String(failure);
+    await this.parts.listenerOf(order.work).failed(why, this.untoldBy(order));
+  }
+
+  /** Has what this order tells an agent kept for later: none runs in the repository of its work now. */
+  async putOff(order: AgentOrder): Promise<void> {
+    const untold = this.untoldBy(order);
+    if (untold) await this.parts.listenerOf(order.work).couldNotHear(untold);
   }
 
   /** Ends every agent, when the server stops. */
@@ -68,18 +83,33 @@ export class AgentPool {
   }
 
   /** Does what the order says. Gives why the agent could not be reached, or `null` when it was. */
-  private async obey(order: AgentOrder): Promise<string | null> {
+  private async obey(order: AgentOrder): Promise<unknown> {
     try {
       await this.perform(order);
       return null;
     } catch (error) {
-      if (error instanceof NotNow) return null;
-      const why = error instanceof Error ? error.message : String(error);
-      if (order.kind === 'interrupt') {
-        this.couldNotStop(order.work, error);
-        return null;
+      if (order.kind !== 'interrupt') return error;
+      this.couldNotStop(order.work, error);
+      return null;
+    }
+  }
+
+  /** What an agent does not hear when this order does not reach it. */
+  private untoldBy(order: AgentOrder): Instruction | undefined {
+    switch (order.kind) {
+      case 'instruct':
+        return order.instruction;
+      case 'tell':
+        return this.instructions.ofUnreadMessage(order.message);
+      case 'answer':
+        return this.instructions.ofUnheardAnswer(order.question, order.answer);
+      case 'interrupt':
+      case 'dismiss':
+        return undefined;
+      default: {
+        const unknown: never = order;
+        return unknown;
       }
-      return why;
     }
   }
 
@@ -129,8 +159,19 @@ export class AgentPool {
     const { title, usage } = record;
     const model = modelChoice.of(record).asked;
     const shell = heavy.shellOf(work);
-    const introduction = this.parts.introductionOf(work);
-    const assignment = { work, title, worktree, model, usage, introduction, shell };
+    const { introductionOf } = this.parts;
+    const assignment: AgentAssignment = {
+      work,
+      title,
+      worktree,
+      model,
+      usage,
+      shell,
+      // The work has moved on by the time that an agent may need it.
+      get introduction() {
+        return introductionOf(work);
+      },
+    };
     const listener = this.parts.listenerOf(work);
     const session =
       record.agentReference === null

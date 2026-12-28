@@ -7,8 +7,10 @@ import { Refusal } from '../errors/refusal.js';
 import { StateFolder } from '../server/state-folder.js';
 import { inTimeOr } from '../system/in-time.js';
 import type { Log } from '../system/log.js';
+import { asDisksSeeIt } from '../text/free-id.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
 import { GitTookTooLong } from '../workspace/git.js';
+import { onDisk } from '../workspace/on-disk.js';
 import type { RepositoryPlace } from '../workspace/repository.js';
 import type { RegisterRepository, RepositoryRecord } from './register.repository.js';
 import type { RepositoryOnBoard } from './repository-on-board.js';
@@ -21,6 +23,9 @@ const LOOK_AGAIN_MS = 250;
 const ASKS_GIT = 4;
 /** How long a server that starts waits for the agents that it takes up. */
 const TAKES_UP_WITHIN_MS = 5_000;
+
+/** How long a disk gets to say what a folder on it is called now. */
+const NAMES_WITHIN_MS = 2_000;
 
 const nothing = () => Promise.resolve();
 
@@ -139,10 +144,18 @@ export class Repositories {
   async at(gitFolder: string): Promise<RepositoryOnBoard | null> {
     // The last that was opened there first: those before it were deleted, one after the other.
     for (const known of this.all.reverse()) {
-      if (known.record.gitFolder !== gitFolder) continue;
+      if (!(await this.isAt(known, gitFolder))) continue;
       if (await known.isTheCopyAtItsPlace()) return known;
     }
     return null;
+  }
+
+  /** Whether this is the place of one. Its disk is only asked where the letters differ by their case. */
+  private async isAt(known: RepositoryOnBoard, gitFolder: string): Promise<boolean> {
+    const isIt = () => known.record.gitFolder === gitFolder;
+    if (isIt() || asDisksSeeIt(known.record.gitFolder) !== asDisksSeeIt(gitFolder)) return isIt();
+    await this.seen(known);
+    return isIt();
   }
 
   /**
@@ -158,7 +171,10 @@ export class Repositories {
       if (trusted?.mark !== mark || known.record.gitFolder === gitFolder) continue;
       // It is back where the human trusted it, after a copy of it was opened elsewhere.
       if (trusted.gitFolder === gitFolder) return known;
-      if ((await known.look()) !== 'not-there') continue;
+      if ((await this.seen(known)) !== 'not-there') {
+        if (known.record.gitFolder === gitFolder) return known;
+        continue;
+      }
       if (!known.mayOnlyBeSlow) return known;
       // A server that starts does not wait for that disk, which may never answer. It takes this for a new
       // one until then, and nothing is lost by it: it is known once T-Flow is opened in it again.
@@ -247,7 +263,7 @@ export class Repositories {
   async begin(follower: ComingAndGoing): Promise<void> {
     await Promise.all(
       this.all.map(async (repository) => {
-        repository.standing = await repository.look();
+        repository.standing = await this.seen(repository);
       }),
     );
     const takeUp = await follower.toTakeUp(this.ready);
@@ -317,9 +333,35 @@ export class Repositories {
     }
   }
 
+  /**
+   * Looks how one stands, and has it called what its disk calls it now. Nothing was moved then: the place
+   * that is trusted leads there still. But a folder whose letters were typed otherwise, or that a link has
+   * taken the place of, would be another to git, and to whoever opens T-Flow in it.
+   */
+  private async seen(repository: RepositoryOnBoard): Promise<RepositoryStanding> {
+    const found = await repository.look();
+    const { record } = repository;
+    const now = found === 'not-there' ? null : await calledNow(record);
+    if (now === null || repository.record !== record) return found;
+    // Then the link leads to one that the board has already, and there are not two at a place.
+    const isOther = (known: RepositoryOnBoard) =>
+      known.record.gitFolder === now.gitFolder && known.standing !== 'not-there';
+    if (now.gitFolder !== record.gitFolder && this.all.some(isOther)) return found;
+    const worktrees = [...this.register.worktreesOf(record.id)].map(
+      async ([work, worktree]) => [work, await placeNow(worktree)] as const,
+    );
+    const places = await Promise.all(worktrees);
+    if (repository.record !== record || this.known.get(record.id) !== repository) return found;
+    const next = { ...record, ...now };
+    this.register.callAnew(next, record.gitFolder, places);
+    repository.isNow(next);
+    this.follower?.changed([record.id]);
+    return found;
+  }
+
   /** Looks how one stands. `followed`: what the board does about it, once that is done. */
   private async notice(repository: RepositoryOnBoard): Promise<Noticed> {
-    const found = await repository.look();
+    const found = await this.seen(repository);
     const { gitFolder } = repository.record;
     const isBack = found === 'ready' && repository.standing !== 'ready';
     const takeUp = (isBack && (await this.follower?.toTakeUp([repository.id]))) || nothing;
@@ -405,3 +447,17 @@ export class Repositories {
     }
   }
 }
+
+/** What its disk calls the place of a repository. `null`: that is what it is called here. */
+async function calledNow({ root, gitFolder }: RepositoryPlace) {
+  const now = { root: await placeNow(root), gitFolder: await placeNow(gitFolder) };
+  return isDeepStrictEqual(now, { root, gitFolder }) ? null : now;
+}
+
+/** What its disk calls a place, or what that was called where the disk does not say. */
+const placeNow = (path: string) =>
+  inTimeOr(
+    onDisk(path).catch(() => path),
+    NAMES_WITHIN_MS,
+    path,
+  );

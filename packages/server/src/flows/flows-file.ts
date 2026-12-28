@@ -31,12 +31,12 @@ interface Found {
   failure: string | null;
 }
 
-/** A flow that was added from the file of one repository. */
-export interface TakenIn {
-  name: string;
-  /** Whether it is for that repository alone. Otherwise it is for those that it named itself. */
-  isForItAlone: boolean;
-}
+/** What became of a flow from the file of one repository. */
+export type TakenIn =
+  /** It was added, for that repository alone or for those that it named itself. */
+  | { name: string; isForItAlone: boolean }
+  /** It could not be added, and this is why. */
+  | { name: string; why: string };
 
 const NotThere = z.object({ code: z.literal('ENOENT') });
 
@@ -127,20 +127,26 @@ export class FlowsFile {
         problem.issues,
       );
     }
-    return this.put(flow.idAmong(flows), flow, flows);
+    const added = this.put(flow.idAmong(flows), flow);
+    if (added) return added;
+    throw new Refusal(
+      'flows_not_valid',
+      `The flow could not be put into ${this.name} as that is written. Add it by hand.`,
+    );
   }
 
   /**
    * Adds the flows of another flows file, which one repository had for itself. They were never meant for
    * any other, so each names that repository from now on, unless it named some already. One that is here
    * already, word for word, is left out, and is for whichever it was. One whose id is another flow's here
-   * gets an id of its own, and says in its name where it is from. Gives those that were added, or `null`
-   * when either of the two files is not valid, and nothing was.
+   * gets an id of its own, and says in its name where it is from. Gives what became of each that is not
+   * here yet, or `null` when either of the two files is not valid, and nothing was added. No error comes
+   * of it: a repository is not kept off the board by its flows.
    */
   takeIn(text: string, from: { name: string; folder: string }): TakenIn[] | null {
     const theirs = LoneFlow.each(text);
     if (theirs === null || this.current().problem !== null) return null;
-    const added: TakenIn[] = [];
+    const taken: TakenIn[] = [];
     for (const flow of theirs) {
       const here = LoneFlow.each(this.last.text ?? '') ?? [];
       const own = flow.onlyFor(namedInFlows(from.name));
@@ -148,22 +154,29 @@ export class FlowsFile {
       if (here.some((one) => [flow, own, renamed].some((same) => one.isSameAs(same)))) continue;
       const ids = new Set(here.map(({ id }) => id));
       const toAdd = ids.has(flow.id) ? renamed : own;
-      this.put(freeId(flow.id, ids), toAdd, this.flows);
-      added.push({ name: toAdd.name, isForItAlone: own !== flow });
+      const { name } = toAdd;
+      try {
+        const added = this.put(freeId(flow.id, ids), toAdd);
+        if (added) taken.push({ name, isForItAlone: own !== flow });
+        else
+          taken.push({ name, why: `there is no place for it in ${this.name} as that is written` });
+      } catch (error) {
+        taken.push({ name, why: error instanceof Error ? error.message : String(error) });
+      }
     }
-    return added;
+    return taken;
   }
 
-  private put(id: string, flow: LoneFlow, flows: readonly Flow[]): Flow {
+  /**
+   * Writes a flow into the file, and gives it as the file then has it. `null`: the file would not read as
+   * it did with this one flow more, and nothing was written.
+   */
+  private put(id: string, flow: LoneFlow): Flow | null {
     const text = new FlowsText(this.last.text).with(id, flow);
     const reading = this.reader.read(text);
-    const added = reading.valid ? reading.flows.at(-1) : undefined;
-    if (!reading.valid || added?.id !== id || reading.flows.length !== flows.length + 1) {
-      throw new Refusal(
-        'flows_not_valid',
-        `The flow could not be put into ${this.name} as that is written. Add it by hand.`,
-      );
-    }
+    if (!reading.valid || reading.flows.length !== this.flows.length + 1) return null;
+    const added = reading.flows.find((one) => one.id === id);
+    if (!added) return null;
     this.replace(text);
     this.readAgain();
     return added;

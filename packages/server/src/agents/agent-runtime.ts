@@ -38,9 +38,9 @@ export interface AgentAssignment {
   usage: Usage;
   /**
    * The work itself, for an agent that was picked up and turns out to have no session to go on from. A
-   * runtime then tells it this first.
+   * runtime then tells it this first. It says how the work stands when it is read.
    */
-  introduction: Instruction;
+  readonly introduction: Instruction;
   /** Left out when there is nothing to give. */
   shell?: AgentShell | undefined;
 }
@@ -198,6 +198,11 @@ export abstract class AgentListener {
   abstract failed(message: string, untold?: Instruction): Promise<void>;
   /** The agent had no session to go on from, and began a new one. It was told this first. */
   abstract startedOver(told: string): Promise<void>;
+  /**
+   * It was not told this, since no agent runs in its repository now, and is once one does again. T-Flow
+   * itself says so, and no runtime.
+   */
+  abstract couldNotHear(untold: Instruction): Promise<void>;
   /**
    * The agent says which model it runs with, by its id: on its first turn, and whenever that
    * changes. It may be another than was asked for.

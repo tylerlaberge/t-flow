@@ -346,7 +346,7 @@ export class TFlowServer {
         ),
         new SessionRoutes(
           new Sessions(entries, mailbox),
-          new Conversation(moves, mailbox, messages, uploads, ids),
+          new Conversation(moves, mailbox, messages, uploads, ids, workplaces),
           board,
           views,
           input,

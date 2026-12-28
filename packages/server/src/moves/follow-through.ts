@@ -16,7 +16,7 @@ const OTHERS_WITHIN_MS = 5_000;
  */
 export class FollowThrough {
   constructor(
-    private readonly agents: Pick<AgentPool, 'carryOut'>,
+    private readonly agents: Pick<AgentPool, 'carryOut' | 'putOff'>,
     private readonly repositories: Pick<Repositories, 'find' | 'isReady'>,
     private readonly files: Pick<FileStore, 'discard'>,
     private readonly log: Log,
@@ -50,7 +50,7 @@ export class FollowThrough {
 
   /**
    * `place`: the repository, or `null` when no agent may run in it now. What an agent was to be told
-   * is dropped then: its work is taken up anew once the repository is there again.
+   * is put off then: its work is taken up with it once the repository is there again.
    */
   private async do(
     followUp: FollowUp,
@@ -61,8 +61,7 @@ export class FollowThrough {
       case 'instruct':
       case 'tell':
       case 'answer':
-        if (place !== null) await this.agents.carryOut(followUp);
-        return;
+        return place === null ? this.agents.putOff(followUp) : this.agents.carryOut(followUp);
       case 'interrupt':
       case 'dismiss':
         return this.agents.carryOut(followUp);

@@ -2,9 +2,10 @@ import { mkdir, realpath, rmdir } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Refusal } from '../errors/refusal.js';
 import { isFolder, isLink, isThere, readAsItLies } from '../system/what-is-there.js';
+import { asDisksSeeIt } from '../text/free-id.js';
 import { BranchName } from './branch-name.js';
 import { onDisk } from './on-disk.js';
-import { NO_REPOSITORY, type Repository } from './repository.js';
+import { type ListedWorktree, NO_REPOSITORY, type Repository } from './repository.js';
 import type { Claims, Workspace } from './workspace.js';
 
 /** What new work asks for: a branch named for it, or the one the human names. */
@@ -99,7 +100,7 @@ export class WorktreeKeeper {
    *
    * What is left may be the only copy there is, so nothing is deleted and nothing written over: files that
    * still lie at a worktree's place stay there, and so does what git has of a worktree that is not there
-   * now, which may be on a disk that comes back.
+   * now, which may be on a disk that comes back. An agent may have had any branch checked out in it, or none.
    */
   anew(gone: Workspace, mayBegin: boolean): Promise<Workspace | null> {
     return this.oneAtATime(async () => {
@@ -111,19 +112,23 @@ export class WorktreeKeeper {
         const worktree = await this.added(branch, gone.worktree, from, pushed(branch));
         return { branch, worktree, baseCommit };
       }
-      const listed = (await this.repository.worktrees()).filter((had) => had.branch === branch);
-      for (const { path } of listed) {
+      const listed = await this.repository.worktrees();
+      const onIt = listed.filter((had) => had.branch === branch);
+      for (const { path } of onIt) {
         if (!(await this.isInUse(path))) continue;
         // It was made for this very work, by a server that was cut off before it could say so.
-        if (path === gone.worktree || (await this.isNobodys(path))) {
-          return { branch, worktree: path, baseCommit };
+        if (areOne(path, gone.worktree) || (await this.isNobodys(path))) {
+          return { branch, worktree: await onDisk(path), baseCommit };
         }
         throw new Refusal(
           'branch_exists',
           `The branch ${branch} is checked out in ${path}, and git has a branch in one worktree at a time.`,
         );
       }
-      const though = listed.length > 0 ? ['--force'] : [];
+      // git goes by its list: to it the branch is checked out there still, or in the middle of a rebase.
+      const isStillListed =
+        onIt.length > 0 || listed.some(({ path }) => areOne(path, gone.worktree));
+      const though = isStillListed ? ['--force'] : [];
       const worktree = await this.added(branch, gone.worktree, though, branch);
       return { branch, worktree, baseCommit };
     });
@@ -131,20 +136,27 @@ export class WorktreeKeeper {
 
   /**
    * Finds a worktree again after its whole repository was moved from another place, and has git know it
-   * where it is, and with it all others of the repository. `from`: the git folder as it was. `null`: it is
-   * not there, or is not the one.
+   * where it is, and with it all others of the repository. `from`: the git folder as it was, or `null` when
+   * nobody can say. Gives `null` when it is not there, or is not the one.
    */
-  follow(worktree: string, from: string): Promise<string | null> {
+  follow(worktree: string, from: string | null): Promise<string | null> {
     return this.oneAtATime(async () => {
-      const inside = relative(dirname(from), worktree);
-      const cameAlong = isInside(inside) ? [join(dirname(this.repository.gitFolder), inside)] : [];
-      for (const place of [...cameAlong, worktree]) {
-        if (!(await this.wasOneOf(from, place))) continue;
+      for (const place of this.placesAfterMoving(worktree, from)) {
+        const isIt = from === null ? this.wasAt(worktree, place) : this.wasOneOf(from, place);
+        if (!(await isIt)) continue;
         await this.repository.git.attemptChange('worktree', 'repair', place);
         if ((await this.fateOf(place)) === 'ours') return place;
       }
       return null;
     });
+  }
+
+  /** Where a worktree may be now: in the folder that was moved, or still where it was outside of that. */
+  private placesAfterMoving(worktree: string, from: string | null): string[] {
+    if (from === null) return [join(this.directory, basename(worktree))];
+    const inside = relative(dirname(from), worktree);
+    const along = isInside(inside) ? [join(dirname(this.repository.gitFolder), inside)] : [];
+    return [...along, worktree];
   }
 
   /**
@@ -185,9 +197,8 @@ export class WorktreeKeeper {
     if ((await onDisk(top)) !== place) return 'not-ours';
     if (!(await this.repository.sharesGitFolder(worktree))) return 'not-ours';
     // What git has of a worktree says where that is, and there it is no other.
-    const known = await readAsItLies(join(kept, 'gitdir'), MOST_BYTES);
-    if (known === null) return 'not-ours';
-    const itsPlace = dirname(resolve(kept, known.toString('utf8').trim()));
+    const itsPlace = await placeGitHas(kept);
+    if (itsPlace === null) return 'not-ours';
     return (await onDisk(itsPlace)) === place ? 'ours' : 'cut-off';
   }
 
@@ -212,6 +223,19 @@ export class WorktreeKeeper {
   /** Whether T-Flow made a worktree that no work on the board has. */
   private async isNobodys(path: string): Promise<boolean> {
     return (await this.isUnder(path)) && !this.claims.worktrees().has(await onDisk(path));
+  }
+
+  /**
+   * Whether what is at a place is the worktree that this repository had at another, where there is none now.
+   * Each has to say so of the other: the files there which one they are, and git where that one was.
+   */
+  private async wasAt(before: string, place: string): Promise<boolean> {
+    if ((await isThere(before)) || !(await isFolder(place)) || (await isLink(place))) return false;
+    const link = await linkOf(place);
+    if (link === null) return false;
+    const kept = join(this.repository.gitFolder, 'worktrees', basename(link));
+    const known = await placeGitHas(kept);
+    return known !== null && areOne(known, before);
   }
 
   /** Whether what is at a place is a worktree that this repository had when its git folder was `from`. */
@@ -245,12 +269,17 @@ export class WorktreeKeeper {
     how: readonly string[],
     from: string,
   ): Promise<string> {
-    const worktree = await this.freePath(branch, before);
+    const listed = await this.repository.worktrees();
+    const worktree = await this.freePath(branch, before, listed);
+    // Nothing is there, though git still has one there on its list: that is taken off it by this.
+    const isListed = listed.some(({ path }) => areOne(path, worktree));
+    const though = isListed && !how.includes('--force') ? ['--force'] : [];
     try {
       await this.repository.git.thatFetches.change(
         'worktree',
         'add',
         '--quiet',
+        ...though,
         ...how,
         '--',
         worktree,
@@ -283,14 +312,25 @@ export class WorktreeKeeper {
    * A folder for the worktree, named for its branch, that nothing is in yet. It is made here, which
    * only one can do: the settings may have the worktrees of several repositories go to one place. None
    * that other work had is taken, though it may not be there now: that work would be led to this one's.
+   * Nor is one that git has a worktree at on no branch, or that is locked. git would forget that one, and
+   * with it the only way to what was committed there.
    */
-  private async freePath(branch: string, before: string | null): Promise<string> {
+  private async freePath(
+    branch: string,
+    before: string | null,
+    listed: readonly ListedWorktree[],
+  ): Promise<string> {
     await mkdir(this.directory, { recursive: true });
     const wanted = join(await realpath(this.directory), branch.replaceAll('/', '-'));
     const claimed = this.claims.worktrees();
+    const kept = new Set(
+      listed
+        .filter((had) => had.branch === null || had.isLocked)
+        .map(({ path }) => asDisksSeeIt(path)),
+    );
     for (let nth = 1; ; nth += 1) {
       const path = nth === 1 ? wanted : `${wanted}-${nth}`;
-      if (claimed.has(path) && path !== before) continue;
+      if (kept.has(asDisksSeeIt(path)) || (claimed.has(path) && path !== before)) continue;
       if (await this.reserved(path)) return path;
     }
   }
@@ -312,6 +352,9 @@ export class WorktreeKeeper {
   }
 }
 
+/** Whether two paths may be one: git goes on calling a place by the letters it was once made with. */
+const areOne = (one: string, other: string) => asDisksSeeIt(one) === asDisksSeeIt(other);
+
 /** A branch as it was when it was last pushed or fetched. */
 const pushed = (branch: string) => `refs/remotes/origin/${branch}`;
 
@@ -325,4 +368,10 @@ async function linkOf(worktree: string): Promise<string | null> {
   const link = await readAsItLies(join(worktree, '.git'), MOST_BYTES);
   const path = link && LINK.exec(link.toString('utf8'))?.[1];
   return path ? resolve(worktree, path) : null;
+}
+
+/** Where a worktree is, by what git keeps of it in this folder. `null`: git has nothing of it there. */
+async function placeGitHas(kept: string): Promise<string | null> {
+  const known = await readAsItLies(join(kept, 'gitdir'), MOST_BYTES);
+  return known && dirname(resolve(kept, known.toString('utf8').trim()));
 }

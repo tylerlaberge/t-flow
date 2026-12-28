@@ -47,8 +47,8 @@ export interface WorkRecord {
   gateHandoff: string | null;
   question: OpenQuestion | null;
   /**
-   * What its agent will be told once it has a place, while the work waits for one. Of work that failed:
-   * what its agent could not be told, and is once the work is tried again.
+   * What its agent will be told once it has a place, while the work waits for one. Of any other work:
+   * what its agent could not be told, and is once the work is tried again, resumed or taken up.
    */
   briefing: Instruction | null;
   /** What changed that its agent was not told of. It hears it with the next instruction. */

@@ -6,6 +6,9 @@ const FILES = '/files/';
 const MOST_ID = 80;
 const MOST_PATH = 4_096;
 
+/** What may stand before a path where it is in a sentence or in a command. */
+const BEFORE_A_PATH = [' ', '"', "'", '`', '=', '(', '<', '>'];
+
 /** Where a file is from now on, by the id it had. `null`: it is none that this text may speak of. */
 export type PlaceOf = (was: string) => { name: string; path: string } | null;
 
@@ -32,12 +35,17 @@ export function withNewPlaces(text: string, placeOf: PlaceOf): string {
   return parts.join('') + text.slice(done);
 }
 
-/** How many characters before its end a path began. A folder in it may have spaces in its name. */
+/**
+ * How many characters before its end a path began. A folder in it may have any name, with spaces in it too.
+ * In a list of files the path is all that follows the name of the file. Anywhere else, as in a command, the
+ * nearest place where one can begin is taken: what stands before that is not the path's.
+ */
 function beginningOfPath(before: string): number | null {
   const line = before.slice(before.lastIndexOf('\n') + 1);
-  const afterItsName = line.lastIndexOf(': /');
-  if (afterItsName !== -1) return line.length - afterItsName - 2;
-  const afterAWord = Math.max(...[' ', '"', "'", '='].map((mark) => line.lastIndexOf(`${mark}/`)));
-  if (afterAWord !== -1) return line.length - afterAWord - 1;
+  // `- run.log: /code/…`. No name has a slash in it, so the first one begins the path.
+  const first = line.indexOf('/');
+  if (line.startsWith('- ') && line.slice(0, first).endsWith(': ')) return line.length - first;
+  const nearest = Math.max(...BEFORE_A_PATH.map((mark) => line.lastIndexOf(`${mark}/`)));
+  if (nearest !== -1) return line.length - nearest - 1;
   return line.startsWith('/') ? line.length : null;
 }

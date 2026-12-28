@@ -115,7 +115,9 @@ export class Openings {
     const { repositories, offers } = this.parts;
     const moved = await repositories.movedTo(gitFolder);
     const there = await repositories.at(gitFolder);
-    if (moved === null || there === null) return { known: moved ?? there, takenForNew: null };
+    if (moved === null || there === null || moved === there) {
+      return { known: moved ?? there, takenForNew: null };
+    }
     if (!offers.isBlank(there)) return { known: there, takenForNew: null };
     return { known: moved, takenForNew: there };
   }

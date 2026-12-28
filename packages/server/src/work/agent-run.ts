@@ -2,7 +2,7 @@ import type { WorkState } from '@t-flow/contract';
 import type { Instruction, ReachedLimit } from '../agents/agent-runtime.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
-import type { Workplace } from '../workspace/workspace.js';
+import type { Workplace, Workspace } from '../workspace/workspace.js';
 import type { FollowUps } from './follow-ups.js';
 import type { Instructions } from './instructions.js';
 import type { Places } from './places.js';
@@ -58,6 +58,10 @@ export class AgentRun {
       return;
     }
     this.standing.become('working');
+    this.tellBriefing();
+  }
+
+  private tellBriefing(): void {
     const { briefing, notice } = this.record;
     if (briefing === null) return;
     const instruction = this.instructions.withNotice(briefing, notice);
@@ -118,7 +122,7 @@ export class AgentRun {
       this.record.resumed = true;
       this.takeUp(briefing);
     } else if (this.record.briefing !== null) {
-      // It was queued when it was paused: its agent has yet to hear what it waited to be told.
+      // Its agent has yet to hear this: the work was queued, or the agent could not be reached.
       this.takeUp(this.record.briefing);
     } else {
       this.takeUp(this.record.question ? null : this.instructions.afterPause(place));
@@ -173,10 +177,12 @@ export class AgentRun {
 
   /**
    * The agent stopped with an error. The work fails with it, unless the agent was only
-   * answering a message at a gate: the gate is still the human's to decide. `untold`: what it was to be
-   * told, when it could not even be reached.
+   * answering a message at a gate: the gate is still the human's to decide, and they send the message
+   * again. `untold`: what it was to be told, when it could not even be reached. Several such things may
+   * come one after the other, and the first may find the work paused meanwhile: it is told all of it later.
    */
   fail(message: string, untold: Instruction | null = null): void {
+    if (untold !== null && !this.standing.is('waiting')) this.couldNotHear(untold);
     if (!this.standing.is('working', 'asking', 'waiting')) return;
     this.transcript.interruptRunningTools();
     this.record.command = null;
@@ -184,8 +190,13 @@ export class AgentRun {
     if (this.standing.is('waiting')) return;
     this.record.question = null;
     this.record.failure = message;
-    this.record.briefing = untold;
     this.standing.become('failed');
+  }
+
+  /** The agent has yet to be told this. It is once its work is set going again, or taken up. */
+  couldNotHear(untold: Instruction): void {
+    const { briefing } = this.record;
+    this.record.briefing = briefing ? this.instructions.together(briefing, untold) : untold;
   }
 
   /**
@@ -199,11 +210,7 @@ export class AgentRun {
       this.transcript.marker('failed', workplace.why);
       return;
     }
-    if (workplace.kind === 'anew') {
-      Object.assign(this.record, workplace.workspace);
-      // An agent that is still here is one of the old worktree. It is picked up again in the new one.
-      this.dismiss();
-    }
+    if (workplace.kind === 'anew') this.goTo(workplace.workspace);
     const { failure, briefing: untold } = this.record;
     this.record.failure = null;
     this.takeUp(
@@ -213,6 +220,23 @@ export class AgentRun {
         workplace,
       }),
     );
+  }
+
+  /**
+   * The human writes to the agent at a gate, and its worktree was made anew for that: it is told so before
+   * it reads what they wrote. Work that has left the gate meanwhile stays where it is.
+   */
+  isAt(workplace: Workplace): void {
+    if (workplace.kind !== 'anew' || !this.standing.is('waiting')) return;
+    this.goTo(workplace.workspace);
+    this.couldNotHear(this.instructions.ofNewWorktreeAtGate(workplace, this.standing.place));
+    this.tellBriefing();
+  }
+
+  /** An agent that is still here is one of the old worktree. It is picked up again in the new one. */
+  private goTo(workspace: Workspace): void {
+    Object.assign(this.record, workspace);
+    this.dismiss();
   }
 
   /**
@@ -243,6 +267,8 @@ export class AgentRun {
     }
     const wasInACommand = this.record.command !== null;
     if (!this.standing.is('working') || !wasInACommand) this.record.command = null;
+    // A message at a gate that its agent could not hear is all that is left to do there.
+    if (this.standing.is('waiting')) this.tellBriefing();
     if (!this.standing.is('working', 'asking')) return;
     this.transcript.marker('server-restarted');
     if (this.standing.is('working') && wasInACommand) {

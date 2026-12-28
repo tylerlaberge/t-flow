@@ -3,7 +3,9 @@ import type { Uploads } from '../attachments/uploads.js';
 import { Refusal } from '../errors/refusal.js';
 import type { Move } from '../moves/move.js';
 import type { Moves } from '../moves/moves.js';
+import type { Workplaces } from '../repositories/workplaces.js';
 import type { IdGenerator } from '../system/id-generator.js';
+import { InTurn } from '../system/in-turn.js';
 import type { Work } from '../work/work.js';
 import type { WorkRecord } from '../work/work-record.js';
 import type { Mailbox } from './mailbox.js';
@@ -14,17 +16,37 @@ import type { MessageRepository } from './message.repository.js';
  * its questions. A queued message can be taken back until the agent reads it.
  */
 export class Conversation {
+  /** Two messages at one moment have one worktree made for them. */
+  private readonly inTurn = new InTurn();
+
   constructor(
     private readonly moves: Moves,
     private readonly mailbox: Mailbox,
     private readonly messages: MessageRepository,
     private readonly uploads: Uploads,
     private readonly ids: IdGenerator,
+    private readonly workplaces: Pick<Workplaces, 'toBeWrittenTo'>,
   ) {}
 
-  /** Sends the agent a message. The receipt says whether it was read at once or is queued. */
+  /**
+   * Sends the agent a message. The receipt says whether it was read at once or is queued. The agent of work
+   * at a gate gets its worktree made anew for it, when that is gone. With nothing to make it from, the
+   * message is refused, so that the human still has it.
+   */
   async say(workId: string, message: SendMessage): Promise<MessageReceipt> {
-    const id = await this.moves.make((move) => this.post(move, move.work(workId), message));
+    const sent = await this.inTurn.do(workId, async () => {
+      const workplace = await this.workplaces.toBeWrittenTo(workId);
+      if (workplace.kind === 'lost') throw new Refusal('repository_not_there', workplace.why);
+      const said = this.moves.make((move) => {
+        const work = move.work(workId);
+        const posted = this.post(move, work, message);
+        work.isAt(workplace);
+        return posted;
+      });
+      // It is saved by now. The next message need not wait until the agent has this one.
+      return { said };
+    });
+    const id = await sent.said;
     const state = this.messages.find(workId, id)?.state ?? 'delivered';
     return { id, state };
   }

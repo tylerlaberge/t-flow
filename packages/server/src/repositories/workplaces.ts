@@ -1,3 +1,4 @@
+import type { WorkState } from '@t-flow/contract';
 import { NotNow } from '../agents/not-now.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
@@ -90,10 +91,23 @@ export class Workplaces {
   }
 
   /** Where failed work can be tried again. Its worktree is made anew for that when it is gone. */
-  async toTryAgain(id: string): Promise<Workplace> {
+  toTryAgain(id: string): Promise<Workplace> {
+    return this.anewWhen('failed', id);
+  }
+
+  /**
+   * Where the agent of work at a gate can read what the human writes to it. There is no Retry at a gate,
+   * so its worktree is made anew for that when it is gone.
+   */
+  toBeWrittenTo(id: string): Promise<Workplace> {
+    return this.anewWhen('waiting', id);
+  }
+
+  /** Has the worktree of work in this state made anew when it is gone. Other work is not looked at. */
+  private async anewWhen(state: WorkState, id: string): Promise<Workplace> {
     const work = this.parts.works.find(id);
     // No agent was ever on it: a worktree is made for it as its agent starts.
-    if (work?.state !== 'failed' || !isPlaced(work) || !hasBegun(work)) return { kind: 'there' };
+    if (work?.state !== state || !isPlaced(work) || !hasBegun(work)) return { kind: 'there' };
     const { repositories, log } = this.parts;
     const repository = repositories.of(work);
     const { worktrees } = repository.tools;
@@ -130,7 +144,7 @@ export class Workplaces {
   /** What is gone, and what there is to go on from. */
   private async toldOf(work: Placed, fate: Exclude<WorktreeFate, 'ours'>): Promise<string> {
     const { tools, record } = this.parts.repositories.of(work);
-    const { branch, worktree } = work;
+    const { branch, worktree, state } = work;
     const source = await tools.worktrees.sourceOf(branch);
     return [gone(work), left(), goOnFrom()].filter(Boolean).join(' ');
 
@@ -152,9 +166,9 @@ export class Workplaces {
     function goOnFrom(): string {
       switch (source) {
         case 'here':
-          return `Retry makes it anew from the branch ${branch}, with what was committed there.`;
+          return madeAnew(`from the branch ${branch}, with what was committed there`);
         case 'pushed':
-          return `Retry makes it anew from the branch ${branch}, as that was pushed.`;
+          return madeAnew(`from the branch ${branch}, as that was pushed`);
         case null:
           return `The branch ${branch} is gone too, so there is nothing to go on from.`;
         default: {
@@ -162,6 +176,11 @@ export class Workplaces {
           return unknown;
         }
       }
+    }
+
+    function madeAnew(from: string): string {
+      if (state !== 'waiting') return `Retry makes it anew ${from}.`;
+      return `It is made anew ${from}, once you write to its agent again.`;
     }
   }
 }

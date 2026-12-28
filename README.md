@@ -156,11 +156,14 @@ remote into a repository, so say yes only to a copy that you made yourself.
 
 **You moved or renamed its folder.** Type `t-flow start` where it is now. T-Flow knows it by its mark, and
 asks once more whether you trust it there. Its worktrees come along, with what was not committed. If you
-copied the folder and still have the first, the copy is a repository of its own.
+copied the folder and still have the first, the copy is a repository of its own. T-Flow does not ask again
+if you only changed the case of its letters, on a disk that takes both for one, or left a link to it in its
+old place.
 
 **What was in the old copy alone is gone**, and T-Flow makes nothing up for it:
 
-- Work at a gate waits there, with what was handed over.
+- Work at a gate waits there, with what was handed over. If you write to its agent, it gets a worktree made
+  anew from the branch for that, when the branch was pushed or is still there.
 - Work an agent was on says that its worktree is gone. If its branch was pushed, or is still there,
   **Retry** makes a worktree anew from that, and tells the agent what may be missing. If not, it says so,
   and there is nothing to go on from.
@@ -425,18 +428,26 @@ work you added in it is only there.
 Boards that come together may have more agents at work than you let run at once. Then those that found
 no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.
 
-**Flows and settings** used to be in the `.t-flow` folder of each repository. If you trusted the
-repository, they come along to `~/.t-flow`:
+**Flows** used to be in the `.t-flow` folder of each repository. Those of a repository you trusted come
+along when you start T-Flow there:
 
-- The first repository you start brings its flows and its settings as they are, for every repository from
+- While you have no flows in `~/.t-flow` yet, they are copied there as they are, for every repository from
   then on.
-- From each one after that, the flows you do not have yet are added to yours, for that repository alone.
-  To have one of them everywhere, delete its `repositories` line. One whose name is taken gets the
-  repository's name behind its own, as `Quick fix (ledger)`.
-- The settings of those are not used, since you have settings by then.
+- Once you have some, the flows you do not have yet are added to yours, for that repository alone. To have
+  one of them everywhere, delete its `repositories` line. One whose name is taken gets the repository's
+  name behind its own, as `Quick fix (ledger)`.
 
-`t-flow start` says what it copied, what it added and what it does not read. The files in the
-repository are left there, and nothing reads them any more: delete them when you like.
+**Settings** were in the same folder. T-Flow reads settings only as it starts, so they come along from one
+repository alone: the one you start it in, if you trusted that and have no `~/.t-flow/settings.yaml` yet.
+So start it first in the repository whose settings you want to keep. If you started it somewhere else, or
+outside of any repository, copy that file to `~/.t-flow/settings.yaml` yourself, then stop T-Flow and start
+it again.
+
+`t-flow start` says what it copied, what it added, what you have to copy by hand and what it does not read.
+The files in the repository are left there, and nothing reads them any more: delete them when you like.
+
+**If you moved the repository's folder** since the earlier version last ran in it, T-Flow asks whether you
+trust it where it is now. Once you do, the agents go on in the worktrees that moved along.
 
 **An even earlier version** kept the board in `.t-flow/state`. T-Flow does not read that folder, since one
 may come with a repository. `t-flow start` refuses to open the repository and prints the command that

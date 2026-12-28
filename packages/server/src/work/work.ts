@@ -142,9 +142,19 @@ export class Work {
     this.run.retry(workplace);
   }
 
+  /** Where its agent is from now on, whom the human writes to at a gate. */
+  isAt(workplace: Workplace): void {
+    this.run.isAt(workplace);
+  }
+
   /** `untold`: what its agent was to be told, when it could not even be reached. */
   fail(message: string, untold: Instruction | null = null): void {
     this.run.fail(message, untold);
+  }
+
+  /** No agent runs in its repository now, so its own was not told this. It is once the work is taken up. */
+  couldNotHear(untold: Instruction): void {
+    this.run.couldNotHear(untold);
   }
 
   /** Its agent was at it when the server stopped, and has no worktree to go on in. */

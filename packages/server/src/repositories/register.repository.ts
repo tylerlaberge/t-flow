@@ -59,6 +59,10 @@ const CheckRow = z
   })
   .transform((row) => ({ id: row.id, check: row.board_to_check satisfies BoardToCheck }));
 
+const WorktreeRow = z
+  .object({ id: z.string(), worktree: z.string() })
+  .transform((row): [string, string] => [row.id, row.worktree]);
+
 const COLUMNS = 'id, name, directory, git_folder, remote, board_taken';
 
 /**
@@ -144,6 +148,35 @@ export class RegisterRepository {
       record.boardTaken,
       record.id,
     );
+  }
+
+  /** Where the work of a repository has its worktrees, by the id of the work. */
+  worktreesOf(id: string): Map<string, string> {
+    const found = 'SELECT id, worktree FROM work WHERE repository = ? AND worktree IS NOT NULL';
+    return new Map(this.database.all(found, id).map((row) => WorktreeRow.parse(row)));
+  }
+
+  /**
+   * Keeps that a repository is called something else at the place where it is, and so is the copy that is
+   * trusted there. `before`: its git folder as it was called. `worktrees`: those that are too, by their work.
+   */
+  callAnew(
+    record: RepositoryRecord,
+    before: string,
+    worktrees: Iterable<readonly [string, string]>,
+  ): void {
+    this.database.transaction(() => {
+      this.update(record);
+      this.database.run(
+        'UPDATE trust SET git_folder = ? WHERE repository = ? AND git_folder = ?',
+        record.gitFolder,
+        record.id,
+        before,
+      );
+      for (const [work, worktree] of worktrees) {
+        this.database.run('UPDATE work SET worktree = ? WHERE id = ?', worktree, work);
+      }
+    });
   }
 
   /** Takes one off the board that has nothing there: no trust, and no work. */

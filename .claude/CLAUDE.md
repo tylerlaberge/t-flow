@@ -67,7 +67,8 @@ answers again, and ends the hold for all.
 **An agent may have to go on without its session.** T-Flow keeps the id of a Claude Code session, and asks
 for it by that wherever the agent works now. Claude Code keeps sessions by folder and not for ever, so it
 may not have it. `ClaudeAgent` then begins a new one, and tells it the work itself (`introduction`) before
-what it was to be told: nothing else in T-Flow knows of it but the transcript.
+what it was to be told: nothing else in T-Flow knows of it but the transcript. A gate is no step of the
+agent's: whatever it is told while the work waits at one says so, and never what the gate asks of the human.
 
 **Every change is a move.** A human approves, an agent hands over, the server takes over what an
 earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one
@@ -101,17 +102,25 @@ and `Answers` works the offer out once more from what is on the disk, so that th
 else and holds for the copy that is there. Then that repository is at the new place and the newcomer is off
 the board, in one transaction. Before it the newcomer has nothing of the other: no work, no files, no
 session, no trust. A repository whose folder was moved is known by its mark (`Repositories.movedTo`), and is
-still to be trusted where it is now: its row in `trust` names the old place until then. An answer and an
-opening at one place are taken one after the other (`InTurn`).
+still to be trusted where it is now: its row in `trust` names the old place until then. One whose place is
+only called something else, by the case of a letter or since a link leads there, was not moved:
+`Repositories` calls it what its disk does at every look, its trust and its worktrees with it. An answer
+and an opening at one place are taken one after the other (`InTurn`).
 
 **What is gone is said, and not made up.** An agent works in the worktree of its work, and `Workplaces` says
 whether that is there: when agents are taken up, before one starts, and when failed work is tried again.
-When it is gone the work fails with what is gone and what there is to go on from. Only Retry makes a
-worktree anew, from the branch as it is or as it was pushed; only work that no agent was ever on
-(`agentReference`) begins by itself. `WorktreeKeeper` deletes nothing for that and writes over nothing: files
-in the way stay, what git has of a worktree that is on a disk which is not plugged in stays, and no work
-gets a branch or a place that other unfinished work has (`Claims`). What an agent was to be told when it
-could not be reached stays in the `briefing` of the failed work, and is told with the Retry.
+When it is gone the work fails with what is gone and what there is to go on from. Only the human has a
+worktree made anew, from the branch as it is or as it was pushed: with Retry, or at a gate, where there is
+no Retry, by writing to the agent. Only work that no agent was ever on (`agentReference`) begins by itself.
+`WorktreeKeeper` deletes nothing for that and writes over nothing: files in the way stay, what git has of a
+worktree that is on a disk which is not plugged in stays, and no work gets a branch or a place that other
+unfinished work has (`Claims`).
+
+**What the human said reaches the agent, or they still have it.** An instruction, an answer with its
+question or a message that could not reach the agent, or whose repository went at that moment
+(`couldNotHear`), stays in the `briefing` of the work and is told once, when it is set going or taken up
+again. At a gate there is nothing to set going: a message there that fails is marked so, for the human to
+send again, and one that cannot reach anybody is refused before it is sent.
 
 **What the board does by itself, it does for the repositories that are `ready`.** Whatever counts
 agents, starts them or walks over all work asks for `Repositories.ready` and passes it to the
@@ -119,8 +128,8 @@ agents, starts them or walks over all work asks for `Repositories.ready` and pas
 holds no place, and waits on nobody. `notOnHold` is for showing. One repository may not harm another:
 none is waited for longer than a moment, and what goes wrong with one is told in the log. An agent
 that was to start on a disk that may only be slow starts once that answers: `Repositories.isReady`
-waits, and an order that comes too late is dropped (`NotNow`), since its work is taken up again later. So
-is the failure of an agent whose disk turns out to be gone.
+waits, and an order that comes too late is put off (`NotNow`), since its work is taken up again later. The
+failure of an agent whose disk turns out to be gone is dropped.
 
 **No more agents work at once than the limit,** whatever comes together: a start, a board that arrives, a
 repository that is trusted or is back. `Restoration` counts those that ask first, since a question stays
@@ -158,9 +167,10 @@ home folder is refused inside a checkout of one, where a commit could bring it. 
 they are not read. It takes them along to the home folder in one case, a repository whose trust an
 earlier version was given, when the question was about those files too (`TrustFromBefore`), from a
 checkout that git lists as one of it, and then follows no link and replaces nothing: flows are added
-to those there are, and settings come with the first start alone. The flows of a second repository
+to those there are, and settings come with the start of a server alone, since they hold from there. The flows of a second repository
 were never meant for the others, so each names that repository from then on, unless it named some
-itself or is in your file already, word for word (`FlowsFile.takeIn`).
+itself or is in your file already, word for word (`FlowsFile.takeIn`). None of it keeps a repository from
+being opened: what cannot be added is named, to be copied by hand.
 
 **The settings file may ask, and the person decides.** An agent runs as the developer and can write
 `settings.yaml`, which holds for every repository. What would hand over the machine,

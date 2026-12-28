@@ -71,10 +71,12 @@ export class ClaudeAgent extends AgentSession {
   private model: string | null = null;
   /** All that the process which runs was told. */
   private told: Told[] = [];
-  /** What a new session has to be told before anything else. */
+  /** What the next process has to be told before anything else. */
   private owed: Told[] = [];
   /** Whether the agent has done anything in the process that runs. */
   private hasAnswered = false;
+  /** Whether T-Flow has ended the agent. Another may be on the work from then on: this one starts nothing. */
+  private isEnded = false;
 
   private readonly context: ContextGauge;
   private readonly turns = new Turns();
@@ -145,6 +147,7 @@ export class ClaudeAgent extends AgentSession {
 
   /** Ends the process. What it has reported so far is taken in first. */
   async stop(): Promise<void> {
+    this.isEnded = true;
     const conversation = this.conversation;
     this.conversation = null;
     this.wakeWatch.end();
@@ -204,7 +207,8 @@ export class ClaudeAgent extends AgentSession {
 
   /**
    * The process is gone. One that T-Flow did not end itself has failed: T-Flow is told, after
-   * everything the process reported, and the agent's next process goes on from its session.
+   * everything the process reported, and the agent's next process goes on from its session. Where the
+   * agent had done nothing yet, nobody can say what it has read, so that process is told all of it again.
    */
   private async processEnded(conversation: ClaudeConversation, how: string): Promise<void> {
     if (this.conversation !== conversation) return;
@@ -216,6 +220,8 @@ export class ClaudeAgent extends AgentSession {
     this.wakeWatch.end();
     this.turns.forget();
     this.closeTheCount();
+    if (!this.hasAnswered) this.owed = this.told;
+    if (!this.sessionExists) this.nameAnew();
     const why = this.failures.ofProcess(how, conversation.printed);
     await this.heard(() => this.listener.noted(this.reference));
     await this.heard(() => this.listener.failed(why));
@@ -247,15 +253,20 @@ export class ClaudeAgent extends AgentSession {
     this.wakeWatch.end();
     this.turns.forget();
     this.meter = null;
-    this.kept = [];
-    this.session = this.machine.ids.uuid();
     this.sessionExists = false;
+    this.nameAnew();
     const delivery = introduction.holdsOutsideText ? 'composed' : 'typed';
     this.owed = [{ text: introduction.text, delivery }, ...told];
     const last = isHeld ? undefined : this.owed.pop();
     if (last) this.say(last.text, last.delivery);
     await this.heard(() => this.listener.noted(this.reference));
     await this.heard(() => this.listener.startedOver(introduction.text));
+  }
+
+  /** Gives the session that is yet to begin a new name: Claude Code begins none by one that was used. */
+  private nameAnew(): void {
+    this.session = this.machine.ids.uuid();
+    this.kept = [];
   }
 
   private async report(reports: readonly AgentReport[]): Promise<void> {
@@ -265,6 +276,7 @@ export class ClaudeAgent extends AgentSession {
   private async tellTFlow(report: AgentReport): Promise<void> {
     switch (report.kind) {
       case 'has-no-session':
+        if (this.isEnded) return;
         if (this.mayStartOver) return this.startOver();
         return this.listener.failed('Claude Code has lost the session of this agent.');
       case 'started':

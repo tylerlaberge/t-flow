@@ -32,6 +32,8 @@ export interface ListedWorktree {
   path: string;
   /** The branch it has checked out. `null`: none. */
   branch: string | null;
+  /** Whether somebody told git to keep what it has of it, as for one on a disk that is often unplugged. */
+  isLocked: boolean;
 }
 
 /** A git repository T-Flow works in: where it is, what it is called, and what is checked out. */
@@ -140,7 +142,7 @@ export class Repository implements RepositoryPlace {
     return listed.split('\n\n').flatMap((told) => {
       const path = /^worktree (.+)$/m.exec(told)?.[1];
       const branch = /^branch refs\/heads\/(.+)$/m.exec(told)?.[1];
-      return path ? [{ path, branch: branch ?? null }] : [];
+      return path ? [{ path, branch: branch ?? null, isLocked: /^locked\b/m.test(told) }] : [];
     });
   }
 
