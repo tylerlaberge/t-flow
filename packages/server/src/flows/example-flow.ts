@@ -39,14 +39,9 @@ export const EXAMPLE_FLOW = `flows:
       - id: review
         name: Review
         steps:
-          - by: agent
-            name: Run the code-review agent
-            guidance: |
-              Start the t-flow:code-reviewer agent on the diff against the base branch. Fix what it finds
-              that belongs to this work. List what does not.
           - by: human
             name: Approve the code
-            guidance: "You judge the code: the pull request, the findings and the recordings."
+            guidance: "You judge the code: the pull request and the recordings."
       - id: merge
         name: Merge
         steps:

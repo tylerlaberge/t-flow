@@ -13,8 +13,8 @@ export type UsageReading =
  * has for it. Nothing of the Agent SDK's own shapes is left in a report.
  */
 export type AgentReport =
-  /** Claude Code began a turn, with these plugins loaded and on this model. */
-  | { kind: 'started'; plugins: string[]; model: string }
+  /** Claude Code began a turn, on this model. */
+  | { kind: 'started'; model: string }
   /** Claude Code went over to another model by itself, for the rest of the session. */
   | { kind: 'changed-model'; model: string }
   | { kind: 'said'; text: string }

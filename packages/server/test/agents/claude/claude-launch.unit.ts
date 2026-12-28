@@ -18,7 +18,7 @@ function optionsWith(
   const listener = new RecordingListener();
   const line = new ReportLine();
   const launch = new ClaudeLaunch(
-    { permissions: 'auto', plugin: null, readable: [], heavy },
+    { permissions: 'auto', readable: [], heavy },
     {
       work: 'work-1',
       title: 'Bump Node to 22',

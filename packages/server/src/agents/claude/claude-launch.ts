@@ -8,8 +8,6 @@ import { TFlowTools } from './t-flow-tools.js';
 /** What every Claude agent of a server is started with. */
 export interface ClaudeSetup {
   permissions: PermissionsSetting;
-  /** T-Flow's own Claude Code plugin, whose skills and agents every agent gets. `null`: none here. */
-  plugin: string | null;
   /** Folders outside its worktree that an agent may read: where T-Flow keeps attached files. */
   readable: string[];
   /** The commands that wait for a turn. `null`: none does. */
@@ -35,7 +33,7 @@ export class ClaudeLaunch {
 
   /** The options of a process of the agent's, on this session and with these tools of T-Flow's. */
   options(session: SessionToRunOn, tools: TFlowTools): Options {
-    const { plugin, readable, heavy } = this.setup;
+    const { readable, heavy } = this.setup;
     const { model, shell } = this.assignment;
     const mode = this.permissions.mode;
     return {
@@ -43,14 +41,14 @@ export class ClaudeLaunch {
       title: this.assignment.title,
       // With none named, Claude Code picks, as it would for the developer.
       ...(model === null ? {} : { model }),
-      // The developer's own settings, the project's, and the ones they keep out of git.
+      // The developer's own settings, the project's, and the ones they keep out of git. The skills,
+      // agents and plugins an agent has come with them: T-Flow adds none.
       settingSources: ['user', 'project', 'local'],
       systemPrompt: {
         type: 'preset',
         preset: 'claude_code',
         append: new Briefing(this.setup.permissions, heavy).text,
       },
-      plugins: plugin === null ? [] : [{ type: 'local', path: plugin }],
       mcpServers: { [TFlowTools.SERVER]: tools.server },
       additionalDirectories: readable,
       permissionMode: mode,

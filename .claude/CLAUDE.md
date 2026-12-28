@@ -15,7 +15,11 @@ GitHub issue or a description), the stages, the steps, who does each (`agent` or
 the agent is told, and where a request for changes returns. The Add work form asks only for what
 the chosen flow takes. A piece of work keeps the flow it was added with.
 
-**T-Flow brings no flows.** A repository has none until the human adds one, and that is a state, not
+**T-Flow brings no way of working.** The plugin holds one skill, the one that starts T-Flow. How
+tests are written, or whether an agent reviews the work, is for the developer's flows to say, with
+skills and agents of their own, and nothing in T-Flow assumes one.
+
+**It brings no flows either.** A repository has none until the human adds one, and that is a state, not
 a problem: a flows file that is missing, or holds none, reads as no flows. `FlowDrafts` has Claude
 write a flow from a description. `FlowRequest` is all Claude is told, since it gets no tools and no
 file, and the manual in it is the one at the top of a flows file. `LoneFlow` reads the answer by the
@@ -130,7 +134,7 @@ packages/web        the app
   src/views         the board, a piece of work, flows, the two forms that add, the frame around them
   src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
 e2e                 end-to-end tests: test/api, test/ui, test/live, and testers/ (the harness)
-skills, agents, bin, .claude-plugin   the Claude Code plugin
+skills, bin, .claude-plugin   the Claude Code plugin
 design              the approved mockup
 ```
 
