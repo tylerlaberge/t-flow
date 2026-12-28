@@ -142,8 +142,8 @@ claude plugin validate .
 ## Rules
 
 1. **Tests first.** A change to what T-Flow does starts with its tests, committed alone as the
-   first commit and approved before anything is implemented (`skills/tdd`). An approved test is
-   never deleted, skipped or loosened to pass: when one is wrong, raise it.
+   first commit and approved before anything is implemented. An approved test is never deleted,
+   skipped or loosened to pass: when one is wrong, raise it.
 2. **No hard-coded stages.** Nothing may depend on a stage's or a step's name, id or count. The
    test flows are shaped differently on purpose.
 3. **The domain decides, the edges translate.** `src/work` knows nothing of HTTP, SQL or
