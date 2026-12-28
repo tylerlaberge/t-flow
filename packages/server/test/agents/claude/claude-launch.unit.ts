@@ -18,7 +18,7 @@ function optionsWith(
   const listener = new RecordingListener();
   const line = new ReportLine();
   const launch = new ClaudeLaunch(
-    { permissions: 'auto', plugin: null, readable: [], heavy },
+    { permissions: 'auto', readable: [], heavy },
     {
       work: 'work-1',
       title: 'Bump Node to 22',
@@ -30,6 +30,15 @@ function optionsWith(
   );
   return launch.options(session, new TFlowTools(listener, line));
 }
+
+describe('the plugins, skills and agents of an agent of T-Flow’s', () => {
+  test('are the developer’s own and the project’s: T-Flow adds none', () => {
+    const options = optionsWith(null);
+
+    expect(options.settingSources).toEqual(['user', 'project', 'local']);
+    expect(options).not.toHaveProperty('plugins');
+  });
+});
 
 describe('the model Claude Code is started with', () => {
   test('is the one of the agent’s work', () => {

@@ -185,9 +185,9 @@ A flow may have any number of stages, and a stage any number of steps, in any or
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you
 pick another.
 
-T-Flow gives every agent the **`t-flow:code-reviewer` agent**, which reviews a branch before you
-do. An agent also has the skills you have in Claude Code, yours and the repository's, so a step's
-guidance can name one: a skill of your own for writing the tests first, say.
+**Bring your own skills and agents.** T-Flow comes with none. An agent has those you have in Claude
+Code, yours and the repository's, so a step's guidance can name one: a skill for writing the tests
+first, say, or an agent that reviews the branch before you do.
 
 ## Models
 
@@ -367,7 +367,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
-| `skills`, `agents`  | What the plugin gives Claude Code: the `flow-state` skill, the code reviewer |
+| `skills`            | What the plugin gives Claude Code: the `flow-state` skill                    |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
 | `docs`              | The demo at the top of this page                                             |
 

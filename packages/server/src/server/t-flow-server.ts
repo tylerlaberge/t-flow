@@ -325,10 +325,8 @@ export class TFlowServer {
   /** Claude's runtime is loaded only where it runs: tests with puppets never pay for it. */
   private static async claude(served: Served, machine: Machine): Promise<AgentRuntime> {
     const { ClaudeRuntime } = await import('../agents/claude/claude-runtime.js');
-    const { PluginRoot } = await import('../agents/claude/plugin-root.js');
     const setup = {
       permissions: served.settings.agents.permissions,
-      plugin: new PluginRoot(import.meta.dirname).find(),
       readable: [served.state.files],
       heavy: served.settings.agents.heavy,
     };

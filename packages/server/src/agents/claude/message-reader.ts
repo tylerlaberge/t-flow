@@ -275,13 +275,7 @@ export class MessageReader {
   private system(message: Of<'system'>): AgentReport[] {
     switch (message.subtype) {
       case 'init':
-        return [
-          {
-            kind: 'started',
-            plugins: message.plugins.map((plugin) => plugin.name),
-            model: message.model,
-          },
-        ];
+        return [{ kind: 'started', model: message.model }];
       case 'background_tasks_changed':
         // An ambient task is Claude Code's own, and no reason for the agent to wait.
         return [

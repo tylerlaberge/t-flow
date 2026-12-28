@@ -8,7 +8,7 @@ export const FLOW_EXAMPLES: FlowExample[] = [
   {
     name: 'GitHub issue',
     description:
-      'Work that starts from a GitHub issue. The agent reads the issue and writes a plan, and I approve the plan. It writes failing tests for what the plan promises, and I review them. Then it makes the tests pass and opens a pull request. The code-review agent reviews the change, the agent fixes what it finds, and I approve the code. I merge the pull request myself. When I ask for changes, the work goes back to the plan.',
+      'Work that starts from a GitHub issue. The agent reads the issue and writes a plan, and I approve the plan. It writes failing tests for what the plan promises, and I review them. Then it makes the tests pass and opens a pull request, and I approve the code. I merge the pull request myself. When I ask for changes, the work goes back to the plan.',
   },
   {
     name: 'One-off task',

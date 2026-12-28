@@ -34,7 +34,7 @@ function newAgent(): ClaudeAgent {
     },
     new RecordingListener(),
     null,
-    { permissions: 'auto', plugin: null, readable: [], heavy: null },
+    { permissions: 'auto', readable: [], heavy: null },
     { ids: new NumberedIds(), clock: new TickingClock(), log: { error: () => {} } },
     new RunningProcesses(),
   );

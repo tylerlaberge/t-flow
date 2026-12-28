@@ -37,8 +37,6 @@ export interface AgentMachine {
   log: Log;
 }
 
-/** The name T-Flow's plugin has in Claude Code. */
-const PLUGIN = 't-flow';
 /** What Claude Code prints when asked to go on from a session it does not have. */
 const NO_SUCH_SESSION = /no conversation found/i;
 
@@ -80,7 +78,7 @@ export class ClaudeAgent extends AgentSession {
     private readonly listener: AgentListener,
     /** What an earlier server stored of the agent, to pick it up from. `null`: a new agent. */
     known: SessionReference | null,
-    private readonly setup: ClaudeSetup,
+    setup: ClaudeSetup,
     private readonly machine: AgentMachine,
     /** Where its process is known while it runs. */
     private readonly processes: RunningProcesses,
@@ -221,11 +219,6 @@ export class ClaudeAgent extends AgentSession {
   private async tellTFlow(report: AgentReport): Promise<void> {
     switch (report.kind) {
       case 'started':
-        if (this.setup.plugin !== null && !report.plugins.includes(PLUGIN)) {
-          this.machine.log.error(
-            `Claude Code did not load T-Flow's plugin from ${this.setup.plugin}.`,
-          );
-        }
         await this.turnBegan();
         return this.runningWith(report.model);
       case 'changed-model':
