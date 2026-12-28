@@ -205,7 +205,10 @@ export abstract class AgentSession {
   abstract answer(question: Question, answer: Answer): Promise<void>;
   /** Stops what the agent is doing now. It stays, to be told more. */
   abstract interrupt(): Promise<void>;
-  /** Ends the agent for good: its process and whatever it holds. */
+  /**
+   * Ends the agent for good: its process and whatever it holds. It may be in the middle of a call
+   * to T-Flow, as when it hands over the last step, so nothing that call waits for may wait for this.
+   */
   abstract stop(): Promise<void>;
 }
 

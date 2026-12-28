@@ -3,7 +3,19 @@ import type { HeavyPrograms } from '../heavy/heavy-programs.js';
 import type { ModelChoice } from '../models/model-choice.js';
 import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
+import type { WorkRecord } from '../work/work-record.js';
 import type { AgentListener, AgentRuntime, AgentSession } from './agent-runtime.js';
+
+/** What the pool must know of a piece of work to staff it. */
+type StaffedWork = Pick<
+  WorkRecord,
+  'title' | 'usage' | 'worktree' | 'agentReference' | 'modelPicked' | 'flow'
+>;
+
+/** Where the pool finds the work, and keeps whom it staffed it with. */
+export interface StaffedWorks extends Pick<WorkRepository, 'keepAgentReference'> {
+  find(id: string): StaffedWork | undefined;
+}
 
 /**
  * The agents that are alive in this server, one for each piece of work that has needed one.
@@ -16,7 +28,7 @@ export class AgentPool {
 
   constructor(
     private readonly runtime: AgentRuntime,
-    private readonly works: WorkRepository,
+    private readonly works: StaffedWorks,
     private readonly modelChoice: ModelChoice,
     private readonly heavy: Pick<HeavyPrograms, 'shellOf'>,
     /** Who hears what the agent of a piece of work reports. */
@@ -51,8 +63,8 @@ export class AgentPool {
       return null;
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
-      if (order.kind === 'interrupt' || order.kind === 'dismiss') {
-        this.log.error(`The agent of "${order.work}" could not be stopped.`, error);
+      if (order.kind === 'interrupt') {
+        this.couldNotStop(order.work, error);
         return null;
       }
       return why;
@@ -72,13 +84,20 @@ export class AgentPool {
       case 'dismiss': {
         const session = this.sessions.get(order.work);
         this.sessions.delete(order.work);
-        return session?.stop();
+        // Nothing waits for its end. An agent that did the last step is still in the call that
+        // handed it over, and that call waits for this order to be carried out.
+        void session?.stop().catch((error: unknown) => this.couldNotStop(order.work, error));
+        return;
       }
       default: {
         const unknown: never = order;
         return unknown;
       }
     }
+  }
+
+  private couldNotStop(work: string, error: unknown): void {
+    this.log.error(`The agent of "${work}" could not be stopped.`, error);
   }
 
   /** The agent of a piece of work: the one alive here, or one started or picked up now. */
