@@ -170,6 +170,29 @@ test.describe('a real agent, when the server is killed', () => {
   });
 });
 
+test.describe('two real agents, with room for one heavy command', () => {
+  test.use({ heavy: { limit: 1, commands: ['check all'] } });
+
+  test('run theirs one after the other, and both finish', async ({ api, checks }) => {
+    const first = await api.addWork({ description: 'Run a check', flow: 'check' });
+    const second = await api.addWork({ description: 'Run another check', flow: 'check' });
+    await expect
+      .poll(async () => (await api.project()).heavy, SLOW)
+      .toEqual({ limit: 1, running: 1, waiting: 1 });
+    const [running] = checks.running();
+
+    checks.end(running ?? '');
+    await expect.poll(() => checks.started().length, SLOW).toBe(2);
+    const [next] = checks.running();
+    checks.end(next ?? '');
+
+    for (const { id } of [first, second]) {
+      await expect.poll(async () => (await api.work(id)).state, SLOW).toBe('waiting');
+    }
+    expect(next).not.toBe(running);
+  });
+});
+
 test.describe('a real agent, in auto mode', () => {
   test.use({ agentPermissions: 'auto' });
 

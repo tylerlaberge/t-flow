@@ -95,6 +95,11 @@ export class TFlowApp {
     return this.statusBar.getByRole('meter', { name });
   }
 
+  /** How many heavy commands run and wait, in the status bar: `heavy 1/2 · 1 waiting`. */
+  get heavyCommands(): Locator {
+    return this.statusBar.getByRole('status', { name: 'Heavy commands' });
+  }
+
   /** The banner shown while the server cannot be reached. */
   get linkLost(): Locator {
     return this.page.getByRole('alert').filter({ hasText: 'Link lost' });

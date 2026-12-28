@@ -170,6 +170,14 @@ export class PuppetAgent {
     await writeFile(file, content);
   }
 
+  /**
+   * Runs a real command in a shell, in its worktree and with everything T-Flow gives an agent's
+   * shell. Returns once the command has started, not once it has ended.
+   */
+  shell(command: string): Promise<void> {
+    return this.act({ act: 'shell', command });
+  }
+
   /** Everything T-Flow has told this agent, oldest first: each step's instructions, and what followed. */
   async told(): Promise<string[]> {
     const { entries } = await this.api.session(this.workId);

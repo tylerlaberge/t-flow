@@ -189,6 +189,15 @@ export interface Work {
   usage: Usage;
   /** How full the agent's context is. `null` until the agent has said it. */
   context: ContextUsage | null;
+  /** The heavy commands its agent has started, which run or wait for a turn. */
+  heavy: HeavyCommand[];
+}
+
+/** A command of the kind the settings let only so many run of at once. */
+export interface HeavyCommand {
+  /** As it was called: `moon check --all`. */
+  command: string;
+  state: 'running' | 'waiting';
 }
 
 /** How much of what an agent can hold in mind at once is taken. */
@@ -313,6 +322,8 @@ export interface Project {
   usageToday: Usage;
   /** What is used of the Claude plan's limits. `null` without a plan, as with an API key. */
   planUsage: PlanUsage | null;
+  /** How many heavy commands run and wait, over all agents. `null`: the settings name none. */
+  heavy: { limit: number; running: number; waiting: number } | null;
   /** When this server started. */
   startedAt: string;
   /** Set when this server took over work that an earlier one left. */

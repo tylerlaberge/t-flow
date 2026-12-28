@@ -10,11 +10,15 @@ import { RecordingListener } from '../../fakes/recording-listener.js';
 const WORKTREE = '/worktrees/tf-bump-node-to-22';
 
 /** What Claude Code is started with, for an agent whose work comes to this model. */
-function optionsWith(model: string | null, session = { id: 'session-1', exists: false }) {
+function optionsWith(
+  model: string | null,
+  session = { id: 'session-1', exists: false },
+  heavy: { limit: number; commands: string[] } | null = null,
+) {
   const listener = new RecordingListener();
   const line = new ReportLine();
   const launch = new ClaudeLaunch(
-    { permissions: 'auto', plugin: null, readable: [] },
+    { permissions: 'auto', plugin: null, readable: [], heavy },
     {
       work: 'work-1',
       title: 'Bump Node to 22',
@@ -40,5 +44,19 @@ describe('the model Claude Code is started with', () => {
 
   test('is left to Claude Code when nobody named one', () => {
     expect(optionsWith(null)).not.toHaveProperty('model');
+  });
+});
+
+describe('what Claude is told of heavy commands', () => {
+  const session = { id: 'session-1', exists: false };
+
+  test('is which they are and how many may run at once, so that it expects to wait', () => {
+    const heavy = { limit: 3, commands: ['moon check', 'npm test'] };
+
+    const { systemPrompt } = optionsWith(null, session, heavy);
+
+    expect(systemPrompt).toMatchObject({
+      append: expect.stringMatching(/`moon check`, `npm test`.*\b3\b.*at once/s),
+    });
   });
 });

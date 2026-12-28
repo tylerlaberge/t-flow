@@ -4,11 +4,13 @@ import { test as base, expect } from '@playwright/test';
 import { PuppetAgents } from './agent/puppet-agent.js';
 import { ApiClient } from './api/api-client.js';
 import { WorkDriver } from './flow/work-driver.js';
+import type { SlowChecks } from './project/slow-checks.js';
 import {
   type AgentPermissions,
   type AgentRuntime,
   type FlowInput,
   type GitHubState,
+  type HeavySetting,
   TempProject,
 } from './project/temp-project.js';
 import { TFlowCli, TFlowServer } from './server/t-flow-server.js';
@@ -27,6 +29,8 @@ export interface Options {
   agentLimit: number;
   /** The model the settings name for every agent. `null`: they name none. */
   agentModel: string | null;
+  /** The commands of which only so many may run at once. `null`: the settings name none. */
+  heavy: HeavySetting | null;
   /** Whether the server finds the GitHub CLI, and finds it signed in. */
   github: GitHubState;
   /** Puppet agents, which a test drives, everywhere but in the live tests. */
@@ -50,6 +54,8 @@ export interface Testers {
   agents: PuppetAgents;
   /** Adds work and walks it to where a test begins. */
   works: WorkDriver;
+  /** The slow checks that agents run, with the test holding each open. */
+  checks: SlowChecks;
   /** The files of `fixtures/files`, to attach. */
   samples: SampleFiles;
   /** The app, open in a browser on the server. */
@@ -77,12 +83,22 @@ export const test = base.extend<Testers & Options>({
   defaultFlowTakes: ['description', { option: true }],
   agentLimit: [4, { option: true }],
   agentModel: [null, { option: true }],
+  heavy: [null, { option: true }],
   github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
 
   project: async (
-    { flows, defaultFlowTakes, agentLimit, agentModel, github, agentRuntime, agentPermissions },
+    {
+      flows,
+      defaultFlowTakes,
+      agentLimit,
+      agentModel,
+      heavy,
+      github,
+      agentRuntime,
+      agentPermissions,
+    },
     use,
   ) => {
     const project = await TempProject.create({
@@ -90,6 +106,7 @@ export const test = base.extend<Testers & Options>({
       defaultFlowTakes,
       agentLimit,
       agentModel,
+      heavy,
       github,
       runtime: agentRuntime,
       permissions: agentPermissions,
@@ -123,6 +140,12 @@ export const test = base.extend<Testers & Options>({
 
   works: async ({ api, agents }, use) => {
     await use(new WorkDriver(api, agents));
+  },
+
+  checks: async ({ project }, use) => {
+    const checks = project.slowChecks;
+    await use(checks);
+    checks.endAll();
   },
 
   samples: async ({}, use) => {

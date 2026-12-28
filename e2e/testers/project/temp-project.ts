@@ -14,10 +14,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { SlowChecks } from './slow-checks.js';
 
 const run = promisify(execFile);
 const fixtures = fileURLToPath(new URL('../../fixtures/', import.meta.url));
 const fakeGh = fileURLToPath(new URL('./fake-gh.mjs', import.meta.url));
+const slowCheck = fileURLToPath(new URL('./slow-check.sh', import.meta.url));
 
 export type GitHubState = 'signed-in' | 'signed-out' | 'not-installed';
 
@@ -33,6 +35,12 @@ export type AgentPermissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 /** What a flow's work is given as: a GitHub issue, or a description in the human's own words. */
 export type FlowInput = 'issue' | 'description';
 
+/** The commands of which only so many may run at once, by how each begins. */
+export interface HeavySetting {
+  limit: number;
+  commands: string[];
+}
+
 export interface ProjectOptions {
   /** A file of `fixtures/flows`, or `null` for a repository that has never run T-Flow. */
   flows: string | null;
@@ -42,6 +50,8 @@ export interface ProjectOptions {
   agentLimit: number;
   /** The model the settings name for every agent. `null`: they name none. */
   agentModel: string | null;
+  /** The heavy commands, and how many may run at once. `null`: the settings name none. */
+  heavy: HeavySetting | null;
   /** Whether the GitHub CLI is there for the server, and signed in. */
   github: GitHubState;
   runtime: AgentRuntime;
@@ -74,6 +84,7 @@ export class TempProject {
     const project = new TempProject(root, options);
     await project.makeRepository();
     await project.installGitHubCli(options.github);
+    await project.installSlowCheck();
     await project.writeSettings();
     if (options.flows) await project.useFlows(options.flows);
     return project;
@@ -82,6 +93,11 @@ export class TempProject {
   /** The repository T-Flow is started in. */
   get directory(): string {
     return join(this.root, 'switchyard');
+  }
+
+  /** The slow checks its agents run: the program `check`. */
+  get slowChecks(): SlowChecks {
+    return new SlowChecks(join(this.root, 'checks'));
   }
 
   /** Where this project's settings put each piece of work's worktree. */
@@ -100,6 +116,7 @@ export class TempProject {
       HOME: join(this.root, 'home'),
       FAKE_GH_STATE: join(this.root, 'github.json'),
       GIT_CONFIG_GLOBAL: join(this.root, 'gitconfig'),
+      SLOW_CHECKS: this.slowChecks.folder,
     };
     if (this.options.runtime === 'puppet') return isolated;
     return {
@@ -217,9 +234,14 @@ export class TempProject {
     );
   }
 
+  private async installSlowCheck(): Promise<void> {
+    await copyFile(slowCheck, join(this.root, 'bin', 'check'));
+    await chmod(join(this.root, 'bin', 'check'), 0o755);
+  }
+
   /** Puppet agents, so that a test says what each agent does, and worktrees inside the test's folder. */
   private writeSettings(): Promise<void> {
-    const { runtime, permissions } = this.options;
+    const { runtime, permissions, heavy } = this.options;
     const model =
       this.options.agentModel ??
       (runtime === 'claude' ? (process.env.T_FLOW_LIVE_MODEL ?? 'claude-haiku-5-5') : null);
@@ -231,6 +253,7 @@ export class TempProject {
         `  limit: ${this.options.agentLimit}`,
         ...(model === null ? [] : [`  model: ${model}`]),
         ...(runtime === 'claude' ? [`  permissions: ${permissions}`] : []),
+        ...(heavy === null ? [] : [`  heavy: ${JSON.stringify(heavy)}`]),
         'worktrees:',
         `  directory: ${this.worktreesDirectory}`,
         '',

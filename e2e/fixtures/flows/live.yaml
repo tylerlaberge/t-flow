@@ -60,6 +60,21 @@ flows:
             name: Check the result
             guidance: You check that done.txt is there.
 
+  check:
+    name: Check
+    stages:
+      - id: check
+        name: Check
+        steps:
+          - by: agent
+            name: Run the check
+            guidance: |
+              Run this exact shell command as one Bash call: check all "$(basename "$PWD")"
+              When it has ended, hand the step over with the title "check run".
+          - by: human
+            name: Look at the result
+            guidance: You check that it ran.
+
   proof:
     name: Proof
     stages:
