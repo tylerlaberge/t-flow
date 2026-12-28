@@ -12,7 +12,7 @@ The stages, the gates and what the agent is told at each step are configuration,
 
 This is T-Flow 1000, the first version.
 
-## Start it
+## Install it
 
 T-Flow is a Claude Code plugin, and its repository is the marketplace it is installed from. In
 Claude Code, install it once:
@@ -26,10 +26,6 @@ The first line adds the marketplace, which is named `t-flow`, and the second ins
 from it. In a shell, write `claude plugin` for `/plugin`. Claude Code may say that the packages
 T-Flow lists were not installed: T-Flow installs its own when it first starts.
 
-Then start a Claude Code session in any git repository and say **"enter flow state"**. T-Flow
-starts for that repository and opens in your browser. The first start sets itself up, which takes
-about a minute. Say "exit flow state" to stop it.
-
 It needs:
 
 - **Node 24** or later, and **git** 2.31 or later.
@@ -41,7 +37,31 @@ It needs:
 - **The GitHub CLI**, `gh`, signed in, if you add work from GitHub issues. Without it you can
   still describe work in words.
 
-### Update it
+## Start it, and stop it
+
+Open a Claude Code session in the git repository you want to work in, and type:
+
+```
+enter flow state
+```
+
+T-Flow starts for that repository and opens its board in your browser. The first start sets itself
+up, which takes about a minute, and the app asks once whether you trust the repository.
+
+To stop it, type this in a Claude Code session in the same repository:
+
+```
+exit flow state
+```
+
+Stopping loses nothing. Every piece of work stays where it was, and the next "enter flow state"
+takes it up again: each agent goes on from where it stopped, and one that was in the middle of a
+command asks before it runs it again.
+
+Ask "is T-Flow running" for the address of a board that is running. A browser that T-Flow did not
+open needs the address with the key: see [The key](#the-key).
+
+## Update it
 
 Every change merged to T-Flow's repository is an update: there are no releases to wait for. To get
 what was merged since you installed or last updated, in a shell:
@@ -149,12 +169,11 @@ and the Add work form asks for that alone: an issue's link or number, or a descr
 that names none takes a description.
 
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
-human. The default flow is Plan, TDD, Develop, Review and Merge, and comes with two helpers that
-every agent can use:
+human. The default flow is Plan, TDD, Develop, Review and Merge.
 
-- the **`t-flow:tdd` skill**: write the tests first, as Given/When/Then features you can read
-  without reading code, commit them alone, stop for approval, then build without weakening them;
-- the **`t-flow:code-reviewer` agent**, which reviews a branch before you do.
+T-Flow gives every agent the **`t-flow:code-reviewer` agent**, which reviews a branch before you
+do. An agent also has the skills you have in Claude Code, yours and the repository's, so a step's
+guidance can name one: a skill of your own for writing the tests first, say.
 
 ## Models
 
@@ -334,7 +353,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
-| `skills`, `agents`  | What the plugin gives Claude Code: `flow-state`, `tdd`, the code reviewer    |
+| `skills`, `agents`  | What the plugin gives Claude Code: the `flow-state` skill, the code reviewer |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
 
 To try a checkout without installing the plugin, run `claude --plugin-dir .` in it, or start the
