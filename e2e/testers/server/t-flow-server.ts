@@ -21,10 +21,19 @@ export class TFlowCli {
   constructor(private readonly project: TempProject) {}
 
   run(...args: string[]): Promise<CommandResult> {
+    return this.execute(process.execPath, [cliEntry, ...args]);
+  }
+
+  /** Types a line in a shell, as a developer does who was told what to type. */
+  type(line: string): Promise<CommandResult> {
+    return this.execute('/bin/sh', ['-c', line]);
+  }
+
+  private execute(program: string, args: string[]): Promise<CommandResult> {
     return new Promise((resolve) => {
       execFile(
-        process.execPath,
-        [cliEntry, ...args],
+        program,
+        args,
         { cwd: this.project.directory, env: this.project.environment, timeout: START_TIMEOUT_MS },
         (error, stdout, stderr) => {
           const exitCode = error ? (typeof error.code === 'number' ? error.code : 1) : 0;

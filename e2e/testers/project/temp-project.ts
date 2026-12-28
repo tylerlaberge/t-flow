@@ -3,11 +3,16 @@ import {
   access,
   chmod,
   copyFile,
+  cp,
+  lstat,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   realpath,
+  rename,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -78,6 +83,8 @@ export class TempProject {
   private constructor(
     private readonly root: string,
     private readonly options: ProjectOptions,
+    /** The folder of the root that the repository is in, or this checkout of it. */
+    private readonly folder = 'switchyard',
   ) {}
 
   static async create(options: ProjectOptions): Promise<TempProject> {
@@ -94,7 +101,7 @@ export class TempProject {
 
   /** The repository T-Flow is started in. */
   get directory(): string {
-    return join(this.root, 'switchyard');
+    return join(this.root, this.folder);
   }
 
   /** The slow checks its agents run: the program `check`. */
@@ -188,7 +195,58 @@ export class TempProject {
       .split('\n')
       .filter((line) => line.startsWith('worktree '))
       .map((line) => line.slice('worktree '.length))
-      .filter((path) => !path.endsWith('/switchyard'));
+      .filter((path) => path !== this.directory);
+  }
+
+  /** What another developer gets of this repository: what was committed, and nothing else. */
+  async clone(): Promise<TempProject> {
+    await this.git('clone', '--quiet', this.directory, join(this.root, 'clone'));
+    return new TempProject(this.root, this.options, 'clone');
+  }
+
+  /** Another worktree of the same repository, on a branch of its own. */
+  async checkOutBeside(branch: string): Promise<TempProject> {
+    await this.git('worktree', 'add', '--quiet', '-b', branch, join(this.root, 'beside'));
+    return new TempProject(this.root, this.options, 'beside');
+  }
+
+  /** The repository's folder copied whole, git's own folder included. */
+  async copy(): Promise<TempProject> {
+    await cp(this.directory, join(this.root, 'copy'), { recursive: true });
+    return new TempProject(this.root, this.options, 'copy');
+  }
+
+  /** Commits every file of the checkout, the ones git is told to ignore too. */
+  async commitEverything(): Promise<void> {
+    await this.git('add', '--all', '--force');
+    await this.git('commit', '--quiet', '--message', 'Commit everything');
+  }
+
+  /** Puts T-Flow's state where T-Flow kept it before the git folder: in the checkout. */
+  async keepStateAsBefore(): Promise<void> {
+    await rename(this.path('.git/t-flow'), this.path('.t-flow/state'));
+  }
+
+  /** A path outside the repository, beside it. */
+  outside(name: string): string {
+    return join(this.root, name);
+  }
+
+  /** Puts a link in the place of a file or a folder of the repository. */
+  async link(relativePath: string, target: string): Promise<void> {
+    await this.delete(relativePath);
+    await mkdir(dirname(this.path(relativePath)), { recursive: true });
+    await symlink(target, this.path(relativePath));
+  }
+
+  /** Every file and folder under a folder, and the folder itself as `.`, with who may use it: `600`. */
+  async modesUnder(relativePath: string): Promise<Record<string, string>> {
+    const names = await readdir(this.path(relativePath), { recursive: true });
+    const modes = ['.', ...names].map(async (name): Promise<[string, string]> => {
+      const { mode } = await lstat(this.path(relativePath, name));
+      return [name, (mode & 0o777).toString(8).padStart(3, '0')];
+    });
+    return Object.fromEntries(await Promise.all(modes));
   }
 
   async setGitHub(state: GitHubState): Promise<void> {
