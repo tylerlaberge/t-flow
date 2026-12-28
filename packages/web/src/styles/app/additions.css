@@ -158,6 +158,49 @@
   font-weight: 600;
 }
 
+/* The question whether the repository is trusted: what it brings, and its commands as written. */
+.tf-trust {
+  gap: 20px;
+}
+/* It has the focus from the start, only so that keys scroll it: a hairline says so. */
+.tf-trust:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--tf-line-3);
+}
+.tf-trust code {
+  color: var(--tf-fg-0);
+}
+.tf-trust__group {
+  display: grid;
+  gap: 8px;
+}
+.tf-trust__group > h3 {
+  color: var(--tf-fg-2);
+}
+.tf-trust__group > ul {
+  display: grid;
+  gap: 10px;
+  line-height: 1.5;
+  color: var(--tf-fg-1);
+}
+.tf-trust__group li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tf-trust__name {
+  margin-bottom: 4px;
+}
+.tf-trust__name b {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
+.tf-trust__name code {
+  color: var(--tf-fg-2);
+}
+.tf-trust__warning,
+.tf-trust__warning code {
+  color: var(--tf-you);
+}
+
 /* ── Timeline ── */
 /* A finished step of a large timeline is a link by its name, which takes the whole step. */
 .tf-timeline--lg a.tf-step__name::after {

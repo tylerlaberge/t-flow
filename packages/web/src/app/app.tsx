@@ -9,6 +9,7 @@ import { KeysSheet } from '../views/shell/keys-sheet';
 import { NoKeyPage } from '../views/shell/no-key-page';
 import { StatusBar } from '../views/shell/status-bar';
 import { TopBar } from '../views/shell/top-bar';
+import { TrustDialog } from '../views/trust/trust-dialog';
 import { WorkView } from '../views/work/work-view';
 import { StoresContext } from './app-context';
 import type { AppStores } from './app-stores';
@@ -28,7 +29,8 @@ function viewOf(route: Route): ReactNode {
 
 /**
  * The app: the frame that is the same on every view, the view the address names, and the dialogs.
- * A browser without the key gets none of it, and is told how to get the key.
+ * A browser without the key gets none of it, and is told how to get the key. In a repository the
+ * human does not trust yet, the question whether they do takes the place of every other dialog.
  */
 export const App = observer(function App({ stores }: { stores: AppStores }) {
   if (stores.link.hasNoKey) {
@@ -46,8 +48,14 @@ export const App = observer(function App({ stores }: { stores: AppStores }) {
         {viewOf(stores.router.route)}
         <StatusBar />
       </div>
-      <AddWorkDialog />
-      <KeysSheet />
+      {stores.trust.isAsked ? (
+        <TrustDialog />
+      ) : (
+        <>
+          <AddWorkDialog />
+          <KeysSheet />
+        </>
+      )}
     </StoresContext>
   );
 });

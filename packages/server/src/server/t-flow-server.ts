@@ -66,6 +66,13 @@ import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
 import type { IdGenerator } from '../system/id-generator.js';
 import type { Log } from '../system/log.js';
+import { Inventory } from '../trust/inventory.js';
+import { RepositoryFiles } from '../trust/repository-files.js';
+import { Trust } from '../trust/trust.js';
+import { TrustRepository } from '../trust/trust.repository.js';
+import { TrustRoutes } from '../trust/trust.routes.js';
+import { TrustQuestion } from '../trust/trust-question.js';
+import { TrustedRuntime } from '../trust/trusted-runtime.js';
 import { Instructions } from '../work/instructions.js';
 import { NewWork } from '../work/new-work.js';
 import { BaseBranch } from '../workspace/base-branch.js';
@@ -96,12 +103,14 @@ export interface Served {
 
 /**
  * The T-Flow server of one repository, and the one place its parts are put together. Starting
- * it takes over what an earlier server left, and only then listens.
+ * it takes over what an earlier server left, and only then listens. In a repository the human does
+ * not trust yet, that waits until they do.
  */
 export class TFlowServer {
   private constructor(
     /** `http://localhost:<port>`: the app and its API. */
     readonly url: string,
+    private readonly trust: Trust,
     private readonly passes: Passes,
     private readonly http: HttpServer,
     private readonly agents: AgentPool,
@@ -125,6 +134,7 @@ export class TFlowServer {
     const usage = new UsageRepository(database);
     const holds = new PlanHoldRepository(database);
     const holdWatch = new HoldWatch(clock);
+    const trust = new Trust(new TrustRepository(database), repository, clock);
 
     const files = new FileStore(state.files);
     const attachments = new Attachments(files, new AttachmentRepository(database), ids);
@@ -138,7 +148,10 @@ export class TFlowServer {
     const baseBranch = new BaseBranch(repository);
 
     const puppets = settings.agents.runtime === 'puppet' ? new PuppetRuntime(ids) : null;
-    const runtime = puppets ?? (await TFlowServer.claude(served, machine));
+    const runtime = new TrustedRuntime(
+      puppets ?? (await TFlowServer.claude(served, machine)),
+      trust,
+    );
     const checks = new StartupChecks(runtime, github, worktrees, limit);
     const takeover = new Takeover();
     const plan = new PlanGauge();
@@ -147,12 +160,20 @@ export class TFlowServer {
       folder: state.heavy,
       serverFile: state.serverFile,
     });
+    const inventory = new Inventory(
+      new RepositoryFiles(repository),
+      repository.root,
+      settings.worktrees.directory,
+    );
+    // The board begins once it is trusted, and what begins it is put together further down.
+    const question = new TrustQuestion(trust, inventory, () => begin());
     const project = new ProjectSummary({
       repository,
       baseBranch,
       flowsFile: folder.named('flows.yaml'),
       limit,
       permissions: settings.agents.permissions,
+      question,
       works,
       usage,
       plan,
@@ -208,7 +229,7 @@ export class TFlowServer {
     const input = new Input();
     const routes: ServedRoutes = {
       behindTheKey: [
-        new ProjectRoutes(project, baseBranch),
+        new ProjectRoutes(project, baseBranch, question),
         new FlowsRoutes(flows),
         new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
         new IssueRoutes(issues, input),
@@ -234,6 +255,7 @@ export class TFlowServer {
         new EventRoutes(stream, input),
         ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
       ],
+      beforeTheTrust: [new TrustRoutes(question, project, announcer)],
       withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns)],
     };
     const passes = new Passes(clock);
@@ -244,20 +266,43 @@ export class TFlowServer {
       new WebApp(errors),
       new OwnAddress(),
       new KeyGuard(key, passes),
+      trust,
     );
 
-    await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write()]);
-    await new Restoration(moves, works, takeover).restore();
-    holdWatch.follow(holds.find(), () => {
-      moves
-        .make((move) => move.endHold())
-        .catch((error) => log.error('The agents that waited for a limit could not go on.', error));
-    });
+    const begin = async () => {
+      await new Restoration(moves, works, takeover).restore();
+      holdWatch.follow(holds.find(), () => {
+        moves
+          .make((move) => move.endHold())
+          .catch((error) =>
+            log.error('The agents that waited for a limit could not go on.', error),
+          );
+      });
+    };
+
+    await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write(), question.read()]);
+    if (trust.isGiven) await begin();
     flows.follow((reading) => announcer.flowsChanged(reading));
     plan.follow(runtime, () => announcer.projectIfChanged());
     heavy.follow((works) => announcer.heavyMoved(works));
     const url = await http.listen(port);
-    return new TFlowServer(url, passes, http, agents, flows, plan, heavy, holdWatch, database);
+    return new TFlowServer(
+      url,
+      trust,
+      passes,
+      http,
+      agents,
+      flows,
+      plan,
+      heavy,
+      holdWatch,
+      database,
+    );
+  }
+
+  /** True until the human has said that they trust the repository: the app asks them. */
+  get asksForTrust(): boolean {
+    return !this.trust.isGiven;
   }
 
   /** An address that opens the app with the key, for one browser and for a short while. */

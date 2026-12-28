@@ -36,6 +36,11 @@ export class TFlowApi {
     return this.http.get('/api/project');
   }
 
+  /** Trusts the repository, so that agents may run in it. */
+  trust(): Promise<Project> {
+    return this.http.post('/api/project/trust');
+  }
+
   flows(): Promise<Flows> {
     return this.http.get('/api/flows');
   }

@@ -79,6 +79,11 @@ export class StartCommand {
     this.stopOnSignal(server, serverFile);
     const warning = consent.warning(settings);
     if (warning) terminal.say(warning);
+    if (server.asksForTrust) {
+      terminal.say(
+        'This repository is not trusted yet: the app asks you before any agent runs in it.',
+      );
+    }
     terminal.say(`T-Flow is listening at ${server.url}`);
     terminal.say(openAt(key.addressOn(server.url)));
     if (options.open) {

@@ -67,6 +67,23 @@ folder. Stop T-Flow, or lose power, and the next start puts every piece of work 
 gates stay open, agents go on with their steps, and an agent that was in the middle of a command
 asks before it runs it again.
 
+## Trusting a repository
+
+The first time you open a repository, T-Flow asks whether you trust it. Until you say so, no agent
+starts and nothing on the board changes: you can only look.
+
+An agent works in a repository as Claude Code would. It runs the hooks of `.claude/settings.json`,
+starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. T-Flow's own
+files there tell it what to do as well: the flows and the settings in `.t-flow`. All of it acts with
+your rights on this machine, and if you cloned the repository, somebody else wrote it. So the
+question names each hook and each server with its command, what else the repository sets of Claude
+Code, and what T-Flow's settings there let agents do. Nothing of it has run yet. If you do not trust
+it, stop T-Flow with `t-flow stop`.
+
+T-Flow asks once for a repository and all of its worktrees. **It does not ask again when these files
+change later**, as after a pull or on another branch: look at such a change as you would at any code
+you are about to run. A clone is asked about anew, and so is a repository you copied or moved.
+
 ## Flows
 
 The first start writes `.t-flow/flows.yaml` with two flows, for you to edit: one for work from a

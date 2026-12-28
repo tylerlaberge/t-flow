@@ -1,5 +1,5 @@
-import { realpath } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { isAbsolute, relative, sep } from 'node:path';
+import { onDisk } from '../../workspace/on-disk.js';
 
 /** Folders of a worktree that are not the work's to change unasked: git's own, and Claude Code's settings. */
 const GUARDED = new Set(['.git', '.claude']);
@@ -14,8 +14,8 @@ export class WorktreeBounds {
 
   async holds(path: string): Promise<boolean> {
     if (!isAbsolute(path) || !this.isWithin(this.worktree, path)) return false;
-    const [root, onDisk] = await Promise.all([this.onDisk(this.worktree), this.onDisk(path)]);
-    return this.isWithin(root, onDisk);
+    const [root, place] = await Promise.all([onDisk(this.worktree), onDisk(path)]);
+    return this.isWithin(root, place);
   }
 
   /** True for a path under the root that is neither the root itself nor in a guarded folder. */
@@ -24,18 +24,5 @@ export class WorktreeBounds {
     if (fromRoot === '' || isAbsolute(fromRoot)) return false;
     const parts = fromRoot.split(sep);
     return parts[0] !== '..' && !parts.some((part) => GUARDED.has(part));
-  }
-
-  /**
-   * Where a path is once links are followed. A file that is still to be written is not there
-   * yet: its nearest folder that is gives the place, and the rest is taken as written.
-   */
-  private async onDisk(path: string): Promise<string> {
-    try {
-      return await realpath(path);
-    } catch {
-      const parent = dirname(path);
-      return parent === path ? path : join(await this.onDisk(parent), basename(path));
-    }
   }
 }

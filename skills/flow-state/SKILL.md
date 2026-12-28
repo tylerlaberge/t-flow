@@ -46,7 +46,11 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
      on the first start with a default flow, and theirs to edit;
    - that agents are limited and configured in `.t-flow/settings.yaml`;
    - that agents run with no permission checks, if the start printed so;
-   - that saying "exit flow state" stops it, and that nothing is lost when it stops.
+   - that saying "exit flow state" stops it, and that nothing is lost when it stops;
+   - if the start printed that the repository is **not trusted yet**: that the app first asks
+     whether they trust it, with what the repository brings. Only the human answers that, in the
+     app. Do not answer it for them, and do not tell them that it is safe: tell them what you know of
+     the repository if they ask.
 
 Then end your turn. The work happens on the board.
 

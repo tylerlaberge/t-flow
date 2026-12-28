@@ -1,6 +1,7 @@
 import type { HeavyCount } from '../work/heavy-command.js';
 import type { Usage } from '../work/work.js';
 import type { PlanUsage } from './plan-usage.js';
+import type { ProjectTrust } from './trust.js';
 
 export interface StartupCheck {
   id: 'agent' | 'github' | 'git' | 'limit';
@@ -25,6 +26,7 @@ export interface Project {
   agents: { limit: number; running: number; queued: number };
   /** The setting in force: `bypass` only when whoever started the server allowed it. */
   permissions: AgentPermissions;
+  trust: ProjectTrust;
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];

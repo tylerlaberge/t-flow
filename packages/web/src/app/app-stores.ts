@@ -14,6 +14,7 @@ import { RouterStore } from '../stores/router/router-store';
 import { ShellStore } from '../stores/shell/shell-store';
 import { ShortcutsStore } from '../stores/shell/shortcuts-store';
 import { TimeStore } from '../stores/time/time-store';
+import { TrustStore } from '../stores/trust/trust-store';
 import { WorkStore } from '../stores/work/work-store';
 import { BandsStore } from '../stores/works/bands-store';
 import { WorksStore } from '../stores/works/works-store';
@@ -29,6 +30,7 @@ export class AppStores {
   readonly link: LinkStore;
   readonly router: RouterStore;
   readonly project: ProjectStore;
+  readonly trust: TrustStore;
   readonly works: WorksStore;
   readonly flows: FlowsStore;
   readonly models: ModelsStore;
@@ -53,6 +55,7 @@ export class AppStores {
     this.link = new LinkStore(services, this.time);
     this.router = new RouterStore(services.address);
     this.project = new ProjectStore(api, this.link);
+    this.trust = new TrustStore(api, this);
     this.works = new WorksStore(api, this.link);
     this.flows = new FlowsStore(api, this.link);
     this.models = new ModelsStore(api, this.link);
@@ -66,6 +69,7 @@ export class AppStores {
     this.tabSignals = new TabSignalsStore(tab, this.attention, this.works, this.router);
     this.awayNotices = new AwayNoticesStore(notifier, tab, this.works, this.router);
     this.shortcuts = new ShortcutsStore(keyboard, clock, {
+      trust: this.trust,
       shell: this.shell,
       router: this.router,
       attention: this.attention,

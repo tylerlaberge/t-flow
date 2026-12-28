@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { KeyGuard } from '../access/key-guard.js';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
+import type { Trust } from '../trust/trust.js';
 import type { ErrorReplies } from './error-replies.js';
 import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
@@ -24,10 +25,18 @@ const Asking = z.object({
   cookie: z.string().optional(),
 });
 
-/** The routes of the API, by what lets a caller in. */
+/** The methods of a request that only reads. Any other changes something. */
+const READS = ['GET', 'HEAD'];
+
+/**
+ * The routes of the API, by what lets a caller in. Whatever lets them in, a request that changes
+ * something is refused until the human trusts the repository, but for the one that says they do.
+ */
 export interface ServedRoutes {
   /** Those that need T-Flow's key: every one, but for a reason. */
   behindTheKey: readonly Routes[];
+  /** Behind the key as well, and open before the repository is trusted. */
+  beforeTheTrust: readonly Routes[];
   /** Those that ask for a key of their own. */
   withTheirOwn: readonly Routes[];
 }
@@ -42,6 +51,7 @@ export class HttpServer {
     webApp: WebApp,
     private readonly ownAddress: OwnAddress,
     private readonly keyGuard: KeyGuard,
+    private readonly trust: Pick<Trust, 'check'>,
   ) {
     // Open event streams never end by themselves: closing the server closes them.
     this.app = fastify({
@@ -58,9 +68,10 @@ export class HttpServer {
     this.takeTheKeyFromPages();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
     errors.register(this.app);
-    this.letInOnlyWithTheKey(routes.behindTheKey);
-    for (const group of routes.withTheirOwn) group.register(this.app);
-    webApp.register(this.app, (request) => this.checkKey(request));
+    this.serve(routes.behindTheKey, this.checkKey, this.checkTrust);
+    this.serve(routes.beforeTheTrust, this.checkKey);
+    this.serve(routes.withTheirOwn, this.checkTrust);
+    webApp.register(this.app, this.checkKey);
   }
 
   /** Starts listening on this port, or on any free one for port 0. Gives the address it serves. */
@@ -116,20 +127,24 @@ export class HttpServer {
   }
 
   /**
-   * These routes are in a scope of their own, and the key is asked for in front of all of it. So
-   * it is a route that is guarded and not an address, however a caller spells that.
+   * Serves these routes in a scope of their own, with each check in front of all of it, in this
+   * order. So it is a route that is guarded and not an address, however a caller spells that.
    */
-  private letInOnlyWithTheKey(routes: readonly Routes[]): void {
+  private serve(routes: readonly Routes[], ...checks: ((request: FastifyRequest) => void)[]): void {
     this.app.register(async (scope) => {
-      scope.addHook('onRequest', async (request) => this.checkKey(request));
+      for (const check of checks) scope.addHook('onRequest', async (request) => check(request));
       for (const group of routes) group.register(scope);
     });
   }
 
-  private checkKey(request: FastifyRequest): void {
+  private readonly checkKey = (request: FastifyRequest): void => {
     const { cookie } = Asking.parse(request.headers);
     this.keyGuard.check({ cookie, port: portOf(request) });
-  }
+  };
+
+  private readonly checkTrust = (request: FastifyRequest): void => {
+    if (!READS.includes(request.method)) this.trust.check();
+  };
 }
 
 function portOf(request: FastifyRequest): number {

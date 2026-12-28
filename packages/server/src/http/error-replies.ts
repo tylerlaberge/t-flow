@@ -28,6 +28,7 @@ const STATUS: Record<ErrorCode, number> = {
   file_not_found: 400,
   not_this_server: 403,
   no_key: 401,
+  not_trusted: 403,
   internal_error: 500,
 };
 

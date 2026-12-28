@@ -2,6 +2,7 @@ import { type AgentPermissions, type Project, type Usage, VERSION } from '@t-flo
 import type { WorkRepository } from '../board/work.repository.js';
 import type { HeavyTurns } from '../heavy/heavy-turns.js';
 import type { Clock } from '../system/clock.js';
+import type { TrustQuestion } from '../trust/trust-question.js';
 import { Headcount } from '../work/headcount.js';
 import type { BaseBranch } from '../workspace/base-branch.js';
 import type { Repository } from '../workspace/repository.js';
@@ -20,6 +21,7 @@ export interface ProjectParts {
   limit: number;
   /** What they may do without asking. */
   permissions: AgentPermissions;
+  question: Pick<TrustQuestion, 'state'>;
   works: WorkRepository;
   usage: UsageRepository;
   plan: PlanGauge;
@@ -53,6 +55,7 @@ export class ProjectSummary {
       version: VERSION,
       agents: { limit: this.parts.limit, running, queued },
       permissions: this.parts.permissions,
+      trust: this.parts.question.state,
       needsYou,
       checks: checks.all,
       usageToday: this.usageToday(),

@@ -81,6 +81,13 @@ arguments of a running program. No agent is given the key, so that an agent cann
 place at a gate. A heavy command runs in an agent's shell and asks for its turn with a key of its
 own, `forTurns`, which opens that one route.
 
+**A repository is trusted once, by the human, before anything runs.** An agent runs what the
+repository brings, and a stranger may have written it. `Trust` is one row in the state folder, for
+the repository at its place on the disk. Until it is there the server only shows: `HttpServer`
+refuses every request that changes something, the board of an earlier server is not taken up, and
+`TrustedRuntime` starts no agent. The app asks, over every view, with what `Inventory` read in the
+repository's files as data. The answer takes the board up as a start would.
+
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
@@ -106,6 +113,7 @@ packages/server     the server and the `t-flow` command
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
   src/access        the key: its file, its cookie, and the guard that asks for it
+  src/trust         whether the human trusts the repository, and what it brings for them to judge
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
   src/server        the composition root
 packages/web        the app
@@ -173,6 +181,12 @@ claude plugin validate .
 14. **Nothing in the checkout is T-Flow's own.** What T-Flow keeps goes in the `StateFolder`, made
     for the owner alone. What it must write in the checkout is named in `TFlowFolder.refuseLinks`,
     so that no link leads the writing elsewhere.
+
+15. **Nothing of an agent runs before the trust.** No agent starts, no setting or server of the
+    repository is loaded, and nothing on the board changes, until the human trusts the repository.
+    A route that changes something is refused by its method, so a `GET` must only read. It is one
+    question for a repository: it is not asked again when the repository's files change, and the
+    README says so.
 
 ## Gotchas
 
