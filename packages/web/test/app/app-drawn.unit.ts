@@ -70,6 +70,8 @@ describe('the board, drawn', () => {
     expect(words).toContain('3 need you');
     expect(words).toContain('quietloop/switchyard');
     expect(words).toContain('LINKED localhost:4317');
+    expect(words).toContain('5h 28% resets in 3h 00m');
+    expect(words).toContain('week 40%');
     expect(words).toContain('T-FLOW 1000');
     expect(services.tab.title).toBe(
       '(3) Failed · Write the plan · Flaky delivery-worker test — T-Flow',

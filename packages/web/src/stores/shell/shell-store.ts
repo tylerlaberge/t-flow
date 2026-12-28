@@ -2,9 +2,12 @@ import { VERSION } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { SessionMemory } from '../../services/browser/session-memory';
 import type { LinkStore } from '../link/link-store';
+import { LimitReading } from '../project/limit-reading';
 import type { ProjectStore } from '../project/project-store';
+import type { UsageLevel } from '../project/usage-level';
 import { dollars, tokens } from '../project/usage-reading';
 import type { RouterStore } from '../router/router-store';
+import type { TimeStore } from '../time/time-store';
 
 /** Which server's Restored banner was dismissed in this tab, by when that server started. */
 const DISMISSED = 't-flow.restored-dismissed';
@@ -32,6 +35,7 @@ interface ShellStores {
   link: Pick<LinkStore, 'isLost'>;
   project: Pick<ProjectStore, 'project'>;
   router: Pick<RouterStore, 'route'>;
+  time: Pick<TimeStore, 'now'>;
 }
 
 /**
@@ -92,6 +96,21 @@ export class ShellStore {
     const usage = this.stores.project.project?.usageToday;
     if (!usage || usage.inputTokens + usage.outputTokens === 0) return null;
     return { tokens: tokens(usage.inputTokens + usage.outputTokens), cost: dollars(usage.costUsd) };
+  }
+
+  /**
+   * How much of the plan's limits is used, of those that are known. None while the link is lost:
+   * they go on moving without it.
+   */
+  get limits(): UsageLevel[] {
+    const plan = this.stores.project.project?.planUsage;
+    if (!plan || this.stores.link.isLost) return [];
+    const { now } = this.stores.time;
+    const { fiveHour, week } = plan;
+    return [
+      fiveHour && new LimitReading({ name: '5-hour limit', label: '5h' }, fiveHour, now).level,
+      week && new LimitReading({ name: 'Weekly limit', label: 'week' }, week, now).level,
+    ].filter((level) => level !== null);
   }
 
   /** What was restored, while the server says so and the human has not dismissed it. */

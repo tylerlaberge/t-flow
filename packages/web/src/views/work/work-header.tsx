@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { Icon } from '../../components/icon/icon';
+import { UsageMeter } from '../../components/meter/usage-meter';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import { TurnTag } from '../../components/turn/turn-tag';
 import { MoreMenu } from './more-menu';
@@ -99,6 +100,11 @@ export const WorkHeader = observer(function WorkHeader() {
             <Icon name="clock" size="xs" /> {header.running}
           </span>
           <span className="tf-clock">{header.tokens}</span>
+          {header.context && (
+            <span className="tf-clock">
+              <UsageMeter level={header.context} />
+            </span>
+          )}
         </div>
       </div>
       {timeline && <TimelineView timeline={timeline} size="large" headingLevel={2} />}

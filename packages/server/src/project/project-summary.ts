@@ -4,6 +4,7 @@ import type { Clock } from '../system/clock.js';
 import { Headcount } from '../work/headcount.js';
 import type { BaseBranch } from '../workspace/base-branch.js';
 import type { Repository } from '../workspace/repository.js';
+import type { PlanGauge } from './plan-gauge.js';
 import type { StartupChecks } from './startup-checks.js';
 import type { Takeover } from './takeover.js';
 import type { UsageRepository } from './usage.repository.js';
@@ -18,6 +19,7 @@ export interface ProjectParts {
   limit: number;
   works: WorkRepository;
   usage: UsageRepository;
+  plan: PlanGauge;
   checks: StartupChecks;
   takeover: Takeover;
   clock: Clock;
@@ -25,7 +27,8 @@ export interface ProjectParts {
 
 /**
  * The project as the app's frame shows it: the repository, how many agents run and queue, how
- * much waits on the human, what was spent today, and what the server found when it started.
+ * much waits on the human, what was spent today, how much of the plan is used, and what the server
+ * found when it started.
  */
 export class ProjectSummary {
   private readonly startedAt: string;
@@ -48,6 +51,7 @@ export class ProjectSummary {
       needsYou,
       checks: checks.all,
       usageToday: this.usageToday(),
+      planUsage: this.parts.plan.usage,
       startedAt: this.startedAt,
       restored: takeover.restored,
     };

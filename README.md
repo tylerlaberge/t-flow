@@ -118,6 +118,15 @@ The form lists what your account offers, by exact version. In the two files a mo
 (`claude-opus-5-6`), or a short name for the newest of its kind (`opus`). The board shows the
 model each agent says it runs with, and a work's Details say who asked for it.
 
+## Usage
+
+On a Claude plan, the bar along the bottom of the app shows how much of the plan's 5-hour and
+weekly limits is used, and when each resets. Everything you do with Claude counts against them, not
+only T-Flow's agents. The figures come from Claude Code and are read every two minutes, or every
+ten while no agent runs. On an API key there are no such limits, and nothing is shown.
+
+A piece of work shows how full its agent's context is, as `ctx 23%`.
+
 ## Settings
 
 `.t-flow/settings.yaml` is optional. These are the defaults:

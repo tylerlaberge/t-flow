@@ -3,6 +3,7 @@
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
@@ -17,6 +18,12 @@ export function spell(milliseconds: number): string {
   if (span < MINUTE) return `${Math.floor(span / SECOND)}s`;
   if (span < HOUR) return `${Math.floor(span / MINUTE)}m`;
   return `${Math.floor(span / HOUR)}h ${twoDigits(Math.floor((span % HOUR) / MINUTE))}m`;
+}
+
+/** How long until something, in a word: as `spell`, and `1d 15h` past a day. */
+export function spellAhead(milliseconds: number): string {
+  if (milliseconds < DAY) return spell(milliseconds);
+  return `${Math.floor(milliseconds / DAY)}d ${Math.floor((milliseconds % DAY) / HOUR)}h`;
 }
 
 /** How long, to the second: `3m 12s`, and `1h 31m` past the hour. */

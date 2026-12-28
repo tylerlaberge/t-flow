@@ -1,4 +1,5 @@
 import type { Usage } from '../work/work.js';
+import type { PlanUsage } from './plan-usage.js';
 
 export interface StartupCheck {
   id: 'agent' | 'github' | 'git' | 'limit';
@@ -19,6 +20,8 @@ export interface Project {
   needsYou: number;
   checks: StartupCheck[];
   usageToday: Usage;
+  /** What is used of the Claude plan's limits. `null` without a plan, as with an API key. */
+  planUsage: PlanUsage | null;
   /** When this server started. It tells one server from the next, for as long as each runs. */
   startedAt: string;
   /** Set when this server took over work that an earlier one left. */

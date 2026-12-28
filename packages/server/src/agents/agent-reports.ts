@@ -1,4 +1,4 @@
-import type { Attachment, Question, Usage } from '@t-flow/contract';
+import type { Attachment, ContextUsage, Question, Usage } from '@t-flow/contract';
 import type { Attachments, StagedFile } from '../attachments/attachments.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
@@ -127,6 +127,10 @@ export class AgentReports extends AgentListener {
       const spent = move.work(this.work).reportUsage(usage);
       this.parts.usage.add(this.work, this.parts.clock.timestamp(), spent);
     });
+  }
+
+  fillsContext(context: ContextUsage): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).fillsContext(context));
   }
 
   /** The agent is picked up differently from now on: what is stored of it is replaced. */

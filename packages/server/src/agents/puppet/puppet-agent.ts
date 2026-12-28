@@ -140,6 +140,9 @@ export class PuppetAgent extends AgentSession {
           costUsd: act.costUsd,
         });
         return {};
+      case 'context':
+        await this.listener.fillsContext({ tokens: act.tokens, window: act.window });
+        return {};
       default: {
         const unknown: never = act;
         return unknown;

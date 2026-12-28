@@ -44,6 +44,8 @@ const WorkRow = z
     input_tokens: z.number(),
     output_tokens: z.number(),
     cost_usd: z.number(),
+    context_tokens: z.number().nullable(),
+    context_window: z.number().nullable(),
     agent_reference: z.string().nullable(),
     added_at: z.string(),
     done_at: z.string().nullable(),
@@ -81,6 +83,10 @@ const WorkRow = z
         outputTokens: row.output_tokens,
         costUsd: row.cost_usd,
       },
+      context:
+        row.context_tokens === null || row.context_window === null
+          ? null
+          : { tokens: row.context_tokens, window: row.context_window },
       agentReference: row.agent_reference,
       addedAt: row.added_at,
       doneAt: row.done_at,
@@ -118,6 +124,8 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   input_tokens: (work) => work.usage.inputTokens,
   output_tokens: (work) => work.usage.outputTokens,
   cost_usd: (work) => work.usage.costUsd,
+  context_tokens: (work) => work.context?.tokens ?? null,
+  context_window: (work) => work.context?.window ?? null,
   agent_reference: (work) => work.agentReference,
   added_at: (work) => work.addedAt,
   done_at: (work) => work.doneAt,

@@ -1,4 +1,5 @@
 import type {
+  ContextUsage,
   Flow,
   PullRequest,
   Question,
@@ -61,6 +62,8 @@ export interface WorkRecord {
   /** The model its agent last said it runs with. `null`: not known yet. */
   modelRunning: string | null;
   usage: Usage;
+  /** How full its agent's context was when the agent last said it. `null`: not known yet. */
+  context: ContextUsage | null;
   /** What its agent's runtime needs to pick the agent up again after a restart. */
   agentReference: string | null;
   addedAt: string;

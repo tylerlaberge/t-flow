@@ -40,6 +40,7 @@ import { ModelChoice } from '../models/model-choice.js';
 import { ModelsRoutes } from '../models/models.routes.js';
 import { FollowThrough } from '../moves/follow-through.js';
 import { Moves } from '../moves/moves.js';
+import { PlanGauge } from '../project/plan-gauge.js';
 import { ProjectRoutes } from '../project/project.routes.js';
 import { ProjectSummary } from '../project/project-summary.js';
 import { StartupChecks } from '../project/startup-checks.js';
@@ -93,6 +94,7 @@ export class TFlowServer {
     private readonly http: HttpServer,
     private readonly agents: AgentPool,
     private readonly flows: FlowsFile,
+    private readonly plan: PlanGauge,
     private readonly database: Database,
   ) {}
 
@@ -123,6 +125,7 @@ export class TFlowServer {
     const runtime = puppets ?? (await TFlowServer.claude(served, machine));
     const checks = new StartupChecks(runtime, github, worktrees, limit);
     const takeover = new Takeover();
+    const plan = new PlanGauge();
     const project = new ProjectSummary({
       repository,
       baseBranch,
@@ -130,6 +133,7 @@ export class TFlowServer {
       limit,
       works,
       usage,
+      plan,
       checks,
       takeover,
       clock,
@@ -209,13 +213,15 @@ export class TFlowServer {
     await Promise.all([checks.make(), baseBranch.read()]);
     await new Restoration(moves, works, takeover).restore();
     flows.follow((reading) => announcer.flowsChanged(reading));
+    plan.follow(runtime, () => announcer.projectIfChanged());
     const url = await http.listen(port);
-    return new TFlowServer(url, http, agents, flows, database);
+    return new TFlowServer(url, http, agents, flows, plan, database);
   }
 
   /** Stops serving, and ends every agent with the server. What they were doing is saved already. */
   async stop(): Promise<void> {
     this.flows.close();
+    this.plan.stop();
     await this.http.close();
     await this.agents.stopAll();
     this.database.close();

@@ -1,4 +1,5 @@
 import { type Options, type Query, query, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import type { ContextUsage } from '@t-flow/contract';
 import { z } from 'zod';
 import type { OfferedModel } from './model-list.js';
 import { UserInput } from './user-input.js';
@@ -21,6 +22,12 @@ const Offered = z.array(
     description: z.string(),
   }),
 );
+
+/** How full Claude Code says the session's context is. */
+const Filled = z.object({
+  totalTokens: z.number().nonnegative(),
+  maxTokens: z.number().positive(),
+});
 
 /** Whether Claude Code has a way to call the model here, and under which plan if it says. */
 export interface SignIn {
@@ -75,6 +82,23 @@ export class ClaudeConversation {
   /** The models Claude Code offers the account, asked of the process with no call to the model. */
   async models(): Promise<OfferedModel[]> {
     return Offered.parse(await this.running.supportedModels());
+  }
+
+  /** How full the session's context is, from its last response and with no call to the model. */
+  async context(): Promise<ContextUsage> {
+    const answer = await this.running.getContextUsage({ detail: 'summary' });
+    const { totalTokens, maxTokens } = Filled.parse(answer);
+    return { tokens: totalTokens, window: maxTokens };
+  }
+
+  /**
+   * How much of the account's plan is used, with no call to the model. The Agent SDK promises
+   * neither this method nor the shape of its answer: see `PlanLimits`.
+   */
+  async planUsage(): Promise<unknown> {
+    return this.running.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({
+      skipBehaviors: true,
+    });
   }
 
   /** Gives the agent a message to read. */

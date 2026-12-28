@@ -19,6 +19,10 @@ the chosen flow takes. A piece of work keeps the flow it was added with.
 Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a
 piece of work shows is the one its agent reports, which may be another.
 
+**Usage is what Claude Code says it is.** The plan's limits and an agent's context are asked of an
+agent's own process, with no call to the model. The SDK does not promise the shape of the limits:
+`PlanLimits` reads what it knows and otherwise tells of none, so nothing else may depend on them.
+
 **The server owns the agents.** Each piece of work gets a branch, a git worktree and one agent,
 run through the Claude Agent SDK. The Claude Code session that starts T-Flow only starts the
 server: it runs no agent itself, so agents outlive it and are picked up again after a restart.

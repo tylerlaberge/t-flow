@@ -38,4 +38,15 @@ describe('work an earlier version of T-Flow kept', () => {
       modelRunning: null,
     });
   });
+
+  test('has a context that is not known, until its agent says how full it is', () => {
+    const works = new WorkRepository(updatedDatabase());
+    const work = works.find('work-1');
+    if (!work) throw new Error('The work is gone.');
+
+    works.update({ ...work, context: { tokens: 46_000, window: 1_000_000 } });
+
+    expect(work.context).toBeNull();
+    expect(works.find('work-1')?.context).toEqual({ tokens: 46_000, window: 1_000_000 });
+  });
 });

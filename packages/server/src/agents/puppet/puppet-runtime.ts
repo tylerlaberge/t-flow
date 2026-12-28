@@ -1,4 +1,4 @@
-import type { Models } from '@t-flow/contract';
+import type { Models, PlanUsage } from '@t-flow/contract';
 import type { IdGenerator } from '../../system/id-generator.js';
 import {
   type AgentAssignment,
@@ -16,6 +16,7 @@ import { PUPPET_MODELS } from './puppet-models.js';
  */
 export class PuppetRuntime extends AgentRuntime {
   private readonly agents = new Map<string, PuppetAgent>();
+  private tellOfPlan: ((usage: PlanUsage | null) => void) | null = null;
 
   constructor(private readonly ids: IdGenerator) {
     super();
@@ -27,6 +28,19 @@ export class PuppetRuntime extends AgentRuntime {
 
   async models(): Promise<Models> {
     return PUPPET_MODELS;
+  }
+
+  /** Puppets have no plan, until a test says otherwise. */
+  followPlan(told: (usage: PlanUsage | null) => void): () => void {
+    this.tellOfPlan = told;
+    return () => {
+      this.tellOfPlan = null;
+    };
+  }
+
+  /** Has the plan be used this far, as a test asks. */
+  planUses(usage: PlanUsage | null): void {
+    this.tellOfPlan?.(usage);
   }
 
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {
@@ -53,6 +67,7 @@ export class PuppetRuntime extends AgentRuntime {
     this.agents.set(work, puppet);
     return puppet;
   }
+
   /** The exact model a name comes to, as Claude Code would work it out. */
   private idOf(named: string | null): string {
     const { default: fallback, models } = PUPPET_MODELS;

@@ -39,7 +39,7 @@ export class Announcer {
   }
 
   /** The project is told only when something the app's frame shows has changed. */
-  private projectIfChanged(): void {
+  projectIfChanged(): void {
     const project = this.project.now();
     const told = JSON.stringify(project);
     if (told === this.lastProject) return;

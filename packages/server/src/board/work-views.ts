@@ -70,6 +70,7 @@ export class WorkViews {
       attachments: this.attachments.countOfWork(work.id),
       model: { ...this.modelChoice.of(work), running: work.modelRunning },
       usage: work.usage,
+      context: work.context,
     };
   }
 

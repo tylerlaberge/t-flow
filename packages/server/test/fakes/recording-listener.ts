@@ -1,4 +1,4 @@
-import type { Attachment, Question, Usage } from '@t-flow/contract';
+import type { Attachment, ContextUsage, Question, Usage } from '@t-flow/contract';
 import {
   AgentListener,
   type AttachmentDraft,
@@ -68,6 +68,10 @@ export class RecordingListener extends AgentListener {
 
   async used(usage: Usage): Promise<void> {
     this.usage.push(usage);
+  }
+
+  async fillsContext(context: ContextUsage): Promise<void> {
+    this.heard.push(`context: ${context.tokens} of ${context.window}`);
   }
 
   async noted(): Promise<void> {}

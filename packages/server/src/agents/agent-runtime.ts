@@ -1,8 +1,10 @@
 import type {
   Answer,
   Attachment,
+  ContextUsage,
   Link,
   Models,
+  PlanUsage,
   Question,
   QuestionOption,
   Usage,
@@ -144,6 +146,8 @@ export abstract class AgentListener {
   abstract runsWith(model: string): Promise<void>;
   /** What the work has cost so far, in all: `AgentAssignment.usage` and what the agent spent since. */
   abstract used(usage: Usage): Promise<void>;
+  /** How full the agent's context is now. It falls when the agent makes room in it. */
+  abstract fillsContext(context: ContextUsage): Promise<void>;
   /**
    * What must be stored of the agent to pick it up again has changed: this is its reference
    * now. A runtime tells it whenever it would pick the agent up differently than before.
@@ -189,6 +193,12 @@ export abstract class AgentRuntime {
    * none. Both are empty when the runtime cannot say: a model can still be named.
    */
   abstract models(): Promise<Models>;
+  /**
+   * Tells how much is used of the limits that every agent counts against: soon after this is
+   * called, and again as it moves. `null` when there are none, or the runtime cannot say. Gives
+   * what ends it.
+   */
+  abstract followPlan(told: (usage: PlanUsage | null) => void): () => void;
   /** Starts a new agent on a piece of work. It does nothing until it is told something. */
   abstract start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession>;
   /**

@@ -3,6 +3,7 @@ import type { ModelReading } from '../models/model-reading';
 import { dollars, tokens } from '../project/usage-reading';
 import { spell, spellExactly, stopwatch, timeOf, timeOfDay } from '../time/spans';
 import type { WorkReading } from '../works/work-reading';
+import { ContextReading } from './context-reading';
 
 /** One line of the facts of a piece of work. */
 export type Fact =
@@ -103,6 +104,7 @@ export class DetailsReading {
         small: `about ${dollars(work.usage.costUsd)}`,
         mono: true,
       },
+      this.context,
     ];
     return facts.filter((fact) => fact !== null);
   }
@@ -122,6 +124,16 @@ export class DetailsReading {
         },
       ];
     });
+  }
+
+  private get context(): Fact {
+    const { context } = this.reading.work;
+    if (!context) {
+      const small = this.reading.isDone ? 'not recorded' : 'not known yet';
+      return { kind: 'none', name: 'Context', small };
+    }
+    const { percent, inTokens } = new ContextReading(context);
+    return { kind: 'words', name: 'Context', words: percent, small: inTokens, mono: true };
   }
 
   /** `Today 13:02`, or the day for work added before today. */

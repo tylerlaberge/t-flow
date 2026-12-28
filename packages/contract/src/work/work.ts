@@ -53,6 +53,14 @@ export interface Usage {
   costUsd: number;
 }
 
+/** How full an agent's context is. */
+export interface ContextUsage {
+  /** The tokens in it now. */
+  tokens: number;
+  /** How many it can hold. */
+  window: number;
+}
+
 export interface Work {
   id: string;
   title: string;
@@ -97,4 +105,6 @@ export interface Work {
   attachments: number;
   model: WorkModel;
   usage: Usage;
+  /** How full the agent's context is. `null` until the agent has said it. */
+  context: ContextUsage | null;
 }

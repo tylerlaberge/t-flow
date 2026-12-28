@@ -1,7 +1,8 @@
 import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
+import { UsageMeter } from '../../components/meter/usage-meter';
 
-/** The bar along the bottom: the link to the server, what the day has cost, the version. */
+/** The bar along the bottom: the link to the server, the plan's limits, the day's cost, the version. */
 export const StatusBar = observer(function StatusBar() {
   const { link, shell } = useStores();
   const usage = shell.usageToday;
@@ -12,6 +13,11 @@ export const StatusBar = observer(function StatusBar() {
         <b>{link.word}</b> {link.host}
         {link.isLost && link.lastHeard && ` · last heard ${link.lastHeard}`}
       </span>
+      {shell.limits.map((level) => (
+        <span className="tf-status__item" key={level.name}>
+          <UsageMeter level={level} />
+        </span>
+      ))}
       {usage && !link.isLost && (
         <span className="tf-status__item tf-status__item--wide">
           today <b>{usage.tokens}</b> tokens · <b>{usage.cost}</b>

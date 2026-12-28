@@ -67,6 +67,11 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     outputTokens: z.number().nonnegative(),
     costUsd: z.number().nonnegative(),
   }),
+  z.object({
+    act: z.literal('context'),
+    tokens: z.number().int().nonnegative(),
+    window: z.number().int().positive(),
+  }),
 ]);
 
 export type PuppetAct = z.output<typeof PuppetActSchema>;

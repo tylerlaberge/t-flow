@@ -5,11 +5,13 @@ import type { Input } from '../../http/input.js';
 import { Routes } from '../../http/routes.js';
 import { PuppetActSchema } from './puppet-act.js';
 import type { PuppetActResult } from './puppet-agent.js';
+import { PuppetPlanSchema } from './puppet-plan.js';
 import type { PuppetRuntime } from './puppet-runtime.js';
 
 /**
- * `POST /puppet/agents/:id/acts`: the strings of the puppet agents, for tests to pull. It
- * exists only while the runtime is `puppet`.
+ * `POST /puppet/agents/:id/acts`: the strings of the puppet agents, for tests to pull. And
+ * `POST /puppet/plan`: how much of a Claude plan is used, for tests to say. They exist only
+ * while the runtime is `puppet`.
  */
 export class PuppetRoutes extends Routes {
   constructor(
@@ -29,6 +31,11 @@ export class PuppetRoutes extends Routes {
         throw new Refusal('not_working', `"${work.title}" has no agent at work on it now.`);
       }
       return puppet.perform(act);
+    });
+
+    app.post('/puppet/plan', (request) => {
+      this.runtime.planUses(this.input.read(PuppetPlanSchema, request.body).usage);
+      return {};
     });
   }
 }

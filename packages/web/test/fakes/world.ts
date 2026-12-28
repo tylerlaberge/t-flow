@@ -28,6 +28,10 @@ export class World {
       { id: 'github', ok: true, text: 'gh signed in' },
     ],
     usageToday: { inputTokens: 2_300_000, outputTokens: 110_000, costUsd: 18.6 },
+    planUsage: {
+      fiveHour: { percent: 28, resetsAt: minutesAgo(-180.5) },
+      week: { percent: 40, resetsAt: null },
+    },
     startedAt: minutesAgo(90),
     restored: null,
   };

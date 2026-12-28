@@ -26,6 +26,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/restart.e2e.ts` | What survives a crash, and how each agent picks up again |
 | `test/api/attachments.e2e.ts` | Files of the human's and of the agent's |
 | `test/api/events.e2e.ts` | The stream that keeps the app live |
+| `test/api/usage.e2e.ts` | What is used of the Claude plan's limits, and how full an agent's context is |
 | `test/api/project.e2e.ts` | The repository, its settings and the checks at start-up |
 
 The UI tests say what the developer sees and does, in the words of the approved design

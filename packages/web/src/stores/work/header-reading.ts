@@ -1,6 +1,8 @@
+import type { UsageLevel } from '../project/usage-level';
 import { tokens } from '../project/usage-reading';
 import { spell } from '../time/spans';
 import type { WorkReading } from '../works/work-reading';
+import { ContextReading } from './context-reading';
 
 /** The header of an open piece of work, read from the work: its turn, its chips, its meters. */
 export class HeaderReading {
@@ -33,5 +35,11 @@ export class HeaderReading {
   get tokens(): string {
     const { inputTokens, outputTokens } = this.reading.work.usage;
     return `${tokens(inputTokens + outputTokens)} tok`;
+  }
+
+  /** How full its agent's context is. `null` until the agent has said it. */
+  get context(): UsageLevel | null {
+    const { context } = this.reading.work;
+    return context && new ContextReading(context).level;
   }
 }

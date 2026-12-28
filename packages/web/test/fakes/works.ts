@@ -75,5 +75,6 @@ export function workAt(sketch: WorkSketch = {}): Work {
     attachments: 0,
     model: sketch.model ?? { asked: null, askedBy: null, running: 'claude-opus-5-6' },
     usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+    context: { tokens: 230_000, window: 1_000_000 },
   };
 }

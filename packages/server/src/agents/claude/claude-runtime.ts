@@ -1,4 +1,4 @@
-import type { Models } from '@t-flow/contract';
+import type { Models, PlanUsage } from '@t-flow/contract';
 import type { Commands } from '../../system/commands.js';
 import {
   type AgentAssignment,
@@ -11,11 +11,14 @@ import { type AgentMachine, ClaudeAgent } from './claude-agent.js';
 import { ClaudeConversation, type SignIn } from './claude-conversation.js';
 import type { ClaudeSetup } from './claude-launch.js';
 import { ClaudeSettings } from './claude-settings.js';
+import { inTime } from './in-time.js';
 import { ModelList, type OfferedModel } from './model-list.js';
+import { PlanFollower } from './plan-follower.js';
+import { RunningProcesses } from './running-processes.js';
 import { SessionReference } from './session-reference.js';
 
-/** How long Claude Code gets to start and say who is signed in. */
-const CHECK_WITHIN_MS = 30_000;
+/** How long Claude Code gets to start and answer a question. */
+const ANSWER_WITHIN_MS = 30_000;
 
 /** Who is signed in to Claude Code, and the models it offers them. */
 interface ClaudeAccount {
@@ -30,6 +33,7 @@ interface ClaudeAccount {
  */
 export class ClaudeRuntime extends AgentRuntime {
   private readonly settings: ClaudeSettings;
+  private readonly processes = new RunningProcesses();
   private asked: Promise<ClaudeAccount> | null = null;
 
   constructor(
@@ -73,8 +77,21 @@ export class ClaudeRuntime extends AgentRuntime {
     }
   }
 
+  followPlan(told: (usage: PlanUsage | null) => void): () => void {
+    const follower = new PlanFollower(
+      {
+        running: () => this.processes.newest?.planUsage() ?? null,
+        started: () => this.askClaudeCode((claude) => claude.planUsage()),
+      },
+      told,
+      this.machine.log,
+    );
+    follower.start();
+    return () => follower.stop();
+  }
+
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {
-    return new ClaudeAgent(assignment, listener, null, this.setup, this.machine);
+    return new ClaudeAgent(assignment, listener, null, this.setup, this.machine, this.processes);
   }
 
   /**
@@ -89,7 +106,7 @@ export class ClaudeRuntime extends AgentRuntime {
     const known = SessionReference.read(reference);
     if (!known) return this.start(assignment, listener);
     await this.endWhatAnEarlierServerLeft(known.session);
-    return new ClaudeAgent(assignment, listener, known, this.setup, this.machine);
+    return new ClaudeAgent(assignment, listener, known, this.setup, this.machine, this.processes);
   }
 
   /** What Claude Code says of the account that is signed in. It is asked once, or again if that failed. */
@@ -101,27 +118,26 @@ export class ClaudeRuntime extends AgentRuntime {
     return this.asked;
   }
 
-  /** Starts Claude Code, with no agent and no call to the model, and asks who is signed in and what they may use. */
-  private async askOfTheAccount(): Promise<ClaudeAccount> {
+  /** Who is signed in and what they may use, asked of one process. */
+  private askOfTheAccount(): Promise<ClaudeAccount> {
+    return this.askClaudeCode(async (claude) => {
+      const [signIn, offered] = await Promise.all([claude.signIn(), this.offeredBy(claude)]);
+      return { signIn, offered };
+    });
+  }
+
+  /** Starts Claude Code only to ask it something: with no agent, and no call to the model. */
+  private async askClaudeCode<Answer>(
+    question: (claude: ClaudeConversation) => Promise<Answer>,
+  ): Promise<Answer> {
     const claude = new ClaudeConversation({
       cwd: this.directory,
       settingSources: [],
       persistSession: false,
     });
-    let tooLate: NodeJS.Timeout | undefined;
     try {
-      const [signIn, offered] = await Promise.race([
-        Promise.all([claude.signIn(), this.offeredBy(claude)]),
-        new Promise<never>((_resolve, reject) => {
-          tooLate = setTimeout(
-            () => reject(new Error('it did not answer in time')),
-            CHECK_WITHIN_MS,
-          );
-        }),
-      ]);
-      return { signIn, offered };
+      return await inTime(question(claude), ANSWER_WITHIN_MS);
     } finally {
-      clearTimeout(tooLate);
       claude.end();
     }
   }

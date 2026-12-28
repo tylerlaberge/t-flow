@@ -12,10 +12,12 @@ import {
 import type { AgentReport } from './agent-report.js';
 import { ClaudeConversation } from './claude-conversation.js';
 import { ClaudeLaunch, type ClaudeSetup } from './claude-launch.js';
+import { ContextGauge } from './context-gauge.js';
 import { FailureWords } from './failure-words.js';
 import { MessageReader } from './message-reader.js';
 import { Permissions } from './permissions.js';
 import { ReportLine } from './report-line.js';
+import type { RunningProcesses } from './running-processes.js';
 import { SessionReference } from './session-reference.js';
 import { TFlowTools } from './t-flow-tools.js';
 import { ToolLines } from './tool-lines.js';
@@ -62,6 +64,7 @@ export class ClaudeAgent extends AgentSession {
   /** The model the agent runs with, as last reported. */
   private model: string | null = null;
 
+  private readonly context: ContextGauge;
   private readonly turns = new Turns();
   private readonly words = new WordsForAgent();
 
@@ -72,6 +75,8 @@ export class ClaudeAgent extends AgentSession {
     known: SessionReference | null,
     private readonly setup: ClaudeSetup,
     private readonly machine: AgentMachine,
+    /** Where its process is known while it runs. */
+    private readonly processes: RunningProcesses,
   ) {
     super();
     this.lines = new ToolLines(assignment.worktree);
@@ -87,6 +92,9 @@ export class ClaudeAgent extends AgentSession {
     this.sessionExists = known !== null;
     this.kept = known?.kept ?? [];
     this.cost = assignment.usage;
+    this.context = new ContextGauge(machine.clock, (context) =>
+      this.line.add(() => this.heard(() => listener.fillsContext(context))),
+    );
   }
 
   get reference(): string {
@@ -120,6 +128,7 @@ export class ClaudeAgent extends AgentSession {
   async stop(): Promise<void> {
     const conversation = this.conversation;
     this.conversation = null;
+    if (conversation) this.processes.remove(conversation);
     conversation?.end();
     await this.line.add(async () => this.closeTheCount());
   }
@@ -140,6 +149,7 @@ export class ClaudeAgent extends AgentSession {
     const session = { id: this.session, exists: this.sessionExists };
     const conversation = new ClaudeConversation(this.launch.options(session, tools));
     this.conversation = conversation;
+    this.processes.add(conversation);
     void this.follow(conversation, reader);
     return conversation;
   }
@@ -168,6 +178,7 @@ export class ClaudeAgent extends AgentSession {
   private async processEnded(conversation: ClaudeConversation, how: string): Promise<void> {
     if (this.conversation !== conversation) return;
     this.conversation = null;
+    this.processes.remove(conversation);
     this.turns.forget();
     this.closeTheCount();
     if (NO_SUCH_SESSION.test(conversation.printed)) this.startOver();
@@ -215,7 +226,8 @@ export class ClaudeAgent extends AgentSession {
       case 'planned':
         return this.listener.planned(report.todos);
       case 'spent':
-        return this.spent(report);
+        await this.spent(report);
+        return this.readContext(report);
       case 'turn-ended':
         return this.turnEnded(report);
       default: {
@@ -245,6 +257,16 @@ export class ClaudeAgent extends AgentSession {
     await this.listener.used(cost);
     // What Claude Code may keep of the session has moved on with the count.
     await this.listener.noted(this.reference);
+  }
+
+  /**
+   * Whatever the agent spends moves its context. That is asked of its process on the side: the
+   * reports that follow do not wait for the answer, which may never come from one that ends.
+   */
+  private readContext({ reading }: Extract<AgentReport, { kind: 'spent' }>): void {
+    if (!this.conversation) return;
+    if (reading.at === 'turn-end') void this.context.settled(this.conversation);
+    else void this.context.moved(this.conversation);
   }
 
   /**

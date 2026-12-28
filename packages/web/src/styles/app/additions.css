@@ -396,6 +396,40 @@
 .tf-status__item.is-lost b {
   color: inherit;
 }
+
+/* ── How much of something is used: the plan's limits, and an agent's context ── */
+.tf-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tf-usage__reading {
+  font-weight: 500;
+  color: var(--tf-fg-1);
+}
+.tf-usage__bar {
+  width: 44px;
+  height: 5px;
+  background: var(--tf-bg-4);
+}
+.tf-usage__fill {
+  display: block;
+  height: 100%;
+  background: var(--tf-fg-2);
+}
+.tf-usage.is-low .tf-usage__reading {
+  color: var(--tf-you);
+}
+.tf-usage.is-low .tf-usage__fill {
+  background: var(--tf-you);
+}
+.tf-usage.is-out .tf-usage__reading {
+  color: var(--tf-fail);
+}
+.tf-usage.is-out .tf-usage__fill {
+  background: var(--tf-fail);
+}
+
 .tf-steps th:nth-child(2) {
   padding-left: 16px;
 }

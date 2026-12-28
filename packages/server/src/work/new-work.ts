@@ -46,6 +46,7 @@ export class NewWork {
       pullRequest: null,
       modelRunning: null,
       usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+      context: null,
       agentReference: null,
       addedAt: this.clock.timestamp(),
       doneAt: null,

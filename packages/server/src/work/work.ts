@@ -1,4 +1,11 @@
-import type { Answer, PullRequest, Question, Usage, WorkState } from '@t-flow/contract';
+import type {
+  Answer,
+  ContextUsage,
+  PullRequest,
+  Question,
+  Usage,
+  WorkState,
+} from '@t-flow/contract';
 import type {
   FileForAgent,
   QuestionDraft,
@@ -203,6 +210,11 @@ export class Work {
   /** The model its agent says it runs with. */
   runsWith(model: string): void {
     this.record.modelRunning = model;
+  }
+
+  /** How full its agent's context is, as the agent says. */
+  fillsContext(context: ContextUsage): void {
+    this.record.context = context;
   }
 
   linkPullRequest(pullRequest: PullRequest): void {
