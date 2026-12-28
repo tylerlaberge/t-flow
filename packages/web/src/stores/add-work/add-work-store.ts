@@ -21,7 +21,7 @@ interface AddWorkStores {
     'known' | 'ready' | 'areSeveral' | 'labelOf' | 'find' | 'naming'
   >;
   here: Pick<HereStore, 'repository'>;
-  flows: Pick<FlowsStore, 'all' | 'defaultFlow' | 'isEmpty'>;
+  flows: Pick<FlowsStore, 'flows' | 'for' | 'followedIn'>;
   project: Pick<ProjectStore, 'project'>;
   link: Pick<LinkStore, 'canAct'>;
   models: Pick<ModelsStore, 'all' | 'default' | 'nameOf' | 'refresh'>;
@@ -59,7 +59,10 @@ export class AddWorkStore {
   ) {
     this.repositoryChoice = new RepositoryChoiceStore(api, stores);
     this.lookup = new IssueLookupStore(api, clock, () => this.repositoryChoice.naming);
-    this.flowChoice = new FlowChoiceStore(stores.flows);
+    this.flowChoice = new FlowChoiceStore(
+      stores.flows,
+      () => this.repositoryChoice.repository?.name ?? null,
+    );
     this.modelChoice = new ModelChoiceStore(stores.models, this.flowChoice);
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -72,13 +75,23 @@ export class AddWorkStore {
 
   /**
    * What has to come first, while the form cannot be opened for want of it: work is done in a
-   * repository, and follows a flow.
+   * repository, and follows a flow that is for it.
    */
   get comesFirst(): string | null {
-    const { known, ready } = this.stores.repositories;
+    const { flows, repositories } = this.stores;
+    const { known, ready } = repositories;
     if (known?.length === 0) return 'Run t-flow start in a git repository first';
     if (known !== null && ready.length === 0) return 'No repository takes work now';
-    return this.stores.flows.isEmpty ? 'Add a flow first' : null;
+    if (known === null || flows.flows === null) return null;
+    const hasFlow = ready.some(({ name }) => flows.for(name).length > 0);
+    return hasFlow ? null : 'Add a flow first';
+  }
+
+  /** The repository the form is on that no flow is for: work cannot start there. `null`: there is no such. */
+  get lacksFlow(): string | null {
+    const { flows } = this.stores;
+    const name = this.repositoryChoice.repository?.name ?? null;
+    return flows.flows !== null && name !== null && flows.for(name).length === 0 ? name : null;
   }
 
   open(): void {
@@ -156,10 +169,13 @@ export class AddWorkStore {
 
   // When it starts
 
-  /** `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` */
+  /**
+   * `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` Nothing while it cannot
+   * start at all, for want of a flow.
+   */
   get whenItStarts(): string {
     const agents = this.stores.project.project?.agents;
-    if (!agents) return '';
+    if (!agents || this.lacksFlow !== null) return '';
     const running = `${agents.running} of ${agents.limit} agents are running.`;
     if (agents.running < agents.limit) return `${running} This starts now.`;
     return `${running} This starts as #${agents.queued + 1} in the queue, when one is free.`;

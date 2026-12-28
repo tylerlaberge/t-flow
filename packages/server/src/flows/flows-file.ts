@@ -9,11 +9,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import type { Flow, Flows, FlowsProblem } from '@t-flow/contract';
+import { type Flow, type Flows, type FlowsProblem, flowIsFor } from '@t-flow/contract';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
 import { freeId } from '../text/free-id.js';
+import { namedInFlows } from './flows-document.js';
 import type { FlowsReader, FlowsReading } from './flows-reader.js';
 import { FlowsText } from './flows-text.js';
 import { LoneFlow } from './lone-flow.js';
@@ -28,6 +29,13 @@ interface Found {
   text: string | null;
   /** Why a file that is there cannot be read. */
   failure: string | null;
+}
+
+/** A flow that was added from the file of one repository. */
+export interface TakenIn {
+  name: string;
+  /** Whether it is for that repository alone. Otherwise it is for those that it named itself. */
+  isForItAlone: boolean;
 }
 
 const NotThere = z.object({ code: z.literal('ENOENT') });
@@ -68,17 +76,42 @@ export class FlowsFile {
     return this.reading();
   }
 
-  /** The flow with this id, or the default flow when none is named. */
-  pick(id: string | undefined): Flow {
+  /**
+   * The flow with this id, for work in the repository of this name. With no id it is the one that work
+   * there follows by itself: the default, or else the first that is for the repository.
+   */
+  pick(id: string | undefined, repository: string): Flow {
     const { flows } = this.current();
     if (flows.length === 0) {
       throw new Refusal('unknown_flow', 'There are no flows yet. Add a flow first.');
     }
-    const flow = flows.find((candidate) =>
-      id === undefined ? candidate.default : candidate.id === id,
-    );
+    if (id === undefined) return this.followedIn(repository, flows);
+    const flow = flows.find((candidate) => candidate.id === id);
     if (!flow) throw new Refusal('unknown_flow', `No flow "${id}" is configured in ${this.name}.`);
-    return flow;
+    if (flowIsFor(flow, repository)) return flow;
+    const theirs = flow.repositories?.join(', ');
+    throw new Refusal(
+      'invalid_input',
+      `"${flow.name}" is for ${theirs}, and not for ${repository}.`,
+    );
+  }
+
+  private followedIn(repository: string, flows: readonly Flow[]): Flow {
+    const theirs = flows.filter((flow) => flowIsFor(flow, repository));
+    const flow = theirs.find((candidate) => candidate.default) ?? theirs[0];
+    if (flow) return flow;
+    throw new Refusal('unknown_flow', `No flow is for ${repository} yet. Add one first.`);
+  }
+
+  /**
+   * What to tell whoever opens T-Flow in the repository of this name, where work has no flow to follow.
+   * `null` for the name: they are in none. Nothing is told when there is one.
+   */
+  missingFor(repository: string | null): string[] {
+    const { flows } = this.current();
+    if (flows.length === 0) return ['No flows yet: add one on the Flows page of the app.'];
+    if (repository === null || flows.some((flow) => flowIsFor(flow, repository))) return [];
+    return ['No flow is for this repository yet: add one on the Flows page of the app.'];
   }
 
   /**
@@ -98,23 +131,25 @@ export class FlowsFile {
   }
 
   /**
-   * Adds the flows of another flows file, which one repository had for itself. One that is here
-   * already, word for word, is left out. One whose id is another flow's here gets an id of its own,
-   * and says in its name where it is from. Gives the names of those that were added, or `null` when
-   * either of the two files is not valid, and nothing was.
+   * Adds the flows of another flows file, which one repository had for itself. They were never meant for
+   * any other, so each names that repository from now on, unless it named some already. One that is here
+   * already, word for word, is left out, and is for whichever it was. One whose id is another flow's here
+   * gets an id of its own, and says in its name where it is from. Gives those that were added, or `null`
+   * when either of the two files is not valid, and nothing was.
    */
-  takeIn(text: string, from: string): string[] | null {
+  takeIn(text: string, from: { name: string; folder: string }): TakenIn[] | null {
     const theirs = LoneFlow.each(text);
     if (theirs === null || this.current().problem !== null) return null;
-    const added: string[] = [];
+    const added: TakenIn[] = [];
     for (const flow of theirs) {
       const here = LoneFlow.each(this.last.text ?? '') ?? [];
-      const renamed = flow.called(`${flow.name} (${from})`);
-      if (here.some((one) => one.isSameAs(flow) || one.isSameAs(renamed))) continue;
+      const own = flow.onlyFor(namedInFlows(from.name));
+      const renamed = own.called(`${flow.name} (${from.folder})`);
+      if (here.some((one) => [flow, own, renamed].some((same) => one.isSameAs(same)))) continue;
       const ids = new Set(here.map(({ id }) => id));
-      const toAdd = ids.has(flow.id) ? renamed : flow;
+      const toAdd = ids.has(flow.id) ? renamed : own;
       this.put(freeId(flow.id, ids), toAdd, this.flows);
-      added.push(toAdd.name);
+      added.push({ name: toAdd.name, isForItAlone: own !== flow });
     }
     return added;
   }

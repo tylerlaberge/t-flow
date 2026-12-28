@@ -327,9 +327,9 @@ export class TFlowServer {
       behindTheKey: [
         new ProjectRoutes(project, repositories, input),
         new TrustRoutes(repositories, answers, project, input),
-        new RepositoryRoutes(repositories, openings, input),
+        new RepositoryRoutes(repositories, openings, flows, input),
         new PassRoutes(passes),
-        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), input),
+        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), repositories, input),
         new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
         new IssueRoutes(repositories, input),
         new WorkRoutes(

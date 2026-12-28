@@ -77,7 +77,11 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
         </div>
         <footer className="tf-dialog__foot">
           <p className="tf-dialog__foot-note" role="status">
-            <Icon name="queue" size="sm" /> {addWork.whenItStarts}
+            {addWork.whenItStarts && (
+              <>
+                <Icon name="queue" size="sm" /> {addWork.whenItStarts}
+              </>
+            )}
           </p>
           <button className="tf-btn" type="button" onClick={addWork.close}>
             Cancel

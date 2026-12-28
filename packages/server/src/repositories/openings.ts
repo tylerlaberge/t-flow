@@ -91,7 +91,7 @@ export class Openings {
         false,
       ));
     await files.copy();
-    files.addTo(flows, repository.folder);
+    files.addTo(flows, repository);
     await folder.prepare();
 
     const { onBoard, told } =

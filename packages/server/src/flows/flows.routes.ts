@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Refusal } from '../errors/refusal.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import type { Repositories } from '../repositories/repositories.js';
 import type { FlowDrafts } from './flow-drafts.js';
 import type { FlowsFile } from './flows-file.js';
 import { LoneFlow } from './lone-flow.js';
@@ -34,6 +35,7 @@ export class FlowsRoutes extends Routes {
   constructor(
     private readonly flows: FlowsFile,
     private readonly drafts: FlowDrafts,
+    private readonly repositories: Pick<Repositories, 'namedOrOnly'>,
     private readonly input: Input,
   ) {
     super();
@@ -47,10 +49,14 @@ export class FlowsRoutes extends Routes {
       { config: { about: 'anywhere' } },
       (request, reply): Promise<FlowDraft> => {
         const { description, revises } = this.input.read(DescribeFlowBody, request.body);
+        const asked = this.repositories.namedOrOnly(this.input.repository(request.query));
+        // Claude is told nothing that a repository says of itself before the human trusts it.
+        const repository = asked?.trust.isGiven ? asked.record.name : null;
         // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
         const gone = new AbortController();
         reply.raw.once('close', () => gone.abort());
-        return this.drafts.write({ description, ...(revises && { revises }) }, gone.signal);
+        const described = { description, ...(revises && { revises }) };
+        return this.drafts.write(described, repository, gone.signal);
       },
     );
 

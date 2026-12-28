@@ -21,6 +21,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
 | `test/api/upgrade.e2e.ts` | How the boards of earlier versions, one in each repository, become part of the one board |
 | `test/api/first-upgrade.e2e.ts` | The first time after the version before, with that version itself: it runs, is stopped, and all goes on |
+| `test/api/upgrade-flows.e2e.ts` | The flows of a second repository after the upgrade: they name it, and are offered there alone |
 | `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when boards come together, a repository comes back, or one is trusted later |
 | `test/api/not-there.e2e.ts` | Repositories whose folder is not there: their work can be read, and the rest goes on |
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
@@ -28,6 +29,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/settings-from-others.e2e.ts` | What the settings file cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, what makes a file invalid, and having no flows yet |
 | `test/api/flow-repositories.e2e.ts` | Flows that are for some repositories alone: where they can be followed, and what is the default there |
+| `test/api/flow-repositories-later.e2e.ts` | Work goes on with its flow when that is for another repository from then on |
 | `test/api/add-flow.e2e.ts` | Adding a flow by describing it: Claude writes it, the human looks, and only then is it in the file |
 | `test/api/add-work.e2e.ts` | Adding work, in words or from a GitHub issue, with a branch and a worktree |
 | `test/api/models.e2e.ts` | Which model an agent runs with: picked for the work, named by its flow or the settings |
@@ -51,7 +53,8 @@ The UI tests say what the developer sees and does, in the words of the approved 
 (`design/mockup`). Start with `board`, `timeline` and `gates`. `no-flows` and `add-flow` are two the
 design does not show: the app before the first flow, and the form that adds one. `repositories` and
 `come-back` are two more: the board with the work of several repositories, and the question about one
-that may be yours, come back. `first-seconds` holds back one answer of the server's at a time, and says
+that may be yours, come back. `flow-repositories` shows flows that are for some repositories alone.
+`first-seconds` holds back one answer of the server's at a time, and says
 what is off until it is there. Each UI test also fails when the app needs something that its own
 Content-Security-Policy forbids.
 
@@ -65,9 +68,10 @@ in it, as a developer would. Nothing is shared between tests.
 - **The developer's home is the test's own.** `T_FLOW_HOME` names a `.t-flow` folder in the test's
   temporary folder (`project.home`) for every command. `TempProject` refuses to run one that would
   use any other, so no test reads or writes the `~/.t-flow` of whoever runs the tests.
-- **There can be several repositories.** `works` adds work to the one T-Flow was started in. `ledger`
-  is a second one on the same board, `api.in('ledger')` asks about it, and `others.startIn(...)` starts T-Flow from any other place. A repository's remote
-  is a bare one in the test's folder: `push()`, `deleteLocalCopy()`, `cloneFromRemote()`.
+- **There can be several repositories.** `works` adds work to the one T-Flow was started in.
+  `ledger` is a second one on the same board, `api.in('ledger')` asks about it, and
+  `others.startIn(...)` starts T-Flow from any other place. A repository's remote is a bare one in
+  the test's folder: `push()`, `deleteLocalCopy()`, `cloneFromRemote()`.
 - **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to
   keep a board in each repository really kept, with what its API answered of them. `RecordedBoard`
   leaves one behind in a repository.

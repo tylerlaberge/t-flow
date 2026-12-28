@@ -1,8 +1,9 @@
-import type { Flow } from '@t-flow/contract';
+import { type Flow, flowIsFor } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { Clipboard } from '../../services/browser/clipboard';
 import type { ModelsStore } from '../models/models-store';
 import type { ProjectStore } from '../project/project-store';
+import type { RepositoriesStore } from '../repositories/repositories-store';
 import type { WorksStore } from '../works/works-store';
 import { FlowDrawing } from './flow-drawing';
 import type { FlowsStore } from './flows-store';
@@ -14,6 +15,8 @@ export interface FlowCard {
   isDefault: boolean;
   /** `2 on the board now` */
   onTheBoard: string;
+  /** That it names a repository T-Flow does not know, which may be misspelled or still to come. */
+  unknown: string | null;
   /** True for the first flow, which explains the two shapes once for all of them. */
   explainsShapes: boolean;
   /** Where the flow is in the flows file: `flows.github-issue`. */
@@ -25,6 +28,7 @@ interface FlowsViewStores {
   works: Pick<WorksStore, 'all'>;
   project: Pick<ProjectStore, 'project'>;
   models: Pick<ModelsStore, 'nameOf'>;
+  repositories: Pick<RepositoriesStore, 'known'>;
 }
 
 /** The Flows view: what the flows file configures. A flow is changed in the file, and added here. */
@@ -73,6 +77,7 @@ export class FlowsViewStore {
       drawing: new FlowDrawing(flow, this.stores.models),
       isDefault: flow.default,
       onTheBoard: this.onTheBoard(flow),
+      unknown: this.unknownIn(flow),
       explainsShapes: place === 0,
       key: `flows.${flow.id}`,
     }));
@@ -86,6 +91,17 @@ export class FlowsViewStore {
   copyPath(): void {
     const path = this.pathOnDisk;
     if (path) void this.clipboard.copy(path).catch(() => undefined);
+  }
+
+  private unknownIn({ repositories }: Flow): string | null {
+    const { known } = this.stores.repositories;
+    if (repositories === null || known === null) return null;
+    const isKnown = (named: string) =>
+      known.some(({ name }) => flowIsFor({ repositories: [named] }, name));
+    const unknown = repositories.filter((named) => !isKnown(named));
+    if (unknown.length === 0) return null;
+    const which = repositories.length === 1 ? 'of this name' : `called ${unknown.join(' or ')}`;
+    return `T-Flow has not been opened in a repository ${which} yet`;
   }
 
   /** How much unfinished work follows a flow: `2 on the board now`. */

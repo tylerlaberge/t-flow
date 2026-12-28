@@ -56,6 +56,9 @@ minute, and the app asks once whether you trust the repository.
 Type the same in another repository to work there too. T-Flow keeps running as it is, and that
 repository is on the same board: see [One board](#one-board-for-every-repository).
 
+Behind these words is a command, `t-flow start`, which you can also type yourself: see
+[The command](#the-command). Where this page says to run it, saying "enter flow state" does the same.
+
 To stop it, type this in any Claude Code session:
 
 ```
@@ -119,9 +122,10 @@ interrupt it, pause it and resume it. **Pause all**, in the top bar, pauses ever
 queue behind them, and **Resume all** sets them going again. Work you add or approve in between
 starts as always.
 
-**Nothing is lost when it stops.** Everything is kept in a SQLite database in your home folder. Stop T-Flow, or lose power, and the next start puts every piece of work back where it was:
-gates stay open, agents go on with their steps, and an agent that was in the middle of a command
-asks before it runs it again.
+**Nothing is lost when it stops.** Everything is kept in a SQLite database in your home folder. Stop
+T-Flow, or lose power, and the next start puts every piece of work back where it was: gates stay open,
+agents go on with their steps, and an agent that was in the middle of a command asks before it runs it
+again.
 
 ## One board, for every repository
 
@@ -191,13 +195,14 @@ you are about to run. T-Flow knows the copy you trusted by its place and by a ma
 
 A flow is the stages a piece of work goes through, and the gates where it waits for you. You start
 with none, and T-Flow brings none: you add the first before you add any work. Your flows are yours,
-and there in every repository you start T-Flow in.
+and there in every repository you start T-Flow in, unless you say that one is for some alone.
 
 **Add a flow** by describing it, on the board or on the Flows page: what the work is, what the agent
 does, and where you want to approve. Two examples are there to start from. Claude writes the flow,
 and you see it drawn, with what the agent is told at each step. Say what to change as often as you
 like: nothing is saved until you press Add flow. Claude writes with the model your agents run with,
-reads nothing of the repository, and counts against the same usage.
+is told the name of the repository you are in and reads nothing else of it, and counts against the
+same usage.
 
 **Your flows are in `~/.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
 else in the file changes. To change or remove a flow, edit the file, or write one there yourself:
@@ -210,6 +215,7 @@ flows:
     default: true
     input: issue                   # what you give it when you add work: issue | description
     # model: opus                  # the model its agents run with. Left out: the default
+    # repositories: [switchyard]   # those it is for. Left out: every one
     changes_return_to: plan        # where a request for changes sends the work
     stages:
       - id: plan
@@ -238,6 +244,16 @@ that names none takes a description.
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you
 pick another.
+
+**A flow can be for some repositories alone**, as when only one of them is released the way it says.
+Name them in its `repositories`, or say so when you describe the flow. It is then offered for work
+in those and nowhere else. A repository goes by the name it has on GitHub, `quietloop/switchyard`,
+or by the last part of it, `switchyard`. One without a remote goes by the name of its folder. Where
+the default flow is not for a repository, work there follows the first flow in the file that is. The
+Flows page shows all your flows, which repositories each is for, and whether T-Flow knows them.
+
+This decides what you are offered, and protects nothing. A repository is called what its remote
+says, and whoever made it wrote that.
 
 **Bring your own skills and agents.** T-Flow comes with none. An agent has those you have in Claude
 Code, yours and the repository's, so a step's guidance can name one: a skill for writing the tests
@@ -410,11 +426,13 @@ Boards that come together may have more agents at work than you let run at once.
 no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.
 
 **Flows and settings** used to be in the `.t-flow` folder of each repository. If you trusted the
-repository, they come along to `~/.t-flow`, for every repository from then on:
+repository, they come along to `~/.t-flow`:
 
-- The first repository you start brings its flows and its settings as they are.
-- From each one after that, the flows you do not have yet are added to yours. One whose name is taken
-  gets the repository's name behind its own, as `Quick fix (ledger)`.
+- The first repository you start brings its flows and its settings as they are, for every repository from
+  then on.
+- From each one after that, the flows you do not have yet are added to yours, for that repository alone.
+  To have one of them everywhere, delete its `repositories` line. One whose name is taken gets the
+  repository's name behind its own, as `Quick fix (ledger)`.
 - The settings of those are not used, since you have settings by then.
 
 `t-flow start` says what it copied, what it added and what it does not read. The files in the
@@ -461,7 +479,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 
 | Path                | What it holds                                                                |
 | ------------------- | ---------------------------------------------------------------------------- |
-| `packages/contract` | The shapes the server and the app share: what the API takes and answers with |
+| `packages/contract` | What the server and the app share: the shapes of what the API takes and answers |
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |

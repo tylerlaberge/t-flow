@@ -33,7 +33,8 @@ const DRAFT: FlowDraft = { yaml: 'flows: ...', flow: quickFix };
 function openForm() {
   const api = new SlowApi();
   const link = observable({ canAct: true });
-  const store = new AddFlowStore(api, { link, models: { nameOf: (model) => model } });
+  const here = { naming: null };
+  const store = new AddFlowStore(api, { link, here, models: { nameOf: (model) => model } });
   store.open();
   return { api, link, store };
 }

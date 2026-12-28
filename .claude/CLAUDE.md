@@ -27,6 +27,15 @@ rules of the file, and one that breaks a rule goes back to Claude with every pro
 stored nowhere: the human sees it, and only `FlowsFile.add` saves it. `FlowsText` puts it in as
 text, because the file is the developer's, comments and all.
 
+**A flow may be for some repositories alone.** It names them in `repositories`, and `flowIsFor`, in
+the contract, is the one rule for the server and the app: the whole name or its last part, in any
+case. Where the default is not for a repository, work there follows the first flow that is
+(`FlowsFile.pick`, `FlowsStore.followedIn`). A flow's repositories decide what is offered and are no
+safeguard: a repository is called what its remote says, and whoever made it chose that. One that
+calls itself `quietloop/switchyard` is offered that flow, and no more. Claude is told the name when
+it writes a flow, in one line, and only of a repository that is trusted. Work keeps the flow it was
+added with, whatever is named later.
+
 **The nearest model wins.** The one picked for the work, its flow's, the settings', then Claude
 Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a
 piece of work shows is the one its agent reports, which may be another.
@@ -145,11 +154,13 @@ guesses the path it will be unpacked at is trusted there.
 
 **Flows and settings are the developer's, and no repository's.** They hold for every repository. The
 home folder is refused inside a checkout of one, where a commit could bring it. `flows.yaml` and
-`settings.yaml` in the `.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that they
-are not read. It takes them along to the home folder in one case, a repository whose trust an earlier
-version was given, when the question was about those files too (`TrustFromBefore`), from a checkout that
-git lists as one of it, and then follows no link and replaces nothing: flows are added to those there are, and settings come with the first start
-alone.
+`settings.yaml` in the `.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that
+they are not read. It takes them along to the home folder in one case, a repository whose trust an
+earlier version was given, when the question was about those files too (`TrustFromBefore`), from a
+checkout that git lists as one of it, and then follows no link and replaces nothing: flows are added
+to those there are, and settings come with the first start alone. The flows of a second repository
+were never meant for the others, so each names that repository from then on, unless it named some
+itself or is in your file already, word for word (`FlowsFile.takeIn`).
 
 **The settings file may ask, and the person decides.** An agent runs as the developer and can write
 `settings.yaml`, which holds for every repository. What would hand over the machine,
@@ -171,7 +182,8 @@ with `PlainText`, where no character can hide. An allowance is for one call, kno
 its tool and input (`identityOf`), which T-Flow keeps with the question as its `reference`.
 
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
-with. The server fills them and the app reads them.
+with. The server fills them and the app reads them. A rule is in it only when
+both have to go by the same.
 
 **Only who has the key is answered.** There is one `ServerKey`, made once and kept in the home
 folder. The address that `start` and `status` print carries it to a browser, which keeps it in
@@ -298,8 +310,8 @@ claude plugin validate .
 15. **Nothing of an agent runs before the trust.** No agent starts in a repository, no setting or
     server of it is loaded, and nothing of its work changes, until the human trusts it. git is asked
     things before that, and its config is the repository's: `Git` fetches nothing, and only
-    `thatFetches`, which makes worktrees, may. A `GET` must only read. It is one question for a repository: it is not asked again when the repository's files
-    change, and the README says so.
+    `thatFetches`, which makes worktrees, may. A `GET` must only read. It is one question for a
+    repository: it is not asked again when the repository's files change, and the README says so.
 16. **Whatever runs over all work says for which repositories.** One server serves all of them, so a
     query, a loop or a wait that forgets this reaches work it may not touch, or holds up everybody.
     git and `gh` always have a time limit, and to have none left is no answer: it throws.

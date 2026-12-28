@@ -49,14 +49,17 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
 4. **Tell the human, briefly:**
    - the address, without the key, which has opened in their browser;
    - that the stages, the gates and what each agent is told are flows, in `~/.t-flow/flows.yaml`,
-     theirs to edit and the same in every repository. If the start printed that there are **no flows
-     yet**: that they add the first one in the app, by describing it, before they add any work;
+     theirs to edit. Each is for every repository, or for those that it names. If the start printed
+     that there are **no flows yet**, or that **no flow is for this repository** yet: that they add
+     one in the app, by describing it, before they add any work here;
    - that agents are limited and configured in `~/.t-flow/settings.yaml`;
    - if the start printed that it **moved the board** of the repository, how much it moved. If it
      printed that the board is **still where it was**, why: nothing of it is lost;
-   - if the start printed that it **copied** or **added** flows or settings, or **does not read** those in the
-     repository's `.t-flow` folder: just that, and where theirs are. Do not copy, change or delete any
-     of these files by yourself: the ones in the repository may be somebody else's;
+   - if the start printed that it **copied** or **added** flows or settings, or **does not read**
+     those in the repository's `.t-flow` folder: just that, and where theirs are. Flows it added are
+     for the repository it names, and are for every one once their `repositories` line is deleted.
+     Do not copy, change or delete any of these files by yourself: the ones in the repository may be
+     somebody else's;
    - if the start printed that a **board of an earlier version** is not read: that work added with that
      version is only there, and that they have to do it again here if they still want it. It means that
      a T-Flow of before the move was started in this repository since. Delete nothing of it;

@@ -70,9 +70,16 @@ export class TFlowApi {
     return this.http.get('/api/flows');
   }
 
-  /** Has Claude write a flow from a description, which is saved nowhere. `until` ends the wait. */
-  draftFlow(described: DescribeFlow, until: AbortSignal): Promise<FlowDraft> {
-    return this.http.post('/api/flows/drafts', described, until);
+  /**
+   * Has Claude write a flow from a description, which is saved nowhere. `until` ends the wait. Claude is
+   * told which repository the app was opened in, for a flow that is to be for it alone.
+   */
+  draftFlow(
+    described: DescribeFlow,
+    until: AbortSignal,
+    repository: string | null = null,
+  ): Promise<FlowDraft> {
+    return this.http.post(about(repository, '/api/flows/drafts'), described, until);
   }
 
   /** Puts a drafted flow in the flows file. */

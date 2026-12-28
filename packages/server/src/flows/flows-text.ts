@@ -44,7 +44,8 @@ export class FlowsText {
     return `${before}\n\n${this.indented(lines, margin)}${rest && `\n${rest}`}`;
   }
 
+  /** Only `\n` begins a line here: a text may hold what other programs take for the end of one. */
   private indented(lines: string, by: number): string {
-    return lines.replace(/^(?=.)/gm, ' '.repeat(by));
+    return lines.replace(/(^|\n)(?=[^\n])/g, `$1${' '.repeat(by)}`);
   }
 }

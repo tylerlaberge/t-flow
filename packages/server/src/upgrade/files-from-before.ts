@@ -1,19 +1,26 @@
 import { join } from 'node:path';
-import type { FlowsFile } from '../flows/flows-file.js';
+import type { FlowsFile, TakenIn } from '../flows/flows-file.js';
 import type { DevelopersFile, HomeFolder } from '../server/home-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import { isThere, readAsItLies } from '../system/what-is-there.js';
 import { inOneLine } from '../text/in-one-line.js';
+import type { Repository } from '../workspace/repository.js';
 
 /** Far more than any of the two files holds. What is larger is no file of a developer's. */
 const MOST_BYTES = 1024 * 1024;
+
+/** The flows that were added, and the name of the repository they are from. */
+interface Added {
+  flows: readonly TakenIn[];
+  from: string;
+}
 
 /** What becomes of a file that is found in a checkout. */
 type Fate =
   /** It is copied to the home folder, which has none of this name. */
   | { kind: 'copied'; bytes: Uint8Array }
   /** Its flows are added to the ones there are, and these are their names. `null`: not added yet. */
-  | { kind: 'added'; bytes: Uint8Array; flows: string[] | null }
+  | { kind: 'added'; bytes: Uint8Array; flows: Added | null }
   /** Its flows should have been added, and either file is not valid. */
   | { kind: 'not-valid' }
   /** It stays where it is, and nothing reads it. */
@@ -76,10 +83,16 @@ export class FilesFromBefore {
   }
 
   /** Adds the flows that come along to those that were there already. Doing so again adds none. */
-  addTo(flows: Pick<FlowsFile, 'takeIn'>, repositoryFolder: string): void {
+  addTo(
+    flows: Pick<FlowsFile, 'takeIn'>,
+    { name, folder }: Pick<Repository, 'name' | 'folder'>,
+  ): void {
     if (this.flows?.kind !== 'added') return;
-    const added = flows.takeIn(textOf(this.flows.bytes), repositoryFolder);
-    this.flows = added === null ? { kind: 'not-valid' } : { ...this.flows, flows: added };
+    const flowsOfIt = flows.takeIn(textOf(this.flows.bytes), { name, folder });
+    this.flows =
+      flowsOfIt === null
+        ? { kind: 'not-valid' }
+        : { ...this.flows, flows: { flows: flowsOfIt, from: name } };
   }
 
   /** What to tell the developer: which files were copied, which flows were added, and what is not read. */
@@ -90,17 +103,13 @@ export class FilesFromBefore {
       ...(settings?.kind === 'copied' ? [named('settings.yaml')] : []),
     ];
     const them = copied.length === 1 ? 'it' : 'them';
-    const added = flows?.kind === 'added' ? (flows.flows ?? []).map((name) => inOneLine(name)) : [];
+    const added = flows?.kind === 'added' && flows.flows ? this.linesOf(flows.flows) : [];
     const isUnread = (fate: Fate | null) => fate?.kind === 'left';
     return [
       ...(copied.length === 0
         ? []
         : [`Copied ${copied.join(' and ')} to ${home.name}: T-Flow reads ${them} there now.`]),
-      ...(added.length === 0
-        ? []
-        : [
-            `Added the flows of ${named('flows.yaml')} to ${home.named('flows.yaml')}: ${added.join(', ')}.`,
-          ]),
+      ...added,
       ...(flows?.kind === 'not-valid'
         ? [
             `Did not add the flows of ${named('flows.yaml')} to ${home.named('flows.yaml')}, since one of the two is not valid. Copy them there by hand.`,
@@ -110,6 +119,26 @@ export class FilesFromBefore {
         ? [this.notRead('flows.yaml', 'flows')]
         : []),
       ...(isUnread(settings) ? [this.notRead('settings.yaml', 'settings')] : []),
+    ];
+  }
+
+  /** What was added, and for which repositories: those flows were for the one they came from alone. */
+  private linesOf({ flows, from }: Added): string[] {
+    const line = (forWhich: string, some: readonly TakenIn[]) =>
+      some.length === 0
+        ? []
+        : [
+            `Added the flows of ${named('flows.yaml')} to ${this.home.named('flows.yaml')}, for ${forWhich}: ${some.map(({ name }) => inOneLine(name)).join(', ')}.`,
+          ];
+    return [
+      ...line(
+        `${inOneLine(from)} alone`,
+        flows.filter(({ isForItAlone }) => isForItAlone),
+      ),
+      ...line(
+        'the repositories they name',
+        flows.filter(({ isForItAlone }) => !isForItAlone),
+      ),
     ];
   }
 

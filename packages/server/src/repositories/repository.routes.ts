@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
+import type { FlowsFile } from '../flows/flows-file.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
 import type { Openings } from './openings.js';
@@ -21,6 +22,7 @@ export class RepositoryRoutes extends Routes {
   constructor(
     private readonly repositories: Repositories,
     private readonly openings: Pick<Openings, 'open'>,
+    private readonly flows: Pick<FlowsFile, 'missingFor'>,
     private readonly input: Input,
   ) {
     super();
@@ -45,7 +47,9 @@ export class RepositoryRoutes extends Routes {
         const looked = this.repositories.lookAtAll();
         const opened = directory === null ? null : await this.open(directory);
         await looked;
-        return { repository: opened?.repository.shown ?? null, told: opened?.told ?? [] };
+        const repository = opened?.repository.shown ?? null;
+        const told = [...(opened?.told ?? []), ...this.flows.missingFor(repository?.name ?? null)];
+        return { repository, told };
       },
     );
   }

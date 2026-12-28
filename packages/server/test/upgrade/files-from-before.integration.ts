@@ -108,7 +108,7 @@ describe('flows in such a checkout, when the home folder has flows already', () 
     const flows = new FlowsFile(places.home.flowsFile, name, new FlowsReader(name));
     flows.load();
     await found.copy();
-    found.addTo(flows, 'ledger');
+    found.addTo(flows, { name: 'quietloop/ledger', folder: 'ledger' });
     return { lines: found.lines, flows: flows.current().flows.map(({ id, name }) => [id, name]) };
   }
 
@@ -126,7 +126,7 @@ describe('flows in such a checkout, when the home folder has flows already', () 
       ['close', 'Close'],
     ]);
     expect(lines).toEqual([
-      'Added the flows of .t-flow/flows.yaml to ~/.t-flow/flows.yaml: Quick fix (ledger), Close.',
+      'Added the flows of .t-flow/flows.yaml to ~/.t-flow/flows.yaml, for quietloop/ledger alone: Quick fix (ledger), Close.',
     ]);
     expect((await readFile(places.home.flowsFile, 'utf8')).startsWith(mine.trimEnd())).toBe(true);
   });

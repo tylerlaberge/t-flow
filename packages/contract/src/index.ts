@@ -2,6 +2,7 @@ export type { ApiErrorBody, ErrorCode } from './errors/api-error.js';
 export type { ServerEvent, ServerEventType, SessionChange } from './events/server-event.js';
 export type { Actor, Flow, FlowInput, Flows, FlowsProblem, Stage, Step } from './flows/flow.js';
 export type { AddFlow, DescribeFlow, FlowDraft } from './flows/flow-draft.js';
+export { flowIsFor } from './flows/flow-is-for.js';
 export type { Model, ModelAsker, Models, WorkModel } from './models/model.js';
 export type { IssuePreview } from './project/issue-preview.js';
 export type { LimitUsage, PlanUsage } from './project/plan-usage.js';
