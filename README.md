@@ -3,6 +3,10 @@
 Run several [Claude Code](https://claude.com/claude-code) agents at once, each taking one piece of
 work through the stages you configure, and stopping at every gate until you say go.
 
+[![T-Flow in a minute: a flow is described and Claude writes it, three agents start on work, one of them stops at a gate and is approved, and the board shows what waits.](docs/demo.gif)](docs/demo.mp4)
+
+*A real session in a minute, with the waits sped up. [Watch it as a video](docs/demo.mp4).*
+
 T-Flow is a local app: a small server and a page in your browser. Each piece of work is a row with
 a timeline of its stages. A step is done by the **Agent** or by **You**: the agent writes a plan
 and you approve it, the agent writes the tests and you review them, and so on to the merge. Open
@@ -365,6 +369,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
 | `skills`, `agents`  | What the plugin gives Claude Code: the `flow-state` skill, the code reviewer |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
+| `docs`              | The demo at the top of this page                                             |
 
 To try a checkout without installing the plugin, run `claude --plugin-dir .` in it, or start the
 server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`. A checkout
