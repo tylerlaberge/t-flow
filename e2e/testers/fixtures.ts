@@ -41,6 +41,8 @@ export interface Options {
   agentPermissions: AgentPermissions;
   /** Whether the server is started with `--allow-bypass`. */
   allowBypass: boolean;
+  /** Whether the server opens the browser when it starts. The browser only notes what it was given. */
+  opensBrowser: boolean;
 }
 
 export interface Testers {
@@ -93,6 +95,7 @@ export const test = base.extend<Testers & Options>({
   puppetsLetIn: [true, { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
   allowBypass: [false, { option: true }],
+  opensBrowser: [false, { option: true }],
 
   project: async (
     {
@@ -127,8 +130,8 @@ export const test = base.extend<Testers & Options>({
     await use(new TFlowCli(project));
   },
 
-  idleServer: async ({ project, allowBypass }, use) => {
-    const server = new TFlowServer(project, { allowBypass });
+  idleServer: async ({ project, allowBypass, opensBrowser }, use) => {
+    const server = new TFlowServer(project, { allowBypass, opensBrowser });
     await use(server);
     await server.shutDown();
   },

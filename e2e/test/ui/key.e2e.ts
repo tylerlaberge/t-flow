@@ -70,6 +70,28 @@ test.describe('the address that t-flow start opens', () => {
   });
 });
 
+test.describe('the address that t-flow start opens the browser with', () => {
+  test.use({ opensBrowser: true });
+
+  test('shows the board, though it holds a pass and not the key', async ({
+    app,
+    works,
+    project,
+    server,
+  }) => {
+    const work = await works.addAt('Approve the plan');
+    await app.loseKey();
+    await expect.poll(() => project.addressesOpened()).toHaveLength(1);
+    const [opened = ''] = await project.addressesOpened();
+
+    await app.page.goto(opened);
+
+    await expect(app.board.row(work.title).row).toBeVisible();
+    expect(app.page.url()).toBe(`${server.url}/`);
+    expect(opened).not.toContain(server.key);
+  });
+});
+
 test.describe('a page that is open', () => {
   test('works again after the server restarted', async ({ app, api, works, server }) => {
     const work = await works.addAt('Approve the plan');

@@ -53,7 +53,12 @@ export interface Cookie {
 export interface StartOptions {
   /** Whether `--allow-bypass` is typed at each start: the developer's own word for `bypass`. */
   allowBypass: boolean;
+  /** Whether it opens the browser, as it does unless `--no-open` is typed. */
+  opensBrowser: boolean;
 }
+
+/** How a test's server is started unless the test says otherwise. */
+const AS_USUAL: StartOptions = { allowBypass: false, opensBrowser: false };
 
 /**
  * The T-Flow server of one test, started as a developer starts it: `t-flow start` in the
@@ -65,10 +70,14 @@ export class TFlowServer {
   private addressWithKey: string | undefined;
   private log = '';
 
+  private readonly options: StartOptions;
+
   constructor(
     private readonly project: TempProject,
-    private readonly options: StartOptions,
-  ) {}
+    options: Partial<StartOptions> = {},
+  ) {
+    this.options = { ...AS_USUAL, ...options };
+  }
 
   /** `http://localhost:<port>`: the app and its API. */
   get url(): string {
@@ -104,7 +113,8 @@ export class TFlowServer {
   /** Starts on any free port the first time, and on the same one after that, as a developer's would. */
   async start(): Promise<void> {
     const port = this.address ? new URL(this.address).port : '0';
-    const typed = ['start', '--port', port, '--no-open'];
+    const typed = ['start', '--port', port];
+    if (!this.options.opensBrowser) typed.push('--no-open');
     if (this.options.allowBypass) typed.push('--allow-bypass');
     const child = spawn(process.execPath, [cliEntry, ...typed], {
       cwd: this.project.directory,

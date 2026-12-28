@@ -14,6 +14,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 |---|---|
 | `test/api/startup.e2e.ts` | Starting, stopping and finding the server of a repository |
 | `test/api/key.e2e.ts` | The key every caller shows: who has it, how a browser gets it, and that an agent does not |
+| `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
 | `test/api/settings-from-others.e2e.ts` | What the settings file of a repository cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, and what makes a file invalid |

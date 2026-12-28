@@ -94,6 +94,7 @@ export class TempProject {
     await project.makeRepository();
     await project.installGitHubCli(options.github);
     await project.installSlowCheck();
+    await project.installBrowser();
     await project.writeSettings();
     if (options.flows) await project.useFlows(options.flows);
     return project;
@@ -126,6 +127,7 @@ export class TempProject {
       FAKE_GH_STATE: join(this.root, 'github.json'),
       GIT_CONFIG_GLOBAL: join(this.root, 'gitconfig'),
       SLOW_CHECKS: this.slowChecks.folder,
+      OPENED_ADDRESSES: this.openedAddresses,
       ...(this.options.puppetsLetIn ? { T_FLOW_PUPPET: '1' } : {}),
     };
     if (this.options.runtime === 'puppet') return isolated;
@@ -227,6 +229,12 @@ export class TempProject {
     await rename(this.path('.git/t-flow'), this.path('.t-flow/state'));
   }
 
+  /** Every address the developer's browser was told to open, as another user of the machine sees it. */
+  async addressesOpened(): Promise<string[]> {
+    if (!(await pathExists(this.openedAddresses))) return [];
+    return (await readFile(this.openedAddresses, 'utf8')).split('\n').filter(Boolean);
+  }
+
   /** A path outside the repository, beside it. */
   outside(name: string): string {
     return join(this.root, name);
@@ -294,6 +302,19 @@ export class TempProject {
       join(this.root, 'github.json'),
       JSON.stringify({ ...issues, signedIn: state === 'signed-in', pullRequests: [] }, null, 2),
     );
+  }
+
+  private get openedAddresses(): string {
+    return join(this.root, 'opened');
+  }
+
+  /** The program that opens an address in a browser only notes what it was started with. */
+  private async installBrowser(): Promise<void> {
+    for (const opener of ['open', 'xdg-open']) {
+      const program = join(this.root, 'bin', opener);
+      await writeFile(program, '#!/bin/sh\nprintf "%s\\n" "$@" >> "$OPENED_ADDRESSES"\n');
+      await chmod(program, 0o755);
+    }
   }
 
   private async installSlowCheck(): Promise<void> {
