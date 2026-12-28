@@ -13,7 +13,7 @@ import { IssueLookupStore } from './issue-lookup-store';
 import { ModelChoiceStore } from './model-choice-store';
 
 interface AddWorkStores {
-  flows: Pick<FlowsStore, 'all' | 'defaultFlow'>;
+  flows: Pick<FlowsStore, 'all' | 'defaultFlow' | 'isEmpty'>;
   project: Pick<ProjectStore, 'project'>;
   link: Pick<LinkStore, 'canAct'>;
   models: Pick<ModelsStore, 'all' | 'default' | 'nameOf' | 'refresh'>;
@@ -55,8 +55,18 @@ export class AddWorkStore {
 
   // Opening and shutting
 
+  /** Work follows a flow, so in a repository with none there is nothing to add it to. */
+  get canOpen(): boolean {
+    return this.stores.link.canAct && !this.stores.flows.isEmpty;
+  }
+
+  /** What has to come first, while the form cannot be opened for want of it. */
+  get comesFirst(): string | null {
+    return this.stores.flows.isEmpty ? 'Add a flow first' : null;
+  }
+
   open(): void {
-    if (this.isOpen || !this.stores.link.canAct) return;
+    if (this.isOpen || !this.canOpen) return;
     this.reset();
     this.isOpen = true;
     void this.stores.models.refresh();

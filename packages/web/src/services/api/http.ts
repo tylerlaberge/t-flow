@@ -34,12 +34,15 @@ export class Http {
     return this.json(path, { method: 'GET' });
   }
 
-  post<Body>(path: string, body?: unknown): Promise<Body> {
-    if (body === undefined) return this.json(path, { method: 'POST' });
+  /** `until` lets go of a request that is not waited for any more: the server then hears it end. */
+  post<Body>(path: string, body?: unknown, until?: AbortSignal): Promise<Body> {
+    const signal = until ?? null;
+    if (body === undefined) return this.json(path, { method: 'POST', signal });
     return this.json(path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      signal,
     });
   }
 

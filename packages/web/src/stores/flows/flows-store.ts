@@ -32,6 +32,11 @@ export class FlowsStore {
     return this.flows?.flows ?? [];
   }
 
+  /** True once it is known that the repository has no flows. */
+  get isEmpty(): boolean {
+    return this.flows !== null && this.flows.flows.length === 0;
+  }
+
   /** The flow new work follows unless another is picked. */
   get defaultFlow(): Flow | null {
     return this.all.find((flow) => flow.default) ?? this.all[0] ?? null;

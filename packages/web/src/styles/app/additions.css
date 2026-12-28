@@ -619,3 +619,79 @@
   font: 400 var(--tf-text-sm) / 1.4 var(--tf-font-mono);
   color: var(--tf-fg-2);
 }
+
+/* A button that is off stays so under the pointer, and a box that is off looks it. */
+.tf-btn--chrome[disabled]:hover {
+  color: var(--tf-fg-3);
+  background: transparent;
+  filter: none;
+}
+.tf-textarea:disabled {
+  color: var(--tf-fg-2);
+  border-color: var(--tf-line-1);
+  resize: none;
+}
+
+/* ── Adding a flow, and a repository with none: the mockup drew neither ── */
+.tf-page__act {
+  align-self: center;
+  margin-left: auto;
+}
+.tf-config__state.is-empty {
+  color: var(--tf-fg-2);
+}
+/* On the Flows view it stands under the file, so it needs less room above it than on the board. */
+.tf-empty--in-page {
+  padding: var(--tf-s-9) 0;
+}
+/* The form is as wide as a flow's table needs once there is one to read. */
+.tf-dialog--wide {
+  width: min(1120px, 100%);
+}
+.tf-dialog:focus-visible {
+  box-shadow: none;
+}
+.tf-addflow__lede {
+  color: var(--tf-fg-1);
+  line-height: 1.5;
+}
+.tf-addflow__examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tf-addflow__examples > .tf-field__label {
+  margin-right: 4px;
+}
+.tf-addflow__writing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tf-fg-1);
+}
+.tf-addflow__problem {
+  display: grid;
+  gap: 4px;
+  line-height: 1.5;
+}
+.tf-addflow__problem ul {
+  padding-left: 1.2em;
+  list-style: square;
+  font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono);
+  overflow-wrap: anywhere;
+}
+/* It takes the focus when it comes, so that it is read and the keys scroll it: a hairline says so. */
+.tf-addflow__draft:focus-visible {
+  box-shadow: 0 0 0 1px var(--tf-line-3);
+}
+/* While Claude writes the next one, this is the flow as it was. */
+.tf-addflow__draft.is-old {
+  opacity: 0.5;
+}
+.tf-addflow__change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}

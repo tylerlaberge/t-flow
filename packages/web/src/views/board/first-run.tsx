@@ -4,18 +4,41 @@ import { Icon } from '../../components/icon/icon';
 import { AppLink } from '../../components/link/app-link';
 import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
+import { NoFlows } from '../flows/no-flows';
 import { Lettering } from '../shell/wordmark';
 
-/** The board before there is any work: how to begin, the default flow, the checks at start-up. */
+/** The board before there is any work: how to begin, and the checks at start-up. */
 export const FirstRun = observer(function FirstRun() {
-  const { firstRun, shell, link, addWork } = useStores();
-  const flow = firstRun.flow;
+  const { firstRun, flows, shell } = useStores();
+  // Which of the two it says is not known before the flows are.
+  if (flows.flows === null) return null;
   return (
     <div className="tf-empty">
       <span className="tf-brand tf-brand--hero" aria-hidden="true">
         <Lettering />
         <span className="tf-plate tf-brand__model">{shell.version}</span>
       </span>
+      {flows.isEmpty ? <NoFlows headingLevel={1} /> : <ReadyForWork />}
+      <ul className="tf-checks" aria-label="Checks at start-up">
+        {firstRun.checks.map((check) => (
+          <li key={check.id} className={check.ok ? undefined : 'is-failing'}>
+            <span>
+              <Icon name={check.ok ? 'check' : 'warning'} size="sm" />
+              {check.text}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+});
+
+/** How work is begun, with the flow it would follow. */
+const ReadyForWork = observer(function ReadyForWork() {
+  const { firstRun, addWork } = useStores();
+  const flow = firstRun.flow;
+  return (
+    <>
       <div className="tf-empty__lede">
         <h1 className="tf-empty__title">The line is clear.</h1>
         <p className="tf-empty__text">
@@ -27,7 +50,7 @@ export const FirstRun = observer(function FirstRun() {
         <button
           className="tf-btn tf-btn--chrome tf-btn--lg"
           type="button"
-          disabled={!link.canAct}
+          disabled={!addWork.canOpen}
           onClick={addWork.open}
         >
           <Icon name="plus" size="lg" />
@@ -62,16 +85,6 @@ export const FirstRun = observer(function FirstRun() {
           </div>
         </div>
       )}
-      <ul className="tf-checks" aria-label="Checks at start-up">
-        {firstRun.checks.map((check) => (
-          <li key={check.id} className={check.ok ? undefined : 'is-failing'}>
-            <span>
-              <Icon name={check.ok ? 'check' : 'warning'} size="sm" />
-              {check.text}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </>
   );
 });

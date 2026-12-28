@@ -42,8 +42,9 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
    human what was printed. Move or delete nothing until they say which it is to be.
 5. **Tell the human, briefly:**
    - the address, without the key, which has opened in their browser;
-   - that the stages, the gates and what each agent is told live in `.t-flow/flows.yaml`, written
-     on the first start with a default flow, and theirs to edit;
+   - that the stages, the gates and what each agent is told are flows, in `.t-flow/flows.yaml`, and
+     theirs to edit. If the start printed that there are **no flows yet**: that they add the first
+     one in the app, by describing it, before they add any work;
    - that agents are limited and configured in `.t-flow/settings.yaml`;
    - that agents run with no permission checks, if the start printed so;
    - that saying "exit flow state" stops it, and that nothing is lost when it stops;

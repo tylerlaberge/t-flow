@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx';
 import type { Keyboard, KeyPress } from '../../services/browser/keyboard';
 import type { Clock } from '../../services/time/clock';
+import type { AddFlowStore } from '../add-flow/add-flow-store';
 import type { AddWorkStore } from '../add-work/add-work-store';
 import type { AttentionStore } from '../attention/attention-store';
 import type { BoardStore } from '../board/board-store';
@@ -27,7 +28,7 @@ export const KEY_LINES: KeyLine[] = [
     keys: ['1', '2', '3', '4'],
     does: 'Pick a tab of a piece of work, or an answer when the agent asks',
   },
-  { keys: ['⌘↵'], does: 'Approve at a gate, or start the work in the form' },
+  { keys: ['⌘↵'], does: 'Approve at a gate, or send the form that is open' },
   { keys: ['esc'], does: 'Interrupt the agent, or shut what is open' },
   { keys: ['?'], does: 'This sheet' },
 ];
@@ -41,6 +42,7 @@ interface ShortcutStores {
   router: Pick<RouterStore, 'route' | 'show'>;
   attention: Pick<AttentionStore, 'listIsOpen' | 'closeList' | 'openNext'>;
   addWork: Pick<AddWorkStore, 'isOpen' | 'open' | 'close' | 'start'>;
+  addFlow: Pick<AddFlowStore, 'isOpen' | 'close' | 'goOn'>;
   board: Pick<BoardStore, 'moveCursor'>;
   /** The piece of work that is open, when one is. */
   openWork: () => WorkStore | null;
@@ -89,28 +91,34 @@ export class ShortcutsStore {
   }
 
   private get dialogIsOpen(): boolean {
-    const { shell, addWork } = this.stores;
-    return shell.keysAreOpen || addWork.isOpen || (this.work?.discard.isAsking ?? false);
+    const { shell, addWork, addFlow } = this.stores;
+    if (shell.keysAreOpen || addWork.isOpen || addFlow.isOpen) return true;
+    return this.work?.discard.isAsking ?? false;
   }
 
   /** Escape shuts whatever is open, innermost first. With nothing open it interrupts the agent. */
   private escape(): boolean {
-    const { shell, addWork, attention } = this.stores;
+    const { shell, addWork, addFlow, attention } = this.stores;
     const work = this.work;
     if (work?.discard.isAsking) work.discard.keep();
     else if (work?.discard.menuIsOpen) work.discard.closeMenu();
     else if (shell.keysAreOpen) shell.closeKeys();
     else if (addWork.isOpen) addWork.close();
+    else if (addFlow.isOpen) addFlow.close();
     else if (attention.listIsOpen) attention.closeList();
     else if (work?.composer.canInterrupt) void work.composer.interrupt();
     else return false;
     return true;
   }
 
-  /** Command and Enter start the work in the form, or decide at the open gate. */
+  /** Command and Enter send the form that is open, or decide at the open gate. */
   private commandEnter(): boolean {
     if (this.stores.addWork.isOpen) {
       void this.stores.addWork.start();
+      return true;
+    }
+    if (this.stores.addFlow.isOpen) {
+      this.stores.addFlow.goOn();
       return true;
     }
     if (this.dialogIsOpen) return false;

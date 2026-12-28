@@ -14,11 +14,12 @@ export const FlowsFile = observer(function FlowsFile() {
         <p className="tf-config__text">
           <span className="tf-config__path">{flowsView.file}</span>
           <br />
-          Edit this file to change a flow. T-Flow reads it again when you save. Work already on the
-          board keeps the flow it started with.
+          {flowsView.isEmpty
+            ? 'T-Flow writes this file when you add the first flow. You can also write it yourself.'
+            : 'Edit this file to change a flow. T-Flow reads it again when you save. Work already on the board keeps the flow it started with.'}
         </p>
-        <span className="tf-config__state">
-          <Icon name="check" size="sm" />
+        <span className={flowsView.isEmpty ? 'tf-config__state is-empty' : 'tf-config__state'}>
+          {!flowsView.isEmpty && <Icon name="check" size="sm" />}
           {flowsView.count}
         </span>
         <button className="tf-btn tf-btn--sm" type="button" onClick={flowsView.copyPath}>
@@ -32,7 +33,7 @@ export const FlowsFile = observer(function FlowsFile() {
           <div className="tf-banner__body">
             <p>
               <span className="tf-banner__title">{problem.title}</span>
-              {problem.message} T-Flow keeps using the flows below until it is fixed.
+              {problem.message} {problem.until}
             </p>
             <ul>
               {problem.issues.map((issue) => (

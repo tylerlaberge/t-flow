@@ -1,7 +1,11 @@
 import type {
+  AddFlow,
   AddWork,
   Answer,
   Attachment,
+  DescribeFlow,
+  Flow,
+  FlowDraft,
   Flows,
   Handoff,
   History,
@@ -43,6 +47,16 @@ export class TFlowApi {
 
   flows(): Promise<Flows> {
     return this.http.get('/api/flows');
+  }
+
+  /** Has Claude write a flow from a description, which is saved nowhere. `until` ends the wait. */
+  draftFlow(described: DescribeFlow, until: AbortSignal): Promise<FlowDraft> {
+    return this.http.post('/api/flows/drafts', described, until);
+  }
+
+  /** Puts a drafted flow in the flows file. */
+  addFlow(flow: AddFlow): Promise<Flow> {
+    return this.http.post('/api/flows', flow);
   }
 
   /** The models an agent can run with, and the one it gets when none is picked. */
