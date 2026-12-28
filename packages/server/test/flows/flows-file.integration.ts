@@ -74,6 +74,23 @@ describe('writing a flow into the file', () => {
     expect(file.current().flows.map((flow) => flow.id)).toEqual(['spike', 'spike-2']);
   });
 
+  test('goes after the others when its id is a number, and does not become the default', async ({
+    path,
+    file,
+  }) => {
+    await writeFile(path, SPIKE);
+    const reading = LoneFlow.read(SPIKE.replace('name: Spike', 'name: "404"'));
+    if (!reading.valid) throw new Error('The flow of this test did not read.');
+
+    const added = file.add(reading.flow);
+
+    expect(added).toMatchObject({ id: '404', default: false });
+    expect(file.current().flows.map((flow) => [flow.id, flow.default])).toEqual([
+      ['spike', true],
+      ['404', false],
+    ]);
+  });
+
   test('two that come at once are both there', async ({ file }) => {
     await Promise.all([spike(), spike()].map(async (flow) => file.add(flow)));
 
@@ -96,6 +113,41 @@ describe('a file that is there and cannot be read', () => {
 });
 
 describe('the flows that one repository had for itself', () => {
+  test('come along whatever their ids are, a number too', async ({ path, file }) => {
+    await writeFile(path, SPIKE);
+    const theirs = SPIKE.replace('spike:', '404:').replace('Spike', 'Not found');
+
+    const added = file.takeIn(theirs, { name: 'quietloop/ledger', folder: 'ledger' });
+
+    expect(added).toEqual([{ name: 'Not found', isForItAlone: true }]);
+    expect(file.current().flows.map((flow) => flow.id)).toEqual(['spike', '404']);
+  });
+
+  test('are told one by one where they cannot be written: nothing here throws', async ({
+    folder,
+    path,
+    file,
+  }) => {
+    await writeFile(path, SPIKE);
+    const theirs = `${SPIKE.replace('Spike', 'One')}${SPIKE.replace('flows:\n', '')
+      .replace('spike:', 'two:')
+      .replace('Spike', 'Two')}`;
+    await chmod(folder, 0o500);
+
+    let added: ReturnType<FlowsFile['takeIn']>;
+    try {
+      added = file.takeIn(theirs, { name: 'quietloop/ledger', folder: 'ledger' });
+    } finally {
+      await chmod(folder, 0o700);
+    }
+
+    expect(added).toEqual([
+      { name: 'One (ledger)', why: expect.stringContaining('EACCES') },
+      { name: 'Two', why: expect.stringContaining('EACCES') },
+    ]);
+    expect(await readFile(path, 'utf8')).toBe(SPIKE);
+  });
+
   test('are for it from then on, whatever it is called: T-Flow takes the names it gives itself', async ({
     path,
     file,

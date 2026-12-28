@@ -77,6 +77,10 @@ export class RecordingListener extends AgentListener {
     this.heard.push(`failed: ${message}${untold ? `, untold: ${untold.text}` : ''}`);
   }
 
+  async couldNotHear(untold: Instruction): Promise<void> {
+    this.heard.push(`could not hear: ${untold.text}`);
+  }
+
   async used(usage: Usage): Promise<void> {
     this.usage.push(usage);
   }

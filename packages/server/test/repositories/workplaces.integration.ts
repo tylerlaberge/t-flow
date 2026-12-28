@@ -70,6 +70,48 @@ describe('where an agent that is to start works', () => {
   });
 });
 
+describe('work at a gate, whose agent the human writes to', () => {
+  test('has its worktree made anew for that, as failed work has for a Retry', async ({
+    disk,
+    board,
+  }) => {
+    const repository = await trusted(disk, board);
+    const work = await workIn(board, repository, 'Bump Node', { state: 'waiting' });
+    expect(await board.workplaces.toBeWrittenTo(work.id)).toEqual({ kind: 'there' });
+    await rm(work.worktree, { recursive: true });
+
+    const { worktree, branch, baseCommit } = work;
+    expect(await board.workplaces.toBeWrittenTo(work.id)).toEqual({
+      kind: 'anew',
+      workspace: { worktree, branch, baseCommit },
+      leftAt: null,
+    });
+    expect(await repository.tools.worktrees.fateOf(worktree)).toBe('ours');
+  });
+
+  test('is all that is looked at: other work says itself what is gone, and has Retry', async ({
+    disk,
+    board,
+  }) => {
+    const repository = await trusted(disk, board);
+    const work = await workIn(board, repository, 'Bump Node', FAILED);
+    await rm(work.worktree, { recursive: true });
+
+    expect(await board.workplaces.toBeWrittenTo(work.id)).toEqual({ kind: 'there' });
+    expect(await repository.tools.worktrees.fateOf(work.worktree)).toBe('gone');
+  });
+
+  test('is not told to use Retry, which there is none of at a gate', async ({ disk, board }) => {
+    const repository = await trusted(disk, board);
+    const work = await workIn(board, repository, 'Bump Node', { state: 'waiting' });
+    await rm(work.worktree, { recursive: true });
+
+    await expect(board.workplaces.forAgent(work.id)).rejects.toThrow(
+      `Its worktree is gone: ${work.worktree}. It is made anew from the branch tf/bump-node, with what was committed there, once you write to its agent again.`,
+    );
+  });
+});
+
 describe('failed work that is tried again', () => {
   test('goes on where it was, or anew from its branch, or not at all', async ({ disk, board }) => {
     const repository = await trusted(disk, board);

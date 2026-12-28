@@ -7,6 +7,7 @@ import {
   type Instruction,
   type RuntimeCheck,
 } from '../../src/agents/agent-runtime.js';
+import { NotNow } from '../../src/agents/not-now.js';
 import { ModelChoice } from '../../src/models/model-choice.js';
 import type { AgentOrder } from '../../src/work/follow-ups.js';
 import { twoStageFlow } from '../fakes/flows.js';
@@ -57,7 +58,78 @@ describe('an agent that has nowhere to work', () => {
     expect(runtime.heard).toEqual([]);
     expect(heard.heard).toEqual([
       'failed: Its worktree is gone., untold: Go on.',
-      'failed: Its worktree is gone.',
+      expect.stringMatching(/^failed: Its worktree is gone\., untold: .*Well\?$/s),
+    ]);
+  });
+
+  test('has an answer told back with its question', async () => {
+    const heard = new RecordingListener();
+    const pool = poolOf(new BusyRuntime(), [], {
+      workplaces: {
+        forAgent: () => Promise.reject(new Error('Its worktree is gone.')),
+        isGone: async () => true,
+      },
+      listenerOf: () => heard,
+    });
+    const question = { id: 'question-1', question: 'Which key?', detail: null, options: [] };
+
+    await pool.carryOut({
+      kind: 'answer',
+      work: 'work-1',
+      question: { kind: 'question', ...question },
+      answer: { text: 'The one of KMS.' },
+    });
+
+    expect(heard.heard).toHaveLength(1);
+    expect(heard.heard[0]).toContain('Which key?');
+    expect(heard.heard[0]).toContain('The one of KMS.');
+  });
+
+  test('is told nothing of an order to stop: there is nothing in it to tell', async () => {
+    const heard = new RecordingListener();
+    const pool = poolOf(new BusyRuntime(), [], { listenerOf: () => heard });
+
+    await pool.carryOut({ kind: 'interrupt', work: 'work-1' });
+
+    expect(heard.heard).toEqual([]);
+  });
+});
+
+describe('an agent whose repository goes at the moment it is told something', () => {
+  const said: AgentOrder = {
+    kind: 'tell',
+    work: 'work-1',
+    message: { text: 'Mind the changelog.', files: [] },
+  };
+
+  test('has not failed: what it could not hear is kept for when it is taken up again', async () => {
+    const heard = new RecordingListener();
+    const pool = poolOf(new BusyRuntime(), [], {
+      workplaces: {
+        forAgent: () => Promise.reject(new NotNow('switchyard')),
+        isGone: async () => true,
+      },
+      listenerOf: () => heard,
+    });
+
+    await pool.carryOut(said);
+
+    expect(heard.heard).toHaveLength(1);
+    expect(heard.heard[0]).toMatch(/^could not hear: .*Mind the changelog\.$/s);
+  });
+
+  test('is not even looked for when that was known before', async () => {
+    const heard = new RecordingListener();
+    const runtime = new BusyRuntime();
+    const pool = poolOf(runtime, [], { listenerOf: () => heard });
+
+    await pool.putOff(said);
+    await pool.putOff(instructing('work-1', 'Go on.'));
+
+    expect(runtime.assignments).toEqual([]);
+    expect(heard.heard).toEqual([
+      expect.stringMatching(/^could not hear: .*Mind the changelog\.$/s),
+      'could not hear: Go on.',
     ]);
   });
 });
@@ -78,6 +150,21 @@ describe('an agent whose worktree was deleted while it was here', () => {
     await pool.carryOut(instructing('work-1', 'Go on.'));
 
     expect(runtime.heard).toEqual(['work-1: Write it.', 'work-1 is ended']);
+  });
+});
+
+describe('an agent that turns out to have no session, long after it was picked up', () => {
+  test('is introduced to its work as that stands then', async () => {
+    const runtime = new BusyRuntime();
+    let step = 'Write it';
+    const pool = poolOf(runtime, [], {
+      introductionOf: () => ({ text: `Your step now: ${step}`, holdsOutsideText: false }),
+    });
+    await pool.carryOut(instructing('work-1', 'Write it.'));
+
+    step = 'Check it';
+
+    expect(runtime.assignments[0]?.introduction.text).toBe('Your step now: Check it');
   });
 });
 
@@ -109,6 +196,7 @@ function poolOf(
 /** Runs agents that are in the middle of something, so that their end takes as long as it says. */
 class BusyRuntime extends AgentRuntime {
   readonly heard: string[] = [];
+  readonly assignments: AgentAssignment[] = [];
 
   constructor(private readonly ending: () => Promise<void> = () => new Promise(() => {})) {
     super();
@@ -130,8 +218,9 @@ class BusyRuntime extends AgentRuntime {
     return '';
   }
 
-  async start({ work }: AgentAssignment): Promise<AgentSession> {
-    return new BusyAgent(work, this.heard, this.ending);
+  async start(assignment: AgentAssignment): Promise<AgentSession> {
+    this.assignments.push(assignment);
+    return new BusyAgent(assignment.work, this.heard, this.ending);
   }
 
   async resume(assignment: AgentAssignment): Promise<AgentSession> {

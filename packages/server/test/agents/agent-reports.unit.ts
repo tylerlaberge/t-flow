@@ -39,4 +39,15 @@ describe('an agent that stops with an error', () => {
     bench.work.recover();
     expect(bench.told.at(-1)).toContain('restarted');
   });
+
+  test('is told once its disk is back what it could not be told before', async () => {
+    const bench = WorkBench.begun();
+    const untold = { text: 'The human wrote: Mind the changelog.', holdsOutsideText: false };
+
+    await reportsIn(bench, async () => false).failed('EIO: i/o error', untold);
+
+    expect(bench.work.record).toMatchObject({ state: 'working', failure: null });
+    bench.work.recover();
+    expect(bench.told.at(-1)).toContain('Mind the changelog.');
+  });
 });

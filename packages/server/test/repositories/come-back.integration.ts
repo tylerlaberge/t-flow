@@ -288,6 +288,143 @@ describe('the answer that a new copy is one of the board', () => {
   });
 });
 
+// A Mac's disk takes a folder for the same however its letters are typed. And whoever moves a folder may
+// leave a link in its place. The human trusted what is at that place, and it still is.
+describe('a repository whose place is called something else now', () => {
+  /** Renames the folder of `Switchyard`, and gives what it is called then. */
+  const ways = {
+    'by the case of its letters alone': async (root: string) => {
+      const now = join(dirname(root), 'switchyard');
+      await rename(root, now);
+      return now;
+    },
+    'since a link leads to where it was moved': async (root: string) => {
+      const now = join(dirname(root), 'elsewhere');
+      await rename(root, now);
+      await symlink(now, root);
+      return now;
+    },
+  };
+
+  /** Whether the disk takes two names for one that differ in the case of their letters. */
+  const ignoresCase = (disk: Disk) => existsSync(disk.path.toUpperCase());
+
+  for (const [how, callAnew] of Object.entries(ways)) {
+    describe(how, () => {
+      const isOnlyOnSome = callAnew === ways['by the case of its letters alone'];
+
+      test('is trusted there as it was, and its agents go on in their worktrees', async ({
+        disk,
+        board,
+        skip,
+      }) => {
+        skip(isOnlyOnSome && !ignoresCase(disk), 'This disk tells letters by their case.');
+        const known = await trusted(disk, board, 'Switchyard');
+        const work = await workIn(board, known, 'Bump Node');
+
+        const root = await callAnew(known.record.root);
+        await board.repositories.lookAtAll();
+
+        expect(standings(board)).toEqual(['Switchyard ready']);
+        expect(board.told.filter((told) => told.startsWith('gone'))).toEqual([]);
+        expect(known.shown.directory).toBe(root);
+        expect(known.trust.isGiven).toBe(true);
+        const worktree = join(root, '.t-flow/worktrees/tf-bump-node');
+        expect(board.works.find(work.id)?.worktree).toBe(worktree);
+        expect(await board.workplaces.forAgent(work.id)).toBe(worktree);
+      });
+
+      test('is not put on the board twice, when T-Flow is opened there at once', async ({
+        disk,
+        board,
+        skip,
+      }) => {
+        skip(isOnlyOnSome && !ignoresCase(disk), 'This disk tells letters by their case.');
+        const known = await trusted(disk, board, 'Switchyard');
+
+        const { repository } = await board.open(await callAnew(known.record.root));
+
+        expect(repository).toBe(known);
+        expect(standings(board)).toEqual(['Switchyard ready']);
+      });
+
+      test('is found so by a server that starts', async ({ disk, skip }) => {
+        skip(isOnlyOnSome && !ignoresCase(disk), 'This disk tells letters by their case.');
+        const before = await OpenedBoard.in(disk);
+        await before.follow();
+        const known = await trusted(disk, before, 'Switchyard');
+        const work = await workIn(before, known, 'Bump Node');
+        before.close();
+        const root = await callAnew(known.record.root);
+
+        const next = await OpenedBoard.in(disk);
+        try {
+          await next.follow();
+          expect(standings(next)).toEqual(['Switchyard ready']);
+          expect(await next.workplaces.lostIn(['Switchyard'])).toEqual(new Map());
+          expect(next.works.find(work.id)?.worktree).toContain(root);
+        } finally {
+          next.close();
+        }
+      });
+    });
+  }
+
+  test('and was never trusted, is one repository all the same, and still not trusted', async ({
+    disk,
+    board,
+    skip,
+  }) => {
+    skip(!ignoresCase(disk), 'This disk tells letters by their case.');
+    const { repository } = await board.open(await repositoryAt(disk, 'Switchyard'));
+
+    const root = await ways['by the case of its letters alone'](repository.record.root);
+    const { repository: again } = await board.open(root);
+
+    expect(again).toBe(repository);
+    expect(standings(board)).toEqual(['Switchyard not-trusted']);
+    expect(repository.shown.directory).toBe(root);
+  });
+
+  test('is not called by the name of another on the board, though a link leads there', async ({
+    disk,
+    board,
+  }) => {
+    const known = await trusted(disk, board, 'switchyard');
+    const { repository } = await board.open(await repositoryAt(disk, 'ledger', null));
+    const { root } = repository.record;
+    await rm(root, { recursive: true });
+    await symlink(known.record.root, root);
+
+    await board.repositories.lookAtAll();
+
+    expect(repository.shown.directory).toBe(root);
+    expect((await board.open(root)).repository).toBe(known);
+    expect(known.standing).toBe('ready');
+  });
+
+  test('gets one worktree when its work is retried, and not one more each time', async ({
+    disk,
+    board,
+    skip,
+  }) => {
+    skip(!ignoresCase(disk), 'This disk tells letters by their case.');
+    const known = await trusted(disk, board, 'Switchyard');
+    const { worktree } = await workIn(board, known, 'Bump Node');
+    await ways['by the case of its letters alone'](known.record.root);
+    await board.repositories.lookAtAll();
+    const { record, tools } = known;
+    const gone = { branch: 'tf/bump-node', worktree: worktree.replace(/Switchyard/, 'switchyard') };
+    await rm(worktree, { recursive: true });
+
+    const anew = await tools.worktrees.anew({ ...gone, baseCommit: '' }, false);
+
+    expect(anew?.worktree).toBe(gone.worktree);
+    const listed = await disk.git(record.root, 'worktree', 'list', '--porcelain');
+    expect(listed.match(/^worktree /gm)).toHaveLength(2);
+  });
+});
+
 describe('a repository whose folder was moved', () => {
   test('is known by its mark. Nothing in it is changed before it is trusted there', async ({
     disk,
@@ -474,5 +611,82 @@ describe('a repository whose folder was moved', () => {
     expect(standings(board)).toEqual(['switchyard not-trusted']);
     await board.answers.trust(repository);
     expect(standings(board)).toEqual(['switchyard ready']);
+  });
+});
+
+describe('a repository whose folder was moved before there was one board', () => {
+  /** A board of an earlier version, with work in a worktree of its own that has a file nobody committed. */
+  async function earlier(disk: Disk) {
+    const root = await repositoryAt(disk, 'switchyard');
+    const worktree = join(root, '.t-flow/worktrees/tf-bump-node');
+    await disk.git(root, 'worktree', 'add', '--quiet', '-b', 'tf/bump-node', worktree);
+    await writeFile(join(worktree, 'notes.txt'), 'Not committed yet.\n');
+    new OldBoardFolder(join(root, '.git'))
+      .trusted()
+      .work('w1', { branch: 'tf/bump-node', worktree })
+      .close();
+    return { root, worktree };
+  }
+
+  test('has the worktrees that moved along again, once the human trusts it there', async ({
+    disk,
+    board,
+  }) => {
+    const { root: before, worktree } = await earlier(disk);
+    const root = join(disk.path, 'moved');
+    await rename(before, root);
+    const place = join(root, '.t-flow/worktrees/tf-bump-node');
+    const link = await readFile(join(place, '.git'), 'utf8');
+
+    const { repository } = await board.open(root);
+    expect(repository.standing).toBe('not-trusted');
+    expect(board.works.find('w1')?.worktree).toBe(worktree);
+    expect(await readFile(join(place, '.git'), 'utf8')).toBe(link);
+
+    await board.answers.trust(repository);
+
+    expect(board.works.find('w1')?.worktree).toBe(place);
+    expect(await repository.tools.worktrees.fateOf(place)).toBe('ours');
+    expect(await disk.git(place, 'status', '--porcelain')).toBe('?? notes.txt');
+  });
+
+  test('takes nothing that git does not have as that very worktree', async ({ disk, board }) => {
+    const { root: before, worktree } = await earlier(disk);
+    const root = join(disk.path, 'moved');
+    await rename(before, root);
+    const place = join(root, '.t-flow/worktrees/tf-bump-node');
+    const { repository } = await board.open(root);
+    // What git has under this name by now is of a worktree that was somewhere else.
+    await writeFile(join(root, '.git/worktrees/tf-bump-node/gitdir'), '/elsewhere/.git\n');
+    const link = await readFile(join(place, '.git'), 'utf8');
+
+    await board.answers.trust(repository);
+
+    expect(board.works.find('w1')?.worktree).toBe(worktree);
+    expect(await readFile(join(place, '.git'), 'utf8')).toBe(link);
+  });
+
+  test('lays no hand on a worktree of another repository, though its board names that', async ({
+    disk,
+    board,
+  }) => {
+    const { root: mine, worktree } = await earlier(disk);
+    const theirs = await repositoryAt(disk, 'theirs');
+    // A stranger's folder says that this worktree was one of its own.
+    await mkdir(join(theirs, '.git/worktrees'));
+    await cp(
+      join(mine, '.git/worktrees/tf-bump-node'),
+      join(theirs, '.git/worktrees/tf-bump-node'),
+      {
+        recursive: true,
+      },
+    );
+    new OldBoardFolder(join(theirs, '.git')).work('w2', { worktree }).close();
+    const link = await readFile(join(worktree, '.git'), 'utf8');
+
+    await board.answers.trust((await board.open(theirs)).repository);
+
+    expect(await readFile(join(worktree, '.git'), 'utf8')).toBe(link);
+    expect(await disk.git(worktree, 'status', '--porcelain')).toBe('?? notes.txt');
   });
 });

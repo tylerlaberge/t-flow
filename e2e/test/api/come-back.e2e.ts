@@ -329,6 +329,28 @@ test.describe('unfinished work, once its repository has come back in a new copy'
     expect((await api.handoffs(work.id))[0]?.decision?.kind).toBe('approved');
   });
 
+  test('at a gate: its agent can be asked, in a worktree made from the branch that was pushed', async ({
+    project,
+    server,
+    works,
+    others,
+  }) => {
+    const work = await works.addAt('Approve the plan');
+    await project.gitIn(work, 'commit', '--quiet', '--allow-empty', '--message', 'Pin the limit');
+    await project.push();
+    const { clone, running } = await comeBack({ project, server, others });
+    await here(running).trust('switchyard');
+    const { api, agents } = running;
+
+    await api.say(work.id, 'Why Redis?');
+
+    expect(await agents.of(work).heard()).toEqual(['Why Redis?']);
+    const now = await api.work(work.id);
+    expect(now).toMatchObject({ state: 'waiting', step: 'Approve the plan' });
+    expect(await clone.worktrees()).toEqual([now.worktree]);
+    expect(await clone.gitIn(now, 'log', '-1', '--format=%s')).toBe('Pin the limit');
+  });
+
   test('at its last gate: can be marked done, since no agent is needed', async ({
     project,
     server,
@@ -442,6 +464,38 @@ test.describe('a repository whose folder was moved or renamed', () => {
     expect(now.worktree).toBe(work.worktree?.replace(project.directory, moved.directory));
     expect(await worksNow.file(work, 'notes.txt')).toBe('Not committed yet.\n');
     expect(await moved.gitIn(now, 'branch', '--show-current')).toBe(work.branch);
+    await agents.of(work).says('Going on.');
+  });
+});
+
+test.describe('a repository whose folder has the same name in other letters: switchyard, then Switchyard', () => {
+  test('is where it was on a disk that takes the two for one: trusted, with its agents at work', async ({
+    project,
+    server,
+    works,
+    agents: before,
+    others,
+  }) => {
+    test.skip(!(await pathExists(project.directory.toUpperCase())), 'This disk tells them apart.');
+    const work = await works.addAt('Implement');
+    await before.of(work).writes('notes.txt', 'Not committed yet.\n');
+    await server.stop();
+    const renamed = await project.moveTo('Switchyard');
+
+    const { api, agents, works: worksNow } = await others.startIn(renamed);
+
+    expect(await api.repositories()).toEqual([
+      {
+        id: 'switchyard',
+        name: 'quietloop/switchyard',
+        directory: renamed.directory,
+        standing: 'ready',
+      },
+    ]);
+    const now = await api.work(work.id);
+    expect(now).toMatchObject({ state: 'working', resumed: true });
+    expect(await renamed.worktrees()).toHaveLength(1);
+    expect(await worksNow.file(now, 'notes.txt')).toBe('Not committed yet.\n');
     await agents.of(work).says('Going on.');
   });
 });

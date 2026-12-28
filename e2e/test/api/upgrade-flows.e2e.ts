@@ -66,6 +66,30 @@ test.describe('the flows of a second repository that is opened after the upgrade
     });
   });
 
+  test('come along when the id of one is a number, and leave the default as it was', async ({
+    project,
+    others,
+  }) => {
+    const flows = (await flowsOf('ledger.yaml')).replace('  close-the-month:', '  404:');
+    const ledger = await ledgerWith(project, flows);
+
+    const { api } = await others.startIn(project);
+    const before = (await api.flows()).flows.find((flow) => flow.default)?.id;
+    const joined = await new TFlowCli(ledger).start('--no-open');
+
+    expect(joined.exitCode).toBe(0);
+    const after = (await api.flows()).flows;
+    expect(after.map((flow) => flow.id)).toEqual([
+      'github-issue',
+      'quick-fix',
+      'hardened-change',
+      'quick-fix-2',
+      '404',
+    ]);
+    expect(after.find((flow) => flow.default)?.id).toBe(before);
+    expect((await api.in('ledger').listWork()).length).toBeGreaterThan(0);
+  });
+
   test('are there once and for every repository, where the first has the same, word for word', async ({
     project,
     others,

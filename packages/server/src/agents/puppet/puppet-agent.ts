@@ -1,7 +1,7 @@
 import type { Attachment } from '@t-flow/contract';
 import { Refusal } from '../../errors/refusal.js';
 import type { IdGenerator } from '../../system/id-generator.js';
-import { type AgentListener, AgentSession } from '../agent-runtime.js';
+import { type AgentAssignment, type AgentListener, AgentSession } from '../agent-runtime.js';
 import type { PuppetAct } from './puppet-act.js';
 import type { PuppetShell } from './puppet-shell.js';
 
@@ -20,7 +20,7 @@ export class PuppetAgent extends AgentSession {
   private hasNamedItsModel = false;
 
   constructor(
-    work: string,
+    private readonly assignment: Pick<AgentAssignment, 'work' | 'introduction'>,
     /** The id of the model it says it runs with, as it begins its first turn. */
     private readonly model: string,
     private readonly shell: PuppetShell,
@@ -30,7 +30,7 @@ export class PuppetAgent extends AgentSession {
     private readonly onStop: () => void,
   ) {
     super();
-    this.reference = `puppet:${work}`;
+    this.reference = `puppet:${assignment.work}`;
   }
 
   instruct(): Promise<void> {
@@ -143,6 +143,9 @@ export class PuppetAgent extends AgentSession {
         return {};
       case 'fail':
         await this.endingTheTurn(() => this.listener.failed(act.message));
+        return {};
+      case 'start-over':
+        await this.listener.startedOver(this.assignment.introduction.text);
         return {};
       case 'reach-limit':
         await this.endingTheTurn(() =>

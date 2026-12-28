@@ -61,6 +61,30 @@ function boardWithAll(root: string): OldBoardFolder {
     .close();
 }
 
+describe('a repository whose flows cannot be added to those there are', () => {
+  test('is opened all the same, with its board, and T-Flow says which to copy by hand', async ({
+    disk,
+    board,
+  }) => {
+    const flow = (id: string) =>
+      `flows:\n  ${id}:\n    name: ${id}\n    stages: [{ name: Go, steps: [{ name: Go, by: agent, guidance: Go. }] }]\n`;
+    const root = await disk.repository('switchyard');
+    boardWithAll(root);
+    await mkdir(join(root, '.t-flow'), { recursive: true });
+    await writeFile(join(root, '.t-flow/flows.yaml'), flow('close'));
+    await writeFile(board.home.flowsFile, flow('quick'));
+    // Something is where the file is written before it takes the place of the other.
+    await mkdir(`${board.home.flowsFile}.${process.pid}.new`);
+
+    const { repository, told } = await board.open(root);
+
+    expect(repository.standing).toBe('ready');
+    expect(board.works.find('w1')?.title).toBe('Work w1');
+    expect(told.join('\n')).toContain('Could not add "close" of .t-flow/flows.yaml');
+    expect(await readFile(board.home.flowsFile, 'utf8')).toBe(flow('quick'));
+  });
+});
+
 describe('two boards with the same ids, as when a folder was copied whole', () => {
   test('both arrive, each with all of its own: what is named inside is named anew', async ({
     disk,

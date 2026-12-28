@@ -33,6 +33,22 @@ describe('a text that says where files are', () => {
     );
   });
 
+  // What an agent ran is shown to the human, who judges it by what it says.
+  test('loses nothing of a command that has other paths and colons before that of the file', () => {
+    const old = '/code/switchyard/.git/t-flow/files/f2/sketch.png';
+    const now = '/home/dana/.t-flow/x/f2/sketch.png';
+    for (const command of [
+      'Bash echo "error: /x" > /tmp/out && cat FILE',
+      'Bash docker run -v data: /tmp/a: /tmp/b FILE',
+      'Bash cat a: /b "FILE" \'FILE\' --log=FILE',
+      'Bash wc -l <FILE >FILE',
+      'Bash echo "$(cat FILE)" `cat FILE` $(</tmp/a) (FILE)',
+      'Bash printf "- one: %s" /etc/hosts FILE',
+    ]) {
+      expect(moved(command.replaceAll('FILE', old))).toBe(command.replaceAll('FILE', now));
+    }
+  });
+
   test('is left as it is where it names no such file', () => {
     for (const text of [
       '',

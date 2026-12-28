@@ -74,7 +74,8 @@ export class PuppetRuntime extends AgentRuntime {
     const { work, model } = assignment;
     const forget = () => this.agents.delete(work);
     const shell = new PuppetShell(assignment);
-    const puppet = new PuppetAgent(work, this.idOf(model), shell, listener, this.ids, forget);
+    const named = this.idOf(model);
+    const puppet = new PuppetAgent(assignment, named, shell, listener, this.ids, forget);
     this.agents.set(work, puppet);
     return puppet;
   }

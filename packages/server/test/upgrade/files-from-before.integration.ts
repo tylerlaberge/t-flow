@@ -142,6 +142,28 @@ describe('flows in such a checkout, when the home folder has flows already', () 
     expect(again.flows.map(([id]) => id)).toEqual(['quick', 'quick-2', 'close']);
   });
 
+  test('are left to the developer where they cannot be written, who is told which to copy', async ({
+    places,
+  }) => {
+    await writeFile(places.home.flowsFile, `flows:\n${flow('quick', 'Quick fix')}`);
+    await writeFile(
+      places.inCheckout('flows.yaml'),
+      `flows:\n${flow('spike', 'Spike')}${flow('close', 'Close')}`,
+    );
+    const found = await places.find();
+    const takeIn = () => [
+      { name: 'Spike', isForItAlone: true },
+      { name: 'Close', why: 'EACCES: permission denied' },
+    ];
+
+    found.addTo({ takeIn }, { name: 'quietloop/ledger', folder: 'ledger' });
+
+    expect(found.lines).toEqual([
+      'Added the flows of .t-flow/flows.yaml to ~/.t-flow/flows.yaml, for quietloop/ledger alone: Spike.',
+      'Could not add "Close" of .t-flow/flows.yaml to ~/.t-flow/flows.yaml: EACCES: permission denied. Copy it there by hand.',
+    ]);
+  });
+
   test('are left out, and it is said, when the file they are in is not valid', async ({
     places,
   }) => {
@@ -165,7 +187,46 @@ describe('flows and settings in the checkout of a repository that was not', () =
     expect(await places.bring(false)).toEqual([]);
     expect(found.settingsText).toBeNull();
     expect(found.lines).toEqual([
+      'T-Flow does not read .t-flow/flows.yaml: your flows go in ~/.t-flow/flows.yaml, which is not there yet',
+      'T-Flow does not read .t-flow/settings.yaml: your settings go in ~/.t-flow/settings.yaml, which is not there yet',
+    ]);
+  });
+
+  test('are told of with where yours are, when you have some', async ({ places }) => {
+    await writeFile(places.home.flowsFile, FLOWS);
+    await writeFile(places.home.settingsFile, SETTINGS);
+    await writeFile(places.inCheckout('flows.yaml'), FLOWS);
+    await writeFile(places.inCheckout('settings.yaml'), SETTINGS);
+
+    expect((await places.find(false)).lines).toEqual([
       'T-Flow does not read .t-flow/flows.yaml: your flows are in ~/.t-flow/flows.yaml',
+      'T-Flow does not read .t-flow/settings.yaml: your settings are in ~/.t-flow/settings.yaml',
+    ]);
+  });
+});
+
+describe('settings of a repository that was trusted, when T-Flow runs already', () => {
+  test('are not taken, and it is said how to have them after all', async ({ places }) => {
+    await writeFile(places.inCheckout('flows.yaml'), FLOWS);
+    await writeFile(places.inCheckout('settings.yaml'), SETTINGS);
+
+    const found = await FilesFromBefore.find(places.folder, places.home, true, false);
+    await found.copy();
+
+    expect(await readdir(places.home.path)).toEqual(['flows.yaml']);
+    expect(found.lines).toEqual([
+      'Copied .t-flow/flows.yaml to ~/.t-flow: T-Flow reads it there now.',
+      'T-Flow does not read .t-flow/settings.yaml, since it runs already, on the settings it was started with. To have these, copy the file to ~/.t-flow/settings.yaml, then stop T-Flow and start it again.',
+    ]);
+  });
+
+  test('are only said not to be read when you have settings', async ({ places }) => {
+    await writeFile(places.home.settingsFile, SETTINGS);
+    await writeFile(places.inCheckout('settings.yaml'), 'agents:\n  limit: 9\n');
+
+    const found = await FilesFromBefore.find(places.folder, places.home, true, false);
+
+    expect(found.lines).toEqual([
       'T-Flow does not read .t-flow/settings.yaml: your settings are in ~/.t-flow/settings.yaml',
     ]);
   });

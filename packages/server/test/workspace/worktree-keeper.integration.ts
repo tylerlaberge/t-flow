@@ -112,6 +112,96 @@ describe('work whose worktree is gone', () => {
     expect(await keeper.sourceOf(made.branch)).toBe('here');
   });
 
+  // An agent may check out what it likes in its worktree. The branch of its work is what is gone on from.
+  test('gets it from its branch too when its agent had another one checked out there', async ({
+    disk,
+    keeperOf,
+  }) => {
+    const keeper = await keeperOf('switchyard');
+    const made = await keeper.make(order('Bump Node'));
+    await disk.git(made.worktree, 'checkout', '--quiet', '-b', 'try-it');
+    await disk.git(made.worktree, 'commit', '--quiet', '--allow-empty', '--message', 'Tried');
+    await rm(made.worktree, { recursive: true });
+
+    const anew = await keeper.anew(made, false);
+
+    expect(anew).toEqual(made);
+    expect(await disk.git(made.worktree, 'branch', '--show-current')).toBe(made.branch);
+    expect(await disk.git(made.worktree, 'log', '-1', '--format=%s', 'try-it')).toBe('Tried');
+  });
+
+  test('gets one beside it when it was on no branch: git alone still leads to what was committed there', async ({
+    disk,
+    keeperOf,
+  }) => {
+    const keeper = await keeperOf('switchyard');
+    const root = join(disk.path, 'switchyard');
+    const made = await keeper.make(order('Bump Node'));
+    await disk.git(made.worktree, 'checkout', '--quiet', '--detach');
+    await disk.git(made.worktree, 'commit', '--quiet', '--allow-empty', '--message', 'Loose');
+    const loose = await disk.git(made.worktree, 'rev-parse', 'HEAD');
+    await rm(made.worktree, { recursive: true });
+
+    const anew = await keeper.anew(made, false);
+
+    expect(anew).toEqual({ ...made, worktree: `${made.worktree}-2` });
+    expect(await disk.git(anew?.worktree ?? '', 'branch', '--show-current')).toBe(made.branch);
+    const listed = await disk.git(root, 'worktree', 'list', '--porcelain');
+    expect(listed).toContain(`worktree ${made.worktree}\nHEAD ${loose}`);
+  });
+
+  test('gets one beside it when the developer had git lock it, as for a disk that comes and goes', async ({
+    disk,
+    keeperOf,
+  }) => {
+    const keeper = await keeperOf('switchyard');
+    const root = join(disk.path, 'switchyard');
+    const made = await keeper.make(order('Bump Node'));
+    await disk.git(root, 'worktree', 'lock', made.worktree);
+    await rename(made.worktree, join(disk.path, 'unplugged'));
+
+    const anew = await keeper.anew(made, false);
+
+    expect(anew).toEqual({ ...made, worktree: `${made.worktree}-2` });
+    await rename(join(disk.path, 'unplugged'), made.worktree);
+    expect(await keeper.fateOf(made.worktree)).toBe('ours');
+  });
+
+  test('gets it when its branch was being rebased there', async ({ disk, keeperOf }) => {
+    const keeper = await keeperOf('switchyard');
+    const made = await keeper.make(order('Bump Node'));
+    const commit = async (text: string) => {
+      await writeFile(join(made.worktree, 'one.txt'), text);
+      await disk.git(made.worktree, 'add', '.');
+      await disk.git(made.worktree, 'commit', '--quiet', '--message', text);
+    };
+    await commit('Mine');
+    await disk.git(made.worktree, 'checkout', '--quiet', '-b', 'theirs', 'HEAD~1');
+    await commit('Theirs');
+    await disk.git(made.worktree, 'checkout', '--quiet', made.branch);
+    await expect(disk.git(made.worktree, 'rebase', 'theirs')).rejects.toThrow();
+    await rm(made.worktree, { recursive: true });
+
+    const anew = await keeper.anew(made, false);
+
+    expect(await disk.git(anew?.worktree ?? '', 'log', '-1', '--format=%s')).toBe('Mine');
+    expect(await disk.git(anew?.worktree ?? '', 'branch', '--show-current')).toBe(made.branch);
+  });
+
+  test('is in nobody’s way: new work gets a worktree though git still has the deleted one there', async ({
+    disk,
+    keeperOf,
+  }) => {
+    const keeper = await keeperOf('switchyard');
+    const made = await keeper.make(order('Bump Node'));
+    await rm(made.worktree, { recursive: true });
+    await disk.git(join(disk.path, 'switchyard'), 'update-ref', '-d', `refs/heads/${made.branch}`);
+
+    const next = await keeper.make(order('Bump Node'));
+
+    expect(await keeper.fateOf(next.worktree)).toBe('ours');
+  });
+
   test('leaves alone whatever lies at its place, and gets another', async ({ disk, keeperOf }) => {
     const keeper = await keeperOf('switchyard');
     const made = await keeper.make(order('Bump Node'));

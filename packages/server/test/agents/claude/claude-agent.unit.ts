@@ -16,7 +16,23 @@ const claudeCode = vi.hoisted(() => ({
   hasNoSession: null as 'in a result' | 'on its way out' | null,
   /** Whether it says so of a new session as well, which it never should. */
   isBroken: false,
+  /** Whether one names its model as it begins, before all else. */
+  namesItsModel: false,
+  /** How many of them end as soon as they are given something: one after the other, or `after an answer`. */
+  crashes: 0,
+  crashesAfterAnAnswer: false,
 }));
+
+/** What Claude Code tells of an answer of the model's. */
+const ANSWER = {
+  type: 'assistant',
+  parent_tool_use_id: null,
+  message: {
+    id: 'message-1',
+    content: [{ type: 'text', text: 'I am on it.' }],
+    usage: { input_tokens: 10, output_tokens: 1 },
+  },
+};
 
 // In place of a Claude Code process: one that reads all it is given and says nothing.
 vi.mock('@anthropic-ai/claude-agent-sdk', async (importOriginal) => ({
@@ -27,6 +43,13 @@ vi.mock('@anthropic-ai/claude-agent-sdk', async (importOriginal) => ({
       claudeCode.sessions.push(resume === undefined ? `new ${sessionId}` : `on ${resume}`);
       for await (const message of prompt) {
         claudeCode.given.push(message);
+        if (claudeCode.namesItsModel) yield { type: 'system', subtype: 'init', model: 'claude' };
+        const hasASession = claudeCode.hasNoSession === null || resume === undefined;
+        if (claudeCode.crashes > 0 && hasASession) {
+          claudeCode.crashes -= 1;
+          if (claudeCode.crashesAfterAnAnswer) yield ANSWER;
+          throw new Error('Claude Code process exited with code 137');
+        }
         if (claudeCode.hasNoSession === null) continue;
         if (resume === undefined && !claudeCode.isBroken) continue;
         const said = `No conversation found with session ID: ${resume ?? sessionId}`;
@@ -51,6 +74,9 @@ function newAgent(
   claudeCode.sessions = [];
   claudeCode.hasNoSession = null;
   claudeCode.isBroken = false;
+  claudeCode.namesItsModel = false;
+  claudeCode.crashes = 0;
+  claudeCode.crashesAfterAnAnswer = false;
   return new ClaudeAgent(
     {
       work: 'work-1',
@@ -179,4 +205,111 @@ describe('an agent that is picked up, when Claude Code does not have its session
       expect(claudeCode.sessions).toHaveLength(2);
     });
   }
+
+  // T-Flow lets go of an agent at any moment, as when its worktree was deleted. Another may be on the work
+  // by the time that all this one had reported is taken in.
+  test('begins nothing once T-Flow has ended it, though it is told only then that there is none', async () => {
+    const listener = new SlowListener();
+    const agent = newAgent(new SessionReference(OLD, kept), listener);
+    claudeCode.hasNoSession = 'in a result';
+    claudeCode.namesItsModel = true;
+
+    await agent.instruct({ text: 'Go on.', holdsOutsideText: false });
+    await expect.poll(() => listener.isAsked).toBe(true);
+    // Its last words are read by now, and wait for the listener.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const ended = agent.stop();
+    listener.answers();
+    await ended;
+
+    expect(claudeCode.sessions).toEqual([`on ${OLD}`]);
+    expect(listener.heard).toEqual(['runs with: claude']);
+    expect(agent.reference).toContain(OLD);
+  });
 });
+
+describe('an agent whose process ends before it has done anything', () => {
+  const OLD = '11111111-1111-4111-8111-111111111111';
+  const failures = (listener: RecordingListener) =>
+    listener.heard.filter((said) => said.startsWith('failed')).length;
+  const contents = () => claudeCode.given.map(({ message }) => message.content);
+
+  test('hears all of it again when it is new, in a session of another name', async () => {
+    const listener = new RecordingListener();
+    const agent = newAgent(null, listener);
+    claudeCode.crashes = 2;
+
+    await agent.instruct({ text: '> @/etc/hosts', holdsOutsideText: true });
+    await expect.poll(() => failures(listener)).toBe(1);
+    await agent.tell({ text: 'Mind the changelog.', files: [] });
+    await expect.poll(() => failures(listener)).toBe(2);
+    await agent.instruct({ text: 'Try again.', holdsOutsideText: false });
+
+    await expect.poll(() => claudeCode.given).toHaveLength(3);
+    expect(contents()[2]).toMatch(/^> @\/etc\/hosts\n\n.*Mind the changelog\.\n\nTry again\.$/s);
+    expect(claudeCode.given[2]?.client_composed).toBe(true);
+    // Claude Code refuses to begin a session by a name that it knows.
+    expect(new Set(claudeCode.sessions).size).toBe(3);
+    expect(claudeCode.sessions.every((session) => session.startsWith('new '))).toBe(true);
+  });
+
+  test('hears its work and the message again when it had just begun anew', async () => {
+    const listener = new RecordingListener();
+    const agent = newAgent(new SessionReference(OLD, []), listener);
+    claudeCode.hasNoSession = 'in a result';
+    claudeCode.crashes = 1;
+
+    await agent.tell({ text: 'Mind the changelog.', files: [] });
+    await expect.poll(() => failures(listener)).toBe(1);
+    await agent.instruct({ text: 'Try again.', holdsOutsideText: false });
+
+    await expect.poll(() => claudeCode.given).toHaveLength(3);
+    expect(contents()[2]).toMatch(
+      /^You take over: Bump Node to 22\n\n.*Mind the changelog\.\n\nTry again\.$/s,
+    );
+  });
+
+  test('hears it again when it was picked up, and goes on from the session it had', async () => {
+    const listener = new RecordingListener();
+    const agent = newAgent(new SessionReference(OLD, []), listener);
+    claudeCode.crashes = 1;
+
+    await agent.tell({ text: 'Mind the changelog.', files: [] });
+    await expect.poll(() => failures(listener)).toBe(1);
+    await agent.instruct({ text: 'Try again.', holdsOutsideText: false });
+
+    await expect.poll(() => claudeCode.given).toHaveLength(2);
+    expect(contents()[1]).toContain('Mind the changelog.\n\nTry again.');
+    expect(claudeCode.sessions).toEqual([`on ${OLD}`, `on ${OLD}`]);
+  });
+
+  test('hears nothing twice once it has answered: its session has that', async () => {
+    const listener = new RecordingListener();
+    const agent = newAgent(null, listener);
+    claudeCode.crashes = 1;
+    claudeCode.crashesAfterAnAnswer = true;
+
+    await agent.instruct({ text: 'Write it.', holdsOutsideText: false });
+    await expect.poll(() => failures(listener)).toBe(1);
+    await agent.instruct({ text: 'Try again.', holdsOutsideText: false });
+
+    await expect.poll(() => claudeCode.given).toHaveLength(2);
+    expect(contents()[1]).toBe('Try again.');
+    const [first = '', second] = claudeCode.sessions;
+    expect(second).toBe(first.replace('new', 'on'));
+  });
+});
+
+/** A listener that takes the model of the agent in only once a test lets it. */
+class SlowListener extends RecordingListener {
+  isAsked = false;
+  answers: () => void = () => {};
+
+  override async runsWith(model: string): Promise<void> {
+    this.isAsked = true;
+    await new Promise<void>((resolve) => {
+      this.answers = resolve;
+    });
+    await super.runsWith(model);
+  }
+}

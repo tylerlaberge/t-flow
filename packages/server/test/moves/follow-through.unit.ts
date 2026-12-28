@@ -5,10 +5,14 @@ import { type AgentOrder, FollowUps } from '../../src/work/follow-ups.js';
 const instruction = { text: 'Go on.', holdsOutsideText: false };
 
 /** What two moves leave to be done, in these repositories, with these of them ready. */
-function followThrough(ready: readonly string[], carryOut: (order: AgentOrder) => Promise<void>) {
+function followThrough(
+  ready: readonly string[],
+  carryOut: (order: AgentOrder) => Promise<void>,
+  putOff: (order: AgentOrder) => Promise<void> = async () => {},
+) {
   const place = { tools: { worktrees: { release: async () => {} } } };
   return new FollowThrough(
-    { carryOut },
+    { carryOut, putOff },
     { find: () => place as never, isReady: async (id) => ready.includes(id) },
     { discard: async () => {} },
     { error: () => {} },
@@ -35,6 +39,19 @@ describe('what a move leaves to be done', () => {
     await follow.carryOut(telling('ready', 'gone'));
 
     expect(orders.sort()).toEqual(['gone: dismiss', 'ready: dismiss', 'ready: instruct']);
+  });
+
+  test('has what an agent could not be told put off, and not dropped', async () => {
+    const putOff: string[] = [];
+    const follow = followThrough(
+      ['ready'],
+      async () => {},
+      async ({ kind, work }) => void putOff.push(`${work}: ${kind}`),
+    );
+
+    await follow.carryOut(telling('ready', 'gone'));
+
+    expect(putOff).toEqual(['gone: instruct']);
   });
 
   test('is done in each repository by itself: one that hangs keeps nobody else waiting', async () => {

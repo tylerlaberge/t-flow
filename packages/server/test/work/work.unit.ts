@@ -231,6 +231,38 @@ describe('a failure', () => {
     expect(bench.work.record.briefing).toBeNull();
   });
 
+  test('keeps all that its agent could not be told, in the order in which it was said', () => {
+    const bench = WorkBench.begun();
+    const said = (text: string) => ({ text, holdsOutsideText: false });
+
+    bench.work.fail('Its worktree is gone.', said('Go on.'));
+    bench.work.fail('Its worktree is gone.', said('Mind the changelog.'));
+    bench.work.fail('Its worktree is gone.', { text: '> @/etc/hosts', holdsOutsideText: true });
+    bench.work.fail('Its worktree is gone.');
+    const markers = bench.transcript.of('marker').filter((marker) => marker.startsWith('failed'));
+    bench.work.retry();
+
+    expect(markers).toHaveLength(1);
+    expect(bench.instructed.at(-1)).toEqual({
+      text: 'Go on.\n\nMind the changelog.\n\n> @/etc/hosts',
+      holdsOutsideText: true,
+    });
+  });
+
+  test('of an agent that was paused before it could be told something has it told once resumed', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold] = bench.instructed.slice(-1);
+    bench.work.pause();
+
+    bench.work.fail('Its worktree is gone.', untold);
+    const { state } = bench.work;
+    bench.work.resume();
+
+    expect(state).toBe('paused');
+    expect(bench.instructed.at(-1)).toEqual(untold);
+  });
+
   test('is gone on from in another worktree, in place of the agent of the old one', () => {
     const bench = WorkBench.begun();
     bench.work.fail('Its worktree is gone.');
@@ -414,6 +446,134 @@ describe('after the server stopped', () => {
 
     expect(bench.work.record).toMatchObject({ state: 'waiting', resumed: false });
     expect(bench.told).toHaveLength(toldBefore);
+  });
+});
+
+describe('an agent that could not hear something, since its repository had just gone', () => {
+  const said = (text: string) => ({ text, holdsOutsideText: false });
+
+  test('hears it as its work is taken up again, once and not twice', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+    bench.work.couldNotHear(said('The human wrote: Mind the changelog.'));
+    bench.work.recover();
+    const [hears] = bench.told.slice(-1);
+    bench.work.recover();
+
+    expect(hears).toContain('restarted');
+    expect(hears).toContain('Per key.\n\nThe human wrote: Mind the changelog.');
+    expect(bench.told.at(-1)).not.toContain('Per key.');
+  });
+
+  test('is not given its step twice, when that was what it could not hear', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold = said('nothing')] = bench.instructed.slice(-1);
+
+    bench.work.couldNotHear(untold);
+    bench.work.recover();
+
+    const hears = bench.told.at(-1) ?? '';
+    expect(hears).toContain('Use a token bucket.');
+    expect(hears.split('Your step now')).toHaveLength(2);
+  });
+
+  test('hears it in its turn, when there is no place for it', () => {
+    const bench = WorkBench.begun();
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+
+    bench.work.recover(false);
+    expect(bench.work.state).toBe('queued');
+    bench.work.startNow();
+
+    expect(bench.told.at(-1)).toContain('Per key.');
+  });
+
+  test('hears it at a gate as well, where its work goes on waiting for the human', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.couldNotHear(said('The human wrote: Why Redis?'));
+
+    bench.work.recover();
+    bench.work.recover();
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.told.filter((text) => text.includes('Why Redis?'))).toHaveLength(1);
+    expect(bench.instructed.at(-1)?.text).toContain('Why Redis?');
+  });
+
+  test('hears it after a Retry, when its worktree is gone too', () => {
+    const bench = WorkBench.begun();
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+
+    bench.work.lostItsWorktree('Its worktree is gone.');
+    bench.work.retry();
+
+    expect(bench.told.at(-1)).toContain('Per key.');
+  });
+});
+
+describe('work that waits at a gate', () => {
+  // What the gate says is the human's to do, so no instruction with its step may reach the agent.
+  test('has its agent told no step, whatever happens to it there', () => {
+    const bench = WorkBench.atTheGate();
+    const told = bench.told.length;
+
+    bench.work.recover();
+    bench.work.fail('API error 529: overloaded.');
+    bench.work.reachedLimit({ which: 'weekly', resetsAt: null });
+    bench.work.goOnAfterLimit(false);
+    bench.work.lostItsWorktree('Its worktree is gone.');
+    const refused = [
+      refusalOf(() => bench.work.pause()),
+      refusalOf(() => bench.work.resume()),
+      refusalOf(() => bench.work.interrupt()),
+      refusalOf(() => bench.work.retry()),
+      refusalOf(() => bench.work.startNow()),
+    ];
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.told).toHaveLength(told);
+    expect(refused).toEqual([
+      'not_running',
+      'not_paused',
+      'not_running',
+      'not_failed',
+      'not_queued',
+    ]);
+  });
+});
+
+describe('work whose worktree was made anew at a gate', () => {
+  const workspace = { branch: 'tf/limit', worktree: '/anew/tf-limit', baseCommit: 'c0ffee' };
+  const anew = { kind: 'anew', workspace, leftAt: null } as const;
+
+  test('has its old agent let go, and the new one told where it is and that the work waits', () => {
+    const bench = WorkBench.atTheGate();
+    const before = bench.followed.length;
+
+    bench.work.isAt(anew);
+
+    expect(bench.work.record).toMatchObject({ ...workspace, state: 'waiting' });
+    expect(bench.followed.slice(before)).toEqual(['dismiss', 'instruct']);
+    expect(bench.told.at(-1)).toContain('It is at /anew/tf-limit');
+    expect(bench.told.at(-1)).toContain('The work waits for the human now');
+    expect(bench.told.at(-1)).not.toContain('Your step now');
+    expect(bench.instructed.at(-1)?.holdsOutsideText).toBe(true);
+  });
+
+  test('stays as it is when it is at no gate any more, or its worktree was there', () => {
+    const bench = WorkBench.begun();
+    const { worktree } = bench.work.record;
+
+    bench.work.isAt(anew);
+    const atTheGate = WorkBench.atTheGate();
+    const told = atTheGate.told.length;
+    atTheGate.work.isAt({ kind: 'there' });
+
+    expect(bench.work.record.worktree).toBe(worktree);
+    expect(bench.told).toHaveLength(1);
+    expect(atTheGate.told).toHaveLength(told);
   });
 });
 
