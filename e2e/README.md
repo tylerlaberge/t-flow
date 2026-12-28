@@ -24,6 +24,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
 | `test/api/settings-from-others.e2e.ts` | What the settings file cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, what makes a file invalid, and having no flows yet |
+| `test/api/flow-repositories.e2e.ts` | Flows that are for some repositories alone: where they can be followed, and what is the default there |
 | `test/api/add-flow.e2e.ts` | Adding a flow by describing it: Claude writes it, the human looks, and only then is it in the file |
 | `test/api/add-work.e2e.ts` | Adding work, in words or from a GitHub issue, with a branch and a worktree |
 | `test/api/models.e2e.ts` | Which model an agent runs with: picked for the work, named by its flow or the settings |

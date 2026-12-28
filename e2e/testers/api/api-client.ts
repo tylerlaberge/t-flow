@@ -91,9 +91,12 @@ export class ApiClient {
     return this.get('/api/flows');
   }
 
-  /** Has Claude write a flow from a description. Nothing is saved: the answer is a draft. */
+  /**
+   * Has Claude write a flow from a description. Nothing is saved: the answer is a draft. Claude is
+   * told which repository it is asked from.
+   */
   draftFlow(described: DescribedFlow): Promise<FlowDraft> {
-    return this.post('/api/flows/drafts', described);
+    return this.post(this.scoped('/api/flows/drafts'), described);
   }
 
   /** Adds a drafted flow to the flows file. The answer is the flow as the file now has it. */
