@@ -31,11 +31,27 @@ export class BoardRow {
     return this.row.getByRole('link', { name, exact: true });
   }
 
-  /** A button that acts from the row: Retry, Resume, Start now, Pause the agent. */
+  /** A button that acts from the row: Retry, Resume, Start now, Pause the agent, or work that has none yet. */
   action(
-    name: 'Retry' | 'Resume' | 'Start now' | 'Pause the agent' | 'Message the agent',
+    name:
+      | 'Retry'
+      | 'Resume'
+      | 'Start now'
+      | 'Pause the agent'
+      | 'Pause the work'
+      | 'Message the agent',
   ): Locator {
     return this.row.getByRole('button', { name, exact: true });
+  }
+
+  /**
+   * Whether an action can be seen as the row stands, with the pointer elsewhere. A test finds a
+   * button that is there and drawn with no color at all, which a person does not.
+   */
+  async shows(name: Parameters<BoardRow['action']>[0]): Promise<boolean> {
+    return this.action(name).evaluate((button) =>
+      button.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    );
   }
 
   /** The model its agent runs with, by its name: "Opus 5.6". */

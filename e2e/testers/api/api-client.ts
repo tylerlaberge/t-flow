@@ -121,6 +121,18 @@ export class ApiClient {
     return this.post(`/api/work/${id}/resume`);
   }
 
+  /** Pauses every agent there is, and all work that waits for one. Gives the work it paused. */
+  async pauseAll(): Promise<Work[]> {
+    const { work } = await this.post<{ work: Work[] }>('/api/agents/pause-all');
+    return work;
+  }
+
+  /** Resumes all work that is paused, whoever paused it and when. Gives the work it resumed. */
+  async resumeAll(): Promise<Work[]> {
+    const { work } = await this.post<{ work: Work[] }>('/api/agents/resume-all');
+    return work;
+  }
+
   interrupt(id: string): Promise<Work> {
     return this.post(`/api/work/${id}/interrupt`);
   }
