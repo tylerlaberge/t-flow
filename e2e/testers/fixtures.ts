@@ -35,8 +35,12 @@ export interface Options {
   github: GitHubState;
   /** Puppet agents, which a test drives, everywhere but in the live tests. */
   agentRuntime: AgentRuntime;
-  /** What a real agent may do without asking. */
+  /** Whether the server's environment lets puppets in: `T_FLOW_PUPPET=1`. */
+  puppetsLetIn: boolean;
+  /** What a real agent may do without asking, as the settings file says it. */
   agentPermissions: AgentPermissions;
+  /** Whether the server is started with `--allow-bypass`. */
+  allowBypass: boolean;
 }
 
 export interface Testers {
@@ -86,7 +90,9 @@ export const test = base.extend<Testers & Options>({
   heavy: [null, { option: true }],
   github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
+  puppetsLetIn: [true, { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
+  allowBypass: [false, { option: true }],
 
   project: async (
     {
@@ -97,6 +103,7 @@ export const test = base.extend<Testers & Options>({
       heavy,
       github,
       agentRuntime,
+      puppetsLetIn,
       agentPermissions,
     },
     use,
@@ -109,6 +116,7 @@ export const test = base.extend<Testers & Options>({
       heavy,
       github,
       runtime: agentRuntime,
+      puppetsLetIn,
       permissions: agentPermissions,
     });
     await use(project);
@@ -119,8 +127,8 @@ export const test = base.extend<Testers & Options>({
     await use(new TFlowCli(project));
   },
 
-  idleServer: async ({ project }, use) => {
-    const server = new TFlowServer(project);
+  idleServer: async ({ project, allowBypass }, use) => {
+    const server = new TFlowServer(project, { allowBypass });
     await use(server);
     await server.shutDown();
   },

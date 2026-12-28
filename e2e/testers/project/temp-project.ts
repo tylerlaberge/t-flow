@@ -55,6 +55,8 @@ export interface ProjectOptions {
   /** Whether the GitHub CLI is there for the server, and signed in. */
   github: GitHubState;
   runtime: AgentRuntime;
+  /** Whether the server's environment lets puppets run as agents, as only T-Flow's own tests do. */
+  puppetsLetIn: boolean;
   permissions: AgentPermissions;
 }
 
@@ -117,6 +119,7 @@ export class TempProject {
       FAKE_GH_STATE: join(this.root, 'github.json'),
       GIT_CONFIG_GLOBAL: join(this.root, 'gitconfig'),
       SLOW_CHECKS: this.slowChecks.folder,
+      ...(this.options.puppetsLetIn ? { T_FLOW_PUPPET: '1' } : {}),
     };
     if (this.options.runtime === 'puppet') return isolated;
     return {
@@ -253,7 +256,7 @@ export class TempProject {
         `  runtime: ${runtime}`,
         `  limit: ${this.options.agentLimit}`,
         ...(model === null ? [] : [`  model: ${model}`]),
-        ...(runtime === 'claude' ? [`  permissions: ${permissions}`] : []),
+        `  permissions: ${permissions}`,
         ...(heavy === null ? [] : [`  heavy: ${JSON.stringify(heavy)}`]),
         'worktrees:',
         `  directory: ${this.worktreesDirectory}`,

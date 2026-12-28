@@ -35,6 +35,11 @@ export class TFlowCli {
   }
 }
 
+export interface StartOptions {
+  /** Whether `--allow-bypass` is typed at each start: the developer's own word for `bypass`. */
+  allowBypass: boolean;
+}
+
 /**
  * The T-Flow server of one test, started as a developer starts it: `t-flow start` in the
  * repository. A test can stop it cleanly, or kill it as a crash or a power cut would.
@@ -44,7 +49,10 @@ export class TFlowServer {
   private address: string | undefined;
   private log = '';
 
-  constructor(private readonly project: TempProject) {}
+  constructor(
+    private readonly project: TempProject,
+    private readonly options: StartOptions,
+  ) {}
 
   /** `http://localhost:<port>`: the app and its API. */
   get url(): string {
@@ -64,7 +72,9 @@ export class TFlowServer {
   /** Starts on any free port the first time, and on the same one after that, as a developer's would. */
   async start(): Promise<void> {
     const port = this.address ? new URL(this.address).port : '0';
-    const child = spawn(process.execPath, [cliEntry, 'start', '--port', port, '--no-open'], {
+    const typed = ['start', '--port', port, '--no-open'];
+    if (this.options.allowBypass) typed.push('--allow-bypass');
+    const child = spawn(process.execPath, [cliEntry, ...typed], {
       cwd: this.project.directory,
       env: this.project.environment,
       stdio: ['ignore', 'pipe', 'pipe'],

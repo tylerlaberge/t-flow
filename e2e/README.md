@@ -13,6 +13,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | File | What it describes |
 |---|---|
 | `test/api/startup.e2e.ts` | Starting, stopping and finding the server of a repository |
+| `test/api/settings-from-others.e2e.ts` | What the settings file of a repository cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, and what makes a file invalid |
 | `test/api/add-work.e2e.ts` | Adding work, in words or from a GitHub issue, with a branch and a worktree |
 | `test/api/models.e2e.ts` | Which model an agent runs with: picked for the work, named by its flow or the settings |
@@ -40,7 +41,8 @@ The UI tests say what the developer sees and does, in the words of the approved 
 Every test gets a git repository of its own in a temporary folder, and starts a T-Flow server
 in it, as a developer would. Nothing is shared between tests.
 
-- **Agents are puppets.** The tests set `agents.runtime: puppet` in the repository's settings.
+- **Agents are puppets.** The tests set `agents.runtime: puppet` in the repository's settings, and
+  start the server with `T_FLOW_PUPPET=1` in its environment: without it, T-Flow refuses to start.
   An agent then does nothing by itself: the test says what it does (`agent.says(...)`,
   `agent.handsOver(...)`, `agent.asks(...)`), and reads back what T-Flow told it
   (`agent.told()`). The same server code runs Claude when the runtime is `claude`.

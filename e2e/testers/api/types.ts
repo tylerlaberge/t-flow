@@ -318,6 +318,8 @@ export interface Project {
   flowsFile: string;
   version: string;
   agents: { limit: number; running: number; queued: number };
+  /** What an agent may do without asking the human, as the settings in force say it. */
+  permissions: 'auto' | 'accept-edits' | 'ask' | 'bypass';
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];

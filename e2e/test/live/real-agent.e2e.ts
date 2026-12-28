@@ -132,7 +132,7 @@ test.describe('a real agent, with a model picked for its work', () => {
 });
 
 test.describe('a real agent, when the server is killed', () => {
-  test.use({ agentPermissions: 'bypass' });
+  test.use({ agentPermissions: 'bypass', allowBypass: true });
 
   test('waits to be resumed when it was in a command, then finishes its step', async ({
     api,

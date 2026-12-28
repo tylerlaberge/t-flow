@@ -100,6 +100,11 @@ export class TFlowApp {
     return this.statusBar.getByRole('status', { name: 'Heavy commands' });
   }
 
+  /** What agents may do without asking, in the status bar: `permissions auto`. */
+  get permissions(): Locator {
+    return this.statusBar.getByRole('status', { name: 'Permissions' });
+  }
+
   /** The banner shown while the server cannot be reached. */
   get linkLost(): Locator {
     return this.page.getByRole('alert').filter({ hasText: 'Link lost' });
