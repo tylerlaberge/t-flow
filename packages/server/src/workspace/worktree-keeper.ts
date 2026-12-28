@@ -52,7 +52,8 @@ export class WorktreeKeeper {
           : await this.named(order.branch);
       const baseCommit = await this.repository.headCommit();
       const worktree = await this.freePath(branch);
-      await this.repository.git.read(
+      // The files of a partial clone are fetched as they are needed, and here all of them are.
+      await this.repository.git.thatFetches.read(
         'worktree',
         'add',
         '--quiet',

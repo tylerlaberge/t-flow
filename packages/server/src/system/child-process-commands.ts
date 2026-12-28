@@ -10,7 +10,11 @@ export class ChildProcessCommands extends Commands {
       execFile(
         program,
         [...args],
-        { cwd: options.cwd, maxBuffer: MOST_OUTPUT_BYTES },
+        {
+          cwd: options.cwd,
+          maxBuffer: MOST_OUTPUT_BYTES,
+          env: { ...process.env, ...options.environment },
+        },
         (error, stdout, stderr) => {
           if (error?.code === 'ENOENT') {
             resolve({ ran: false });

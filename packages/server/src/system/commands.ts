@@ -5,6 +5,8 @@ export type CommandResult =
 export interface RunOptions {
   /** The folder to run the program in. */
   cwd: string;
+  /** What its environment holds besides T-Flow's own. */
+  environment?: Readonly<Record<string, string>>;
 }
 
 /** Runs the programs T-Flow leans on: git, gh, the browser. */
