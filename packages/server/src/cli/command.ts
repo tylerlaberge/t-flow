@@ -8,6 +8,8 @@ export type Outcome = number | 'serving';
 export interface CommandSetting {
   /** The folder the command was run in. */
   directory: string;
+  /** The environment it was run in. */
+  environment: Readonly<Record<string, string | undefined>>;
   terminal: Terminal;
   commands: Commands;
 }

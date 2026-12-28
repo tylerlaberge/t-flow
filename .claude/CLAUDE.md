@@ -50,7 +50,12 @@ are told. Whoever asked for the move waits for all of it.
 
 **The agent runtime is a port.** `AgentRuntime`, `AgentSession` and `AgentListener` are all
 T-Flow knows of an agent. `claude` fills the port with the Agent SDK. `puppet` fills it for the
-tests, which say what each agent does.
+tests, which say what each agent does, and only where the environment has `T_FLOW_PUPPET=1`.
+
+**The settings file may ask, and the person decides.** `settings.yaml` comes with a repository that
+a stranger may have written. What would hand them the machine, `permissions: bypass` and the
+puppets, is refused at the start until whoever starts T-Flow says so too: `StartConsent` decides
+it, before anything is written or run. The status bar shows the permissions in force.
 
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
@@ -130,6 +135,9 @@ claude plugin validate .
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
     makes is a computed value on a store. Find things in tests as a person does, by role and name.
 12. **The design's CSS is not edited in the app.** What the app adds goes in `styles/app`.
+13. **A file of the repository never loosens a check on agents by itself.** A setting that would
+    goes through `settings/start-consent.ts`, and needs a word that no committed file can hold: a
+    flag typed at the start, or the environment.
 
 ## Gotchas
 

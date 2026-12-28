@@ -160,9 +160,20 @@ worktrees:
 | `auto`         | Whatever Claude Code's auto mode finds safe. It asks you only what it cannot decide |
 | `accept-edits` | Edits to files of its own worktree. Every command that changes something asks  |
 | `ask`          | Nothing that changes something                                                 |
-| `bypass`       | Everything, with no check at all                                               |
+| `bypass`       | Everything, with no check at all. It needs your word at each start: see below  |
 
-Whatever the setting, an agent's own questions to you still reach you.
+Whatever the setting, an agent's own questions to you still reach you. The bar along the bottom
+of the app shows the setting in force, as `permissions auto`, and shows `bypass` in amber.
+
+The settings file comes with the repository, so `bypass` in it may be the choice of whoever wrote
+it, and not yours. With `bypass` in the file, `t-flow start` refuses to start and says why. If you
+mean it, say so yourself, each time you start:
+
+```
+t-flow start --allow-bypass
+```
+
+The flag changes nothing when the file says anything else.
 
 ### Heavy commands
 
@@ -192,6 +203,8 @@ The plugin runs these for you, and you can run them yourself in a repository:
 
 ```
 t-flow start [--port <number>] [--no-open]   start the server, and open the app
+             [--allow-bypass]                let agents run with no permission checks,
+                                             when the settings say bypass
 t-flow status                                say where the server is
 t-flow stop                                  stop the server
 t-flow settings                              print the settings in force

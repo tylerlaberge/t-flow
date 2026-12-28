@@ -145,6 +145,7 @@ export class TFlowServer {
       baseBranch,
       flowsFile: folder.named('flows.yaml'),
       limit,
+      permissions: settings.agents.permissions,
       works,
       usage,
       plan,

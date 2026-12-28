@@ -1,4 +1,4 @@
-import { type Project, type Usage, VERSION } from '@t-flow/contract';
+import { type AgentPermissions, type Project, type Usage, VERSION } from '@t-flow/contract';
 import type { WorkRepository } from '../board/work.repository.js';
 import type { HeavyTurns } from '../heavy/heavy-turns.js';
 import type { Clock } from '../system/clock.js';
@@ -18,6 +18,8 @@ export interface ProjectParts {
   flowsFile: string;
   /** How many agents may run at once. */
   limit: number;
+  /** What they may do without asking. */
+  permissions: AgentPermissions;
   works: WorkRepository;
   usage: UsageRepository;
   plan: PlanGauge;
@@ -50,6 +52,7 @@ export class ProjectSummary {
       flowsFile: this.parts.flowsFile,
       version: VERSION,
       agents: { limit: this.parts.limit, running, queued },
+      permissions: this.parts.permissions,
       needsYou,
       checks: checks.all,
       usageToday: this.usageToday(),

@@ -8,6 +8,12 @@ export interface StartupCheck {
   text: string;
 }
 
+/**
+ * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
+ * edits to its own files, nothing, or anything.
+ */
+export type AgentPermissions = 'auto' | 'accept-edits' | 'ask' | 'bypass';
+
 export interface Project {
   /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
   repository: string;
@@ -17,6 +23,8 @@ export interface Project {
   flowsFile: string;
   version: string;
   agents: { limit: number; running: number; queued: number };
+  /** The setting in force: `bypass` only when whoever started the server allowed it. */
+  permissions: AgentPermissions;
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];

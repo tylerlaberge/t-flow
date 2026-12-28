@@ -5,6 +5,7 @@ import { ServerFile } from '../server/server-file.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import { type Machine, TFlowServer } from '../server/t-flow-server.js';
 import { SettingsFile } from '../settings/settings-file.js';
+import { StartConsent } from '../settings/start-consent.js';
 import { Repository } from '../workspace/repository.js';
 import { Browser } from './browser.js';
 import type { CommandSetting, Outcome } from './command.js';
@@ -17,6 +18,8 @@ export interface StartOptions {
   port: number | null;
   /** Whether to open the app in the browser. */
   open: boolean;
+  /** Whether agents may run with no permission checks, when the settings ask for it. */
+  allowsBypass: boolean;
 }
 
 /**
@@ -30,7 +33,7 @@ export class StartCommand {
   ) {}
 
   async run(options: StartOptions): Promise<Outcome> {
-    const { directory, terminal, commands } = this.setting;
+    const { directory, environment, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
     const folder = new TFlowFolder(repository.root);
     const serverFile = new ServerFile(folder.serverFile, repository.root);
@@ -41,6 +44,12 @@ export class StartCommand {
     }
 
     const settings = await new SettingsFile(folder, repository.root).read();
+    const consent = new StartConsent(folder.named('settings.yaml'), {
+      allowsBypass: options.allowsBypass,
+      environment,
+    });
+    // Before anything is written or started: a refusal leaves the repository as it was.
+    consent.check(settings);
     await folder.prepare();
     const flowsName = folder.named('flows.yaml');
     const flows = new FlowsFile(folder.flowsFile, flowsName, new FlowsReader(flowsName));
@@ -57,6 +66,8 @@ export class StartCommand {
     );
     await serverFile.write({ pid: process.pid, url: server.url });
     this.stopOnSignal(server, serverFile);
+    const warning = consent.warning(settings);
+    if (warning) terminal.say(warning);
     terminal.say(`T-Flow is listening at ${server.url}`);
     if (options.open) await new Browser(commands, repository.root).open(server.url);
     return 'serving';

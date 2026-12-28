@@ -3,6 +3,7 @@ import { makeAutoObservable } from 'mobx';
 import type { SessionMemory } from '../../services/browser/session-memory';
 import type { LinkStore } from '../link/link-store';
 import { LimitReading } from '../project/limit-reading';
+import { PermissionsReading } from '../project/permissions-reading';
 import type { ProjectStore } from '../project/project-store';
 import type { UsageLevel } from '../project/usage-level';
 import { dollars, tokens } from '../project/usage-reading';
@@ -121,6 +122,13 @@ export class ShellStore {
       reading: `${heavy.running}/${heavy.limit}`,
       waiting: heavy.waiting > 0 ? `${heavy.waiting} waiting` : null,
     };
+  }
+
+  /** What agents may do without asking. `null` while the link is lost: the next server may differ. */
+  get permissions(): PermissionsReading | null {
+    const permissions = this.stores.project.project?.permissions;
+    if (!permissions || this.stores.link.isLost) return null;
+    return new PermissionsReading(permissions);
   }
 
   /** What was restored, while the server says so and the human has not dismissed it. */

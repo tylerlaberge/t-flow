@@ -2,11 +2,14 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
 import { UsageMeter } from '../../components/meter/usage-meter';
 
-/** The bar along the bottom: the link to the server, the plan's limits, the day's cost, the version. */
+/**
+ * The bar along the bottom: the link to the server, what agents may do without asking, the plan's
+ * limits, the day's cost, the version.
+ */
 export const StatusBar = observer(function StatusBar() {
   const { link, shell } = useStores();
   const usage = shell.usageToday;
-  const heavy = shell.heavyCommands;
+  const { heavyCommands: heavy, permissions } = shell;
   return (
     <footer className="tf-status">
       <span className={link.isLost ? 'tf-status__item is-lost' : 'tf-status__item'}>
@@ -14,6 +17,15 @@ export const StatusBar = observer(function StatusBar() {
         <b>{link.word}</b> {link.host}
         {link.isLost && link.lastHeard && ` · last heard ${link.lastHeard}`}
       </span>
+      {permissions && (
+        <output
+          className={permissions.isWarning ? 'tf-status__item is-warning' : 'tf-status__item'}
+          aria-label="Permissions"
+          title={permissions.inWords}
+        >
+          permissions <b>{permissions.name}</b>
+        </output>
+      )}
       {shell.limits.map((level) => (
         <span className="tf-status__item" key={level.name}>
           <UsageMeter level={level} />
@@ -38,7 +50,7 @@ export const StatusBar = observer(function StatusBar() {
       <button className="tf-status__item" type="button" onClick={shell.openKeys}>
         <span className="tf-kbd">?</span> keys
       </button>
-      <span className="tf-status__item">
+      <span className="tf-status__item tf-status__version">
         T-FLOW <b>{shell.version}</b>
       </span>
     </footer>

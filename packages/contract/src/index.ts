@@ -4,7 +4,7 @@ export type { Actor, Flow, FlowInput, Flows, FlowsProblem, Stage, Step } from '.
 export type { Model, ModelAsker, Models, WorkModel } from './models/model.js';
 export type { IssuePreview } from './project/issue-preview.js';
 export type { LimitUsage, PlanUsage } from './project/plan-usage.js';
-export type { Project, StartupCheck } from './project/project.js';
+export type { AgentPermissions, Project, StartupCheck } from './project/project.js';
 export { VERSION } from './project/version.js';
 export type { Entry, EntryKind, EntryOf, Marker, ToolState } from './session/entry.js';
 export type { MessageReceipt, QueuedMessage, SendMessage, Session } from './session/session.js';

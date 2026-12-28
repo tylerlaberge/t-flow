@@ -396,6 +396,17 @@
 .tf-status__item.is-lost b {
   color: inherit;
 }
+/* Something about how T-Flow runs that the human should not lose sight of. */
+.tf-status__item.is-warning b {
+  color: var(--tf-you);
+}
+/* What agents may do without asking has its place in the bar at any width. Where the bar is full,
+   the version makes room for it: the wordmark at the top says it too. */
+@media (max-width: 1199px) {
+  .tf-status__version {
+    display: none;
+  }
+}
 
 /* ── How much of something is used: the plan's limits, and an agent's context ── */
 .tf-usage {
