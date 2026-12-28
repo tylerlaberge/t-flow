@@ -48,6 +48,9 @@ message from you. The message that carries it, with your note and the guidance o
 is delivered as plain text: an `@file` in it attaches nothing, and a `/command` runs nothing. This
 holds for that one message, and not for what you tell the agent later.
 
+**A picture in what an agent or an issue writes is shown as a link**, so that nothing is fetched
+from another site until you click. Files attached to the work are shown in place.
+
 **An agent's step** ends when the agent hands its work over: a title, a summary, links and
 attachments, such as a recording of the feature working. If the next step is yours, the work stops
 there. That is a gate.

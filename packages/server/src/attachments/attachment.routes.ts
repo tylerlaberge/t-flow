@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Refusal } from '../errors/refusal.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import { POLICY_OF_AN_ATTACHMENT } from '../http/security-headers.js';
 import type { AttachmentDesk, IncomingFile } from './attachment-desk.js';
 import { ByteRange } from './byte-range.js';
 import type { FileStore } from './file-store.js';
@@ -43,13 +44,10 @@ export class AttachmentRoutes extends Routes {
         this.input.read(AttachmentAddress, request.params).id,
       );
       const range = ByteRange.of(this.input.read(RangeHeader, request.headers).range, size);
-      // A file an agent attached is never trusted as a page of the app: it is shown as the kind
-      // of file it says it is, and a document among them runs no script here.
       reply
         .type(mediaType)
         .header('accept-ranges', 'bytes')
-        .header('x-content-type-options', 'nosniff')
-        .header('content-security-policy', 'sandbox')
+        .header('content-security-policy', POLICY_OF_AN_ATTACHMENT)
         .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(name)}`);
       if (range === 'unsatisfiable') {
         return reply.status(416).header('content-range', `bytes */${size}`).send();

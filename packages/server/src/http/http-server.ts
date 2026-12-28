@@ -1,11 +1,12 @@
 import multipart from '@fastify/multipart';
-import fastify, { type FastifyInstance } from 'fastify';
+import fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
 import type { ErrorReplies } from './error-replies.js';
 import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
+import { SECURITY_HEADERS } from './security-headers.js';
 import type { WebApp } from './web-app.js';
 
 /** The largest file a human may attach. */
@@ -28,7 +29,16 @@ export class HttpServer {
     private readonly ownAddress: OwnAddress,
   ) {
     // Open event streams never end by themselves: closing the server closes them.
-    this.app = fastify({ forceCloseConnections: true, bodyLimit: MOST_BODY_BYTES });
+    this.app = fastify({
+      forceCloseConnections: true,
+      bodyLimit: MOST_BODY_BYTES,
+      // An address that cannot be read reaches no route, and no hook either.
+      frameworkErrors: (error, _request, reply) => {
+        this.protect(reply);
+        errors.answer(error, reply);
+      },
+    });
+    this.protectEveryAnswer();
     this.letInOnlyThisMachine();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
     errors.register(this.app);
@@ -49,6 +59,19 @@ export class HttpServer {
 
   close(): Promise<void> {
     return this.app.close();
+  }
+
+  /** Before anything else, so that a refusal carries the headers as well. */
+  private protectEveryAnswer(): void {
+    this.app.addHook('onRequest', async (_request, reply) => this.protect(reply));
+  }
+
+  /**
+   * Sets the headers on the response itself, where they also reach an answer that a route writes
+   * by hand, as it does a stream. A route that sets one of them for its answer goes before.
+   */
+  private protect(reply: FastifyReply): void {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) reply.raw.setHeader(name, value);
   }
 
   /** Every request, to any route, is first asked whether it was meant for this server. */

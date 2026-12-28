@@ -142,6 +142,10 @@ claude plugin validate .
 10. **Only this machine may call the server.** `http/own-address.ts` refuses a request addressed
     to another host or sent from another site's page, because the server starts agents that run
     commands. Keep every route behind it.
+    `http/security-headers.ts` holds what every answer tells the browser: no other site may frame
+    it, and a page loads only what the server serves. Something new the app loads must be allowed
+    there, and the UI tests fail on what it forbids. Text an agent or an issue wrote is drawn by
+    `Markdown`, which fetches nothing: an image is a link.
 11. **In the app, components use stores and stores use services.** A component never calls a
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
     makes is a computed value on a store. Find things in tests as a person does, by role and name.
