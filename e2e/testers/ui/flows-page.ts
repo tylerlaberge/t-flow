@@ -1,12 +1,22 @@
 import type { Locator, Page } from '@playwright/test';
 import { Timeline } from './timeline.js';
 
-/** The Flows view: each configured flow, drawn and tabled. Read only. */
+/** The Flows view: each configured flow, drawn and tabled, and the button that adds one. */
 export class FlowsPage {
   constructor(private readonly page: Page) {}
 
   get heading(): Locator {
     return this.page.getByRole('heading', { level: 1, name: 'Flows' });
+  }
+
+  /** Opens the Add a flow form. */
+  get addFlow(): Locator {
+    return this.page.getByRole('main').getByRole('button', { name: 'Add a flow' });
+  }
+
+  /** What the view says in place of flows, while the repository has none. */
+  get noFlowsHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'No flows yet.' });
   }
 
   /** The flows file, by its path in the repository. */

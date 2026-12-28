@@ -5,6 +5,9 @@ import { EventStream } from './event-stream.js';
 import type {
   AddWork,
   Attachment,
+  DescribedFlow,
+  Flow,
+  FlowDraft,
   Flows,
   Handoff,
   History,
@@ -62,6 +65,16 @@ export class ApiClient {
 
   flows(): Promise<Flows> {
     return this.get('/api/flows');
+  }
+
+  /** Has Claude write a flow from a description. Nothing is saved: the answer is a draft. */
+  draftFlow(described: DescribedFlow): Promise<FlowDraft> {
+    return this.post('/api/flows/drafts', described);
+  }
+
+  /** Adds a drafted flow to the flows file. The answer is the flow as the file now has it. */
+  addFlow(draft: Pick<FlowDraft, 'yaml'>): Promise<Flow> {
+    return this.post('/api/flows', { yaml: draft.yaml });
   }
 
   /** The models an agent can run with, and the one it gets when none is named. */

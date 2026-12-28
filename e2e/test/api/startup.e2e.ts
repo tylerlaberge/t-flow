@@ -39,35 +39,25 @@ test.describe('starting T-Flow', () => {
 test.describe('the first start in a repository', () => {
   test.use({ flows: null });
 
-  test('writes the default flows file, for the developer to edit', async ({ project, api }) => {
-    const { flows } = await api.flows();
+  test('brings no flows of its own, and writes no flows file', async ({ project, api }) => {
+    const { flows, problem } = await api.flows();
 
-    expect(await project.exists('.t-flow/flows.yaml')).toBe(true);
-    expect(flows.map((flow) => flow.name)).toEqual(['GitHub issue', 'One-off task']);
-    expect(flows[0]?.stages.map((stage) => stage.name)).toEqual([
-      'Plan',
-      'TDD',
-      'Develop',
-      'Review',
-      'Merge',
-    ]);
+    expect(flows).toEqual([]);
+    expect(problem).toBeNull();
+    expect(await project.exists('.t-flow/flows.yaml')).toBe(false);
   });
 
-  test('its two flows take a GitHub issue, and a description', async ({ api }) => {
-    const { flows } = await api.flows();
-
-    expect(flows.map((flow) => [flow.name, flow.input, flow.default])).toEqual([
-      ['GitHub issue', 'issue', true],
-      ['One-off task', 'description', false],
-    ]);
-  });
-
-  test('says that it wrote the file', async ({ server }) => {
-    expect(server.output).toContain('Wrote .t-flow/flows.yaml');
+  test('says that there are no flows yet, and where one is added', async ({ server }) => {
+    expect(server.output).toContain('No flows yet: add one on the Flows page of the app.');
+    expect(server.output).not.toContain('Wrote .t-flow/flows.yaml');
   });
 });
 
 test.describe('a later start', () => {
+  test('says nothing of flows when the repository has some', async ({ server }) => {
+    expect(server.output).not.toContain('No flows yet');
+  });
+
   test('never overwrites the flows file that is there', async ({ project, server }) => {
     const before = await project.read('.t-flow/flows.yaml');
 

@@ -18,7 +18,8 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
 | `test/api/settings-from-others.e2e.ts` | What the settings file of a repository cannot put in force alone: no permission checks, and puppets |
-| `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, and what makes a file invalid |
+| `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, what makes a file invalid, and a repository with no flows yet |
+| `test/api/add-flow.e2e.ts` | Adding a flow by describing it: Claude writes it, the human looks, and only then is it in the file |
 | `test/api/add-work.e2e.ts` | Adding work, in words or from a GitHub issue, with a branch and a worktree |
 | `test/api/models.e2e.ts` | Which model an agent runs with: picked for the work, named by its flow or the settings |
 | `test/api/stages.e2e.ts` | Moving through a flow: handoffs, gates, approving, finishing |
@@ -37,8 +38,9 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/response-headers.e2e.ts` | What every answer tells the browser may be done with it |
 
 The UI tests say what the developer sees and does, in the words of the approved design
-(`design/mockup`). Start with `board`, `timeline` and `gates`. Each of them also fails when the
-app needs something that its own Content-Security-Policy forbids.
+(`design/mockup`). Start with `board`, `timeline` and `gates`. `no-flows` and `add-flow` are the
+two the design does not show: a repository before its first flow, and the form that adds one. Each
+UI test also fails when the app needs something that its own Content-Security-Policy forbids.
 
 `test/live` runs a real Claude agent. It is small, slow, and off unless asked for.
 
@@ -52,6 +54,9 @@ in it, as a developer would. Nothing is shared between tests.
   An agent then does nothing by itself: the test says what it does (`agent.says(...)`,
   `agent.handsOver(...)`, `agent.asks(...)`), and reads back what T-Flow told it
   (`agent.told()`). The same server code runs Claude when the runtime is `claude`.
+- **So is Claude as the writer of flows.** A request for a flow waits until the test says what
+  Claude wrote (`flowWriter.writes(...)`, with the flows of `testers/flow/written-flows.ts`), and
+  the test reads back what Claude was asked (`flowWriter.asked()`).
 - **Every caller shows the key.** The server prints it as it starts. `ApiClient.fetch` sends it with
   each request, and the `app` fixture gives it to the browser. A test of who has no key makes an
   `ApiClient` without a cookie, or has the app `loseKey()`.

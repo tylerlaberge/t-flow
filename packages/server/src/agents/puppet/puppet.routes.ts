@@ -7,11 +7,13 @@ import { PuppetActSchema } from './puppet-act.js';
 import type { PuppetActResult } from './puppet-agent.js';
 import { PuppetPlanSchema } from './puppet-plan.js';
 import type { PuppetRuntime } from './puppet-runtime.js';
+import { PuppetAnswerSchema } from './puppet-writer.js';
 
 /**
  * `POST /puppet/agents/:id/acts`: the strings of the puppet agents, for tests to pull. And
- * `POST /puppet/plan`: how much of a Claude plan is used, for tests to say. They exist only
- * while the runtime is `puppet`.
+ * `POST /puppet/plan`: how much of a Claude plan is used, for tests to say. And
+ * `/puppet/flow-writer`: what Claude was asked to write, and what it answers. They exist only while
+ * the runtime is `puppet`.
  */
 export class PuppetRoutes extends Routes {
   constructor(
@@ -35,6 +37,16 @@ export class PuppetRoutes extends Routes {
 
     app.post('/puppet/plan', (request) => {
       this.runtime.planUses(this.input.read(PuppetPlanSchema, request.body).usage);
+      return {};
+    });
+
+    app.get('/puppet/flow-writer/requests', () => {
+      const { asked, waiting } = this.runtime.writer;
+      return { asked, waiting };
+    });
+
+    app.post('/puppet/flow-writer/answers', (request) => {
+      this.runtime.writer.answer(this.input.read(PuppetAnswerSchema, request.body));
       return {};
     });
   }

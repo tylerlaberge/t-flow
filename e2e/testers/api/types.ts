@@ -40,6 +40,22 @@ export interface Flows {
   problem: { message: string; issues: string[] } | null;
 }
 
+/** What Claude is asked to write a flow from. */
+export interface DescribedFlow {
+  /** The flow in the human's own words. */
+  description: string;
+  /** For a draft the human wants changed: the draft as it is, and what to change in it. */
+  revises?: { yaml: string; changes: string };
+}
+
+/** A flow Claude wrote that is in no file yet: for the human to look at, change or add. */
+export interface FlowDraft {
+  /** The flow as it would be written: a flows file that holds this one flow. */
+  yaml: string;
+  /** The same flow, read as any flow of the file is. */
+  flow: Flow;
+}
+
 /**
  * Where a piece of work stands.
  * - `queued`: waits for a free agent.

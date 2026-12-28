@@ -15,6 +15,14 @@ GitHub issue or a description), the stages, the steps, who does each (`agent` or
 the agent is told, and where a request for changes returns. The Add work form asks only for what
 the chosen flow takes. A piece of work keeps the flow it was added with.
 
+**T-Flow brings no flows.** A repository has none until the human adds one, and that is a state, not
+a problem: a flows file that is missing, or holds none, reads as no flows. `FlowDrafts` has Claude
+write a flow from a description. `FlowRequest` is all Claude is told, since it gets no tools and no
+file, and the manual in it is the one at the top of a flows file. `LoneFlow` reads the answer by the
+rules of the file, and one that breaks a rule goes back to Claude with every problem. A draft is
+stored nowhere: the human sees it, and only `FlowsFile.add` saves it. `FlowsText` puts it in as
+text, because the file is the developer's, comments and all.
+
 **The nearest model wins.** The one picked for the work, its flow's, the settings', then Claude
 Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a
 piece of work shows is the one its agent reports, which may be another.
@@ -49,7 +57,7 @@ SQLite transaction, then the app is told through the stream of events, then agen
 are told. Whoever asked for the move waits for all of it.
 
 **The agent runtime is a port.** `AgentRuntime`, `AgentSession` and `AgentListener` are all
-T-Flow knows of an agent. `claude` fills the port with the Agent SDK. `puppet` fills it for the
+T-Flow knows of an agent. The runtime also writes a text on request, with no agent: a flow. `claude` fills the port with the Agent SDK. `puppet` fills it for the
 tests, which say what each agent does, and only where the environment has `T_FLOW_PUPPET=1`.
 
 **The settings file may ask, and the person decides.** `settings.yaml` comes with a repository that
@@ -107,7 +115,7 @@ packages/server     the server and the `t-flow` command
   src/moves         the unit of change: decide, save, announce, follow through
   src/board         what the human does to work; src/session, handoffs, attachments beside it
   src/agents        the runtime port, the pool, and the `claude` and `puppet` runtimes
-  src/flows         the flows file: read, validated, watched
+  src/flows         the flows file: read, validated, watched, added to; and Claude's drafts of a flow
   src/limits        the hold a reached limit of the Claude plan puts on every agent
   src/models        which model an agent is started with, and the ones there are
   src/workspace     git: branches and worktrees; src/github: the `gh` command
@@ -119,7 +127,7 @@ packages/server     the server and the `t-flow` command
 packages/web        the app
   src/services      the API, the stream of events, the browser
   src/stores        one store per view or part of one, and the pure classes they decide with
-  src/views         the board, a piece of work, flows, add work, the frame around them
+  src/views         the board, a piece of work, flows, the two forms that add, the frame around them
   src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
 e2e                 end-to-end tests: test/api, test/ui, test/live, and testers/ (the harness)
 skills, agents, bin, .claude-plugin   the Claude Code plugin

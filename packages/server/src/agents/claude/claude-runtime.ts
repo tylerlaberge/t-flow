@@ -6,11 +6,13 @@ import {
   AgentRuntime,
   type AgentSession,
   type RuntimeCheck,
+  type WritingRequest,
 } from '../agent-runtime.js';
 import { type AgentMachine, ClaudeAgent } from './claude-agent.js';
 import { ClaudeConversation, type SignIn } from './claude-conversation.js';
 import type { ClaudeSetup } from './claude-launch.js';
 import { ClaudeSettings } from './claude-settings.js';
+import { ClaudeWriter } from './claude-writer.js';
 import { inTime } from './in-time.js';
 import { ModelList, type OfferedModel } from './model-list.js';
 import { PlanFollower } from './plan-follower.js';
@@ -88,6 +90,12 @@ export class ClaudeRuntime extends AgentRuntime {
     );
     follower.start();
     return () => follower.stop();
+  }
+
+  /** With no model named it is the one an agent would get, a project's own choice included. */
+  async write({ text, model }: WritingRequest, until: AbortSignal): Promise<string> {
+    const writer = new ClaudeWriter(this.machine, this.directory);
+    return writer.write({ text, model: model ?? (await this.settings.model()) }, until);
   }
 
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {

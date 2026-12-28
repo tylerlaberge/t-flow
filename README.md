@@ -3,6 +3,10 @@
 Run several [Claude Code](https://claude.com/claude-code) agents at once, each taking one piece of
 work through the stages you configure, and stopping at every gate until you say go.
 
+[![T-Flow in a minute: a flow is described and Claude writes it, three agents start on work, one of them stops at a gate and is approved, and the board shows what waits.](docs/demo.gif)](docs/demo.mp4)
+
+*A real session in a minute, with the waits sped up. [Watch it as a video](docs/demo.mp4).*
+
 T-Flow is a local app: a small server and a page in your browser. Each piece of work is a row with
 a timeline of its stages. A step is done by the **Agent** or by **You**: the agent writes a plan
 and you approve it, the agent writes the tests and you review them, and so on to the merge. Open
@@ -132,9 +136,18 @@ you are about to run. A clone is asked about anew, and so is a repository you co
 
 ## Flows
 
-The first start writes `.t-flow/flows.yaml` with two flows, for you to edit: one for work from a
-GitHub issue, and one for a task you describe. T-Flow reads the file again whenever you save it.
-Work already on the board keeps the flow it started with.
+A flow is the stages a piece of work goes through, and the gates where it waits for you. A
+repository starts with none, and T-Flow brings none: you add the first before you add any work.
+
+**Add a flow** by describing it, on the board or on the Flows page: what the work is, what the agent
+does, and where you want to approve. Two examples are there to start from. Claude writes the flow,
+and you see it drawn, with what the agent is told at each step. Say what to change as often as you
+like: nothing is saved until you press Add flow. Claude writes with the model your agents run with,
+reads nothing of the repository, and counts against the same usage.
+
+**Your flows are in `.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
+else in the file changes. To change or remove a flow, edit the file, or write one there yourself:
+T-Flow reads it again whenever you save it. Work already on the board keeps the flow it started with.
 
 ```yaml
 flows:
@@ -169,7 +182,8 @@ and the Add work form asks for that alone: an issue's link or number, or a descr
 that names none takes a description.
 
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
-human. The default flow is Plan, TDD, Develop, Review and Merge.
+human. The flow marked `default: true`, or else the first, is the one new work follows unless you
+pick another.
 
 T-Flow gives every agent the **`t-flow:code-reviewer` agent**, which reviews a branch before you
 do. An agent also has the skills you have in Claude Code, yours and the repository's, so a step's
@@ -355,6 +369,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
 | `skills`, `agents`  | What the plugin gives Claude Code: the `flow-state` skill, the code reviewer |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
+| `docs`              | The demo at the top of this page                                             |
 
 To try a checkout without installing the plugin, run `claude --plugin-dir .` in it, or start the
 server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`. A checkout

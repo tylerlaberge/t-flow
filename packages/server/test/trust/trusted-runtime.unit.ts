@@ -39,6 +39,17 @@ describe('a runtime in a repository that is not trusted', () => {
     expect(puppets.agentOf('work-1')).toBeUndefined();
   });
 
+  test('has nothing written: Claude is not asked', async () => {
+    const { runtime, puppets } = untrusted();
+    const { signal } = new AbortController();
+
+    await expect(runtime.write({ text: 'Write a flow.', model: null }, signal)).rejects.toThrow(
+      Refusal,
+    );
+
+    expect(puppets.writer.asked).toEqual([]);
+  });
+
   test('says whether agents could run, and with which models', async () => {
     const { runtime } = untrusted();
 

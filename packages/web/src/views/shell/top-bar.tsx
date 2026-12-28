@@ -8,7 +8,7 @@ import { Wordmark } from './wordmark';
 
 /** The top bar, the same on every view: where you are, what waits on you, and Add work. */
 export const TopBar = observer(function TopBar() {
-  const { shell, link, addWork } = useStores();
+  const { shell, addWork } = useStores();
   return (
     <header className="tf-topbar">
       <Wordmark />
@@ -40,7 +40,8 @@ export const TopBar = observer(function TopBar() {
       <button
         className="tf-btn tf-btn--chrome"
         type="button"
-        disabled={!link.canAct}
+        disabled={!addWork.canOpen}
+        title={addWork.comesFirst ?? undefined}
         onClick={addWork.open}
       >
         <Icon name="plus" />

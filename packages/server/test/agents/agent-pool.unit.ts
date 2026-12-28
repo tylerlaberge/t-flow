@@ -83,6 +83,10 @@ class BusyRuntime extends AgentRuntime {
     return () => {};
   }
 
+  async write(): Promise<string> {
+    return '';
+  }
+
   async start({ work }: AgentAssignment): Promise<AgentSession> {
     return new BusyAgent(work, this.heard, this.ending);
   }

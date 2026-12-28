@@ -162,6 +162,66 @@ test.describe('editing the flows file while T-Flow runs', () => {
   });
 });
 
+// A repository starts with no flows. T-Flow brings none of its own: the developer adds the first
+// in the app, by describing it (`add-flow.e2e.ts`), or writes the file. Until then there is
+// nothing for work to follow, and that is a state like any other, not a problem.
+
+test.describe('a repository with no flows yet', () => {
+  test.use({ flows: null });
+
+  test('has none, and nothing is wrong with that', async ({ api }) => {
+    expect(await api.flows()).toEqual({ file: '.t-flow/flows.yaml', flows: [], problem: null });
+  });
+
+  test('takes no work: there is no flow for it to follow', async ({ api }) => {
+    const refused = api.addWork({ description: 'Bump Node to 22 and fix the Docker build' });
+
+    await expect(refused).rejects.toMatchObject({
+      status: 400,
+      code: 'unknown_flow',
+      message: expect.stringContaining('There are no flows yet. Add a flow first.'),
+    });
+    expect(await api.listWork()).toEqual([]);
+  });
+
+  test('reads a flows file written by hand, without a restart', async ({ api, project }) => {
+    await project.useFlows('one-flow.yaml');
+
+    await expect.poll(async () => (await api.flows()).flows).toHaveLength(1);
+    expect((await api.flows()).problem).toBeNull();
+  });
+});
+
+test.describe('a flows file with no flows in it', () => {
+  test('is a repository with none, and T-Flow starts', async ({ project, idleServer }) => {
+    await project.writeFlows('flows: {}\n');
+
+    await idleServer.start();
+
+    expect(idleServer.output).toContain('listening at');
+    expect(idleServer.output).toContain('No flows yet');
+  });
+
+  test('so is one that is deleted while T-Flow runs: its flows are gone, and nothing is wrong', async ({
+    api,
+    project,
+  }) => {
+    await project.delete('.t-flow/flows.yaml');
+
+    await expect.poll(async () => (await api.flows()).flows).toEqual([]);
+    expect((await api.flows()).problem).toBeNull();
+  });
+
+  test('work on the board keeps the flow it was added with', async ({ api, project, works }) => {
+    const work = await works.add();
+
+    await project.delete('.t-flow/flows.yaml');
+    await expect.poll(async () => (await api.flows()).flows).toEqual([]);
+
+    expect((await api.work(work.id)).flow.name).toBe('GitHub issue');
+  });
+});
+
 // T-Flow does not start on a flows file it cannot run. It names the file, and every problem in
 // it at once, each by where it is in the file.
 
@@ -171,12 +231,6 @@ const NOT_VALID: { name: string; yaml: string; where: string; why: RegExp }[] = 
     yaml: 'flows: [',
     where: '.t-flow/flows.yaml',
     why: /not valid YAML/i,
-  },
-  {
-    name: 'a file with no flows',
-    yaml: 'flows: {}',
-    where: 'flows',
-    why: /at least one flow/i,
   },
   {
     name: 'a flow with no stages',

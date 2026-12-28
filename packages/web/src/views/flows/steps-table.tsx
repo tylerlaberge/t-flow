@@ -1,7 +1,7 @@
 import { Icon } from '../../components/icon/icon';
 import { StepNode } from '../../components/node/step-node';
 import { TurnTag } from '../../components/turn/turn-tag';
-import type { GoesBack, StepRow } from '../../stores/flows/flows-view-store';
+import type { GoesBack, StepRow } from '../../stores/flows/flow-drawing';
 
 /** Where a request for changes at a step leads, as the last cell of its row. */
 function GoesBackCell({ goesBack }: { goesBack: GoesBack }) {

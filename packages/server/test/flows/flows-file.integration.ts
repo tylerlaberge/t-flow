@@ -1,0 +1,87 @@
+import { chmod, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test as base, describe, expect } from 'vitest';
+import { FlowsFile } from '../../src/flows/flows-file.js';
+import { FlowsReader } from '../../src/flows/flows-reader.js';
+import { LoneFlow } from '../../src/flows/lone-flow.js';
+
+const SPIKE = `flows:
+  spike:
+    name: Spike
+    stages:
+      - name: Try it
+        steps:
+          - { by: agent, name: Try it, guidance: Try the quickest thing. }
+`;
+
+function spike(): LoneFlow {
+  const reading = LoneFlow.read(SPIKE);
+  if (!reading.valid) throw new Error('The flow of these tests did not read.');
+  return reading.flow;
+}
+
+/** A flows file on disk, in a folder of its own. */
+const test = base.extend<{ folder: string; path: string; file: FlowsFile }>({
+  folder: async ({}, use) => {
+    const folder = await mkdtemp(join(tmpdir(), 't-flow-flows-'));
+    await use(folder);
+    await rm(folder, { recursive: true, force: true });
+  },
+  path: async ({ folder }, use) => use(join(folder, 'flows.yaml')),
+  file: async ({ path }, use) => {
+    const name = '.t-flow/flows.yaml';
+    await use(new FlowsFile(path, name, new FlowsReader(name)));
+  },
+});
+
+describe('writing a flow into the file', () => {
+  test('leaves nothing else in the folder, and the file as open to others as it was', async ({
+    folder,
+    path,
+    file,
+  }) => {
+    await writeFile(path, SPIKE);
+    await chmod(path, 0o640);
+
+    file.add(spike());
+
+    expect(await readdir(folder)).toEqual(['flows.yaml']);
+    expect((await stat(path)).mode & 0o777).toBe(0o640);
+  });
+
+  test('replaces a link that stands in its place, and writes nothing where it leads', async ({
+    folder,
+    path,
+    file,
+  }) => {
+    const elsewhere = join(folder, 'elsewhere.yaml');
+    await writeFile(elsewhere, SPIKE);
+    await symlink(elsewhere, path);
+
+    file.add(spike());
+
+    expect(await readFile(elsewhere, 'utf8')).toBe(SPIKE);
+    expect(file.current().flows.map((flow) => flow.id)).toEqual(['spike', 'spike-2']);
+  });
+
+  test('two that come at once are both there', async ({ file }) => {
+    await Promise.all([spike(), spike()].map(async (flow) => file.add(flow)));
+
+    expect(file.current().flows.map((flow) => flow.id)).toEqual(['spike', 'spike-2']);
+  });
+});
+
+describe('a file that is there and cannot be read', () => {
+  test('is a problem, and not a repository with no flows', async ({ path, file }) => {
+    await writeFile(path, SPIKE);
+    expect(file.current().flows).toHaveLength(1);
+    await rm(path);
+    await symlink(path, path);
+
+    const { flows, problem } = file.current();
+
+    expect(problem?.message).toBe('.t-flow/flows.yaml cannot be read.');
+    expect(flows).toHaveLength(1);
+  });
+});
