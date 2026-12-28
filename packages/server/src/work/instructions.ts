@@ -10,8 +10,9 @@ const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
  * when it is set going again. A runtime adds how its own agents hand over, ask and attach.
  *
  * Anyone may have written the issue that work comes from, so its words are quoted: the agent can
- * tell them from T-Flow's and the human's, and the runtime knows to pass them on as no more than
- * text.
+ * tell them from T-Flow's and the human's. An instruction that holds them says so, and so does
+ * one that repeats a command or an error, which an issue may have led the agent to: the runtime
+ * then passes it on as no more than text.
  */
 export class Instructions {
   /** For the first step of new work: the work itself, then the step. */
@@ -61,7 +62,7 @@ export class Instructions {
   }
 
   afterFailure(place: Place, failure: string): Instruction {
-    return this.ownWords(
+    return this.withOutsideText(
       `Your last run stopped with an error: ${failure}`,
       `The human asked you to try again. Carry on with "${place.step.name}".`,
     );
@@ -90,12 +91,15 @@ export class Instructions {
 
   /** For an agent the server stopped in the middle of a command, once the human resumes it. */
   afterCutOff(place: Place, command: string | null): Instruction {
-    return this.ownWords(
-      command === null
-        ? 'The T-Flow server stopped while you were working.'
-        : `The T-Flow server stopped while you were running: ${command}`,
+    const goOn =
       'That command was cut off and may not have finished. The human has resumed you: check what it left behind, run it again if it is still needed, and carry on with ' +
-        `"${place.step.name}".`,
+      `"${place.step.name}".`;
+    if (command === null) {
+      return this.ownWords('The T-Flow server stopped while you were working.', goOn);
+    }
+    return this.withOutsideText(
+      `The T-Flow server stopped while you were running: ${command}`,
+      goOn,
     );
   }
 
@@ -136,6 +140,11 @@ export class Instructions {
   /** An instruction in the words of T-Flow and the human alone. */
   private ownWords(...paragraphs: string[]): Instruction {
     return { text: this.joined(...paragraphs), holdsOutsideText: false };
+  }
+
+  /** An instruction that repeats words which are neither T-Flow's nor the human's. */
+  private withOutsideText(...paragraphs: string[]): Instruction {
+    return { text: this.joined(...paragraphs), holdsOutsideText: true };
   }
 
   private joined(...paragraphs: (string | null)[]): string {

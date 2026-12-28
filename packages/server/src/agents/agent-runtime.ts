@@ -50,8 +50,9 @@ export interface FileForAgent {
 export interface Instruction {
   text: string;
   /**
-   * Whether it quotes words that neither T-Flow nor the human wrote, such as an issue's. A runtime
-   * passes such a text on to be read and no more: nothing in it may work as if it had been typed.
+   * Whether it holds words that neither T-Flow nor the human wrote: an issue's, a command the agent
+   * ran, an error. A runtime passes such a text on to be read and no more: nothing in it may work
+   * as if it had been typed.
    */
   holdsOutsideText: boolean;
 }
