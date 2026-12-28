@@ -23,6 +23,7 @@ export class World {
     version: '1000',
     agents: { limit: 2, running: 2, queued: 1 },
     permissions: 'auto',
+    trust: { isGiven: true, brings: null },
     needsYou: 3,
     checks: [
       { id: 'agent', ok: true, text: 'puppet agents, driven by tests' },

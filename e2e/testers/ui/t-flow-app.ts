@@ -133,6 +133,15 @@ export class TFlowApp {
     return this.page.getByRole('main').filter({ hasText: 'This page has no key' });
   }
 
+  /** The question asked before anything else in a repository the human has not trusted yet. */
+  get trustQuestion(): Locator {
+    return this.page.getByRole('dialog', { name: 'Do you trust this repository?' });
+  }
+
+  get trustButton(): Locator {
+    return this.trustQuestion.getByRole('button', { name: 'Trust this repository' });
+  }
+
   /** The banner shown while the server cannot be reached. */
   get linkLost(): Locator {
     return this.page.getByRole('alert').filter({ hasText: 'Link lost' });

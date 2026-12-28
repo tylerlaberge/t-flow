@@ -73,6 +73,7 @@ test.describe('--allow-bypass, with settings that do not say bypass', () => {
 
       test('changes nothing, and says nothing', async ({ server, api }) => {
         expect(server.output.trim().split('\n')).toEqual([
+          'This repository is not trusted yet: the app asks you before any agent runs in it.',
           `T-Flow is listening at ${server.url}`,
           `Open it at ${server.urlWithKey}`,
         ]);

@@ -13,6 +13,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | File | What it describes |
 |---|---|
 | `test/api/startup.e2e.ts` | Starting, stopping and finding the server of a repository |
+| `test/api/trust.e2e.ts` | Whether the human trusts the repository: what it brings, and that nothing runs before they say so |
 | `test/api/key.e2e.ts` | The key every caller shows: who has it, how a browser gets it, and that an agent does not |
 | `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
@@ -54,6 +55,8 @@ in it, as a developer would. Nothing is shared between tests.
 - **Every caller shows the key.** The server prints it as it starts. `ApiClient.fetch` sends it with
   each request, and the `app` fixture gives it to the browser. A test of who has no key makes an
   `ApiClient` without a cookie, or has the app `loseKey()`.
+- **The repository is trusted.** The harness says so as soon as a server listens, as a human would in
+  the app. A test of the question sets `trusted: false`.
 - **GitHub is a stand-in.** A fake `gh` is first on the server's path and serves
   `fixtures/issues.json`, so T-Flow's own code for reading issues is what runs.
 - **The flows are `fixtures/flows/owner.yaml`**: a five-stage flow, a three-stage one and a

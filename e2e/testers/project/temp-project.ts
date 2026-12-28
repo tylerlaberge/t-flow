@@ -17,6 +17,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SlowChecks } from './slow-checks.js';
@@ -233,6 +234,13 @@ export class TempProject {
   async addressesOpened(): Promise<string[]> {
     if (!(await pathExists(this.openedAddresses))) return [];
     return (await readFile(this.openedAddresses, 'utf8')).split('\n').filter(Boolean);
+  }
+
+  /** Makes the board one that a version of T-Flow kept which did not ask for trust yet. */
+  forgetTrust(): void {
+    const board = new DatabaseSync(this.path('.git/t-flow/t-flow.db'));
+    board.exec("DROP TABLE trust; DELETE FROM migrations WHERE name = 'trust';");
+    board.close();
   }
 
   /** A path outside the repository, beside it. */

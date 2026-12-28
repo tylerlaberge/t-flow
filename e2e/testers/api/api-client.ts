@@ -55,6 +55,11 @@ export class ApiClient {
     return this.get('/api/project');
   }
 
+  /** Says that the human trusts the repository: agents may run in it from now on. */
+  trust(): Promise<Project> {
+    return this.post('/api/project/trust');
+  }
+
   flows(): Promise<Flows> {
     return this.get('/api/flows');
   }

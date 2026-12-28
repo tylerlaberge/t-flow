@@ -1,6 +1,7 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { ApiClient } from '../api/api-client.js';
 import type { TempProject } from '../project/temp-project.js';
 
 /** The command a developer runs: `t-flow start`, `t-flow status`, `t-flow stop`. */
@@ -55,10 +56,12 @@ export interface StartOptions {
   allowBypass: boolean;
   /** Whether it opens the browser, as it does unless `--no-open` is typed. */
   opensBrowser: boolean;
+  /** Whether the developer trusts the repository as soon as it has started, as the app asks. */
+  trusts: boolean;
 }
 
 /** How a test's server is started unless the test says otherwise. */
-const AS_USUAL: StartOptions = { allowBypass: false, opensBrowser: false };
+const AS_USUAL: StartOptions = { allowBypass: false, opensBrowser: false, trusts: true };
 
 /**
  * The T-Flow server of one test, started as a developer starts it: `t-flow start` in the
@@ -123,6 +126,7 @@ export class TFlowServer {
     });
     this.process = child;
     [this.address, this.addressWithKey] = await this.waitUntilListening(child);
+    if (this.options.trusts) await new ApiClient(this).trust();
   }
 
   /** A clean stop: the server is asked to end, and ends. */

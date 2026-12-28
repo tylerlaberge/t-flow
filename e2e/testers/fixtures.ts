@@ -43,6 +43,8 @@ export interface Options {
   allowBypass: boolean;
   /** Whether the server opens the browser when it starts. The browser only notes what it was given. */
   opensBrowser: boolean;
+  /** Whether the repository is trusted once the server has started. False: the app still asks. */
+  trusted: boolean;
 }
 
 export interface Testers {
@@ -96,6 +98,7 @@ export const test = base.extend<Testers & Options>({
   agentPermissions: ['accept-edits', { option: true }],
   allowBypass: [false, { option: true }],
   opensBrowser: [false, { option: true }],
+  trusted: [true, { option: true }],
 
   project: async (
     {
@@ -130,8 +133,8 @@ export const test = base.extend<Testers & Options>({
     await use(new TFlowCli(project));
   },
 
-  idleServer: async ({ project, allowBypass, opensBrowser }, use) => {
-    const server = new TFlowServer(project, { allowBypass, opensBrowser });
+  idleServer: async ({ project, allowBypass, opensBrowser, trusted }, use) => {
+    const server = new TFlowServer(project, { allowBypass, opensBrowser, trusts: trusted });
     await use(server);
     await server.shutDown();
   },
