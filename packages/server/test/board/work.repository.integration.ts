@@ -33,3 +33,29 @@ describe('what queued work will tell its agent', () => {
     expect(works.find(bench.work.id)?.briefing).toBeNull();
   });
 });
+
+describe('an open permission', () => {
+  test('is read back with the whole call, and what the runtime knows it by', () => {
+    const works = emptyBoard();
+    const { work } = WorkBench.begun();
+    work.asks({
+      kind: 'permission',
+      question: 'Write ci.yml',
+      detail: null,
+      options: [],
+      call: {
+        removes: null,
+        adds: { text: 'on: push', more: 0 },
+        rest: null,
+        reason: 'It is outside the worktree.',
+        blockedPath: '/etc/ci.yml',
+      },
+      reference: 'call-7f3a',
+    });
+
+    works.insert(work.record);
+
+    expect(work.record.question).toMatchObject({ reference: 'call-7f3a' });
+    expect(works.find(work.id)?.question).toEqual(work.record.question);
+  });
+});

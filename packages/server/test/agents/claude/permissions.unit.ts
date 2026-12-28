@@ -1,6 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import type { Question } from '@t-flow/contract';
+import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import { describe, expect, test } from 'vitest';
 import { Permissions } from '../../../src/agents/claude/permissions.js';
 import { ReportLine } from '../../../src/agents/claude/report-line.js';
@@ -12,6 +11,10 @@ import { RecordingListener } from '../../fakes/recording-listener.js';
 const WORKTREE = '/worktrees/tf-rate-limit';
 const COMMAND = { command: 'gh pr create --draft', description: 'Open a draft pull request' };
 const EDIT = { file_path: `${WORKTREE}/src/limiter.ts`, old_string: 'a', new_string: 'b' };
+const WRITE = { file_path: `${WORKTREE}/.github/workflows/ci.yml`, content: 'on: push\n' };
+
+/** What Claude Code tells of why it asks. */
+type Why = Pick<Parameters<CanUseTool>[2], 'decisionReason' | 'blockedPath'>;
 
 /** An agent's permissions under a setting, with the human's side of it in the test's hands. */
 function permissionsUnder(setting: Setting) {
@@ -27,13 +30,18 @@ function permissionsUnder(setting: Setting) {
   const cutShort = new AbortController();
   let calls = 0;
   /** A tool call of the agent's: what Claude Code asks of it. The account has come to the call already. */
-  const call = (tool: string, input: Record<string, unknown>): Promise<PermissionResult | null> => {
+  const call = (
+    tool: string,
+    input: Record<string, unknown>,
+    why: Why = {},
+  ): Promise<PermissionResult | null> => {
     calls += 1;
     line.reach(`call-${calls}`);
     return permissions.decide(tool, input, {
       toolUseID: `call-${calls}`,
       requestId: `request-${calls}`,
       signal: cutShort.signal,
+      ...why,
     });
   };
   /** The question the human is asked, once it is asked. */
@@ -154,25 +162,6 @@ describe('the human’s answer to a permission', () => {
     });
   });
 
-  test('given when nobody waits any more, lets the same call through once when it is made again', async () => {
-    const { permissions, call, listener } = permissionsUnder('ask');
-    const question: Question = {
-      id: 'from-before-the-restart',
-      kind: 'permission',
-      question: 'Bash gh pr create --draft',
-      detail: null,
-      options: [],
-    };
-
-    const delivered = permissions.answer(question, { option: 'Allow once' });
-    const again = await call('Bash', COMMAND);
-    void call('Bash', COMMAND);
-
-    expect(delivered).toBe(false);
-    expect(again?.behavior).toBe('allow');
-    expect(listener.questions).toEqual([]);
-  });
-
   test('never comes when the turn is cut short: the call is turned down', async () => {
     const { call, asked, cutShort } = permissionsUnder('ask');
     const deciding = call('Bash', COMMAND);
@@ -181,6 +170,107 @@ describe('the human’s answer to a permission', () => {
     cutShort.abort();
 
     expect(await deciding).toMatchObject({ behavior: 'deny' });
+  });
+});
+
+describe('what a permission tells the human', () => {
+  test('is what a write would write, beside its path', async () => {
+    const { call, asked } = permissionsUnder('ask');
+
+    void call('Write', WRITE);
+
+    expect(await asked()).toMatchObject({
+      question: 'Write .github/workflows/ci.yml',
+      call: { removes: null, adds: { text: 'on: push\n', more: 0 }, rest: null },
+    });
+  });
+
+  test('is why Claude Code asks, and the path that made it ask, when it says so', async () => {
+    const { call, asked } = permissionsUnder('ask');
+
+    void call('Bash', COMMAND, {
+      decisionReason: 'Path is outside allowed working directories',
+      blockedPath: '/etc/hosts',
+    });
+
+    expect((await asked()).call).toMatchObject({
+      reason: 'Path is outside allowed working directories',
+      blockedPath: '/etc/hosts',
+    });
+  });
+
+  test('is no reason when Claude Code gives none', async () => {
+    const { call, asked } = permissionsUnder('ask');
+
+    void call('Bash', COMMAND);
+
+    expect((await asked()).call).toMatchObject({ reason: null, blockedPath: null });
+  });
+});
+
+// The server stopped while the human was asked. The next one knows the question as it was kept,
+// and the agent, told that it was allowed, makes its call again.
+describe('a permission allowed once after a restart', () => {
+  /** The agent as the next server has it, once the human has allowed this call. */
+  async function allowedAfterARestart(tool: string, input: Record<string, unknown>) {
+    const before = permissionsUnder('ask');
+    void before.call(tool, input);
+    const question = await before.asked();
+    const after = permissionsUnder('ask');
+    const delivered = after.permissions.answer(question, { option: 'Allow once' });
+    return { ...after, delivered };
+  }
+
+  test('reaches nobody who waits, and lets the same call through once', async () => {
+    const { call, asked, listener, delivered } = await allowedAfterARestart('Write', WRITE);
+
+    const again = await call('Write', WRITE);
+    const askedForTheFirst = listener.questions.length;
+    void call('Write', WRITE);
+
+    expect(delivered).toBe(false);
+    expect(again).toEqual({ behavior: 'allow', updatedInput: WRITE });
+    expect(askedForTheFirst).toBe(0);
+    expect((await asked()).question).toBe('Write .github/workflows/ci.yml');
+  });
+
+  test('is of that call alone: a write to the same path with other content is asked about', async () => {
+    const { call, asked } = await allowedAfterARestart('Write', WRITE);
+
+    void call('Write', { ...WRITE, content: 'on: push\njobs: { steal: {} }\n' });
+
+    expect((await asked()).call?.adds?.text).toContain('steal');
+  });
+
+  test('is of everything the call was made with, and of its tool', async () => {
+    const other = await allowedAfterARestart('Bash', COMMAND);
+    const unsafe = await allowedAfterARestart('Bash', COMMAND);
+
+    void other.call('mcp__shell__run', COMMAND);
+    void unsafe.call('Bash', { ...COMMAND, dangerouslyDisableSandbox: true });
+
+    expect((await other.asked()).question).toContain('mcp__shell__run');
+    expect((await unsafe.asked()).question).toBe('Bash gh pr create --draft');
+  });
+
+  test('knows the call again when its fields come in another order', async () => {
+    const { call, listener } = await allowedAfterARestart('Write', WRITE);
+
+    const again = await call('Write', { content: WRITE.content, file_path: WRITE.file_path });
+
+    expect(again?.behavior).toBe('allow');
+    expect(listener.questions).toEqual([]);
+  });
+
+  test('is none when the human denied it', async () => {
+    const before = permissionsUnder('ask');
+    void before.call('Write', WRITE);
+    const after = permissionsUnder('ask');
+    after.permissions.answer(await before.asked(), { option: 'Deny' });
+
+    void after.call('Write', WRITE);
+
+    expect((await after.asked()).question).toBe('Write .github/workflows/ci.yml');
   });
 });
 

@@ -241,6 +241,21 @@ describe('between the agent and the human', () => {
     expect(bench.followed.at(-1)).toBe('answer');
   });
 
+  test('an answer goes back with what the runtime knows its question by', () => {
+    const bench = WorkBench.begun();
+    const draft = { kind: 'permission', question: 'Write ci.yml', detail: null } as const;
+    const options = [{ label: 'Allow once', description: null }];
+
+    const told = bench.work.asks({ ...draft, options, reference: 'call-7f3a' });
+    bench.work.answer({ option: 'Allow once' });
+
+    expect(told).not.toHaveProperty('reference');
+    expect(bench.followUps.all.at(-1)).toMatchObject({
+      kind: 'answer',
+      question: { question: 'Write ci.yml', reference: 'call-7f3a' },
+    });
+  });
+
   test('a message is the answer while the agent asks', () => {
     const bench = WorkBench.begun();
     bench.work.asks({ kind: 'question', question: 'Per key?', detail: null, options: [] });
