@@ -2,6 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AgentShell } from '../agents/agent-runtime.js';
 import type { HeavySetting } from '../settings/settings.js';
+import { shellWord } from '../text/shell-word.js';
 import { HAS_TURN, SERVER_FILE, WORK } from './heavy-environment.js';
 
 const TAKE_TURN = join(import.meta.dirname, 'take-turn.js');
@@ -28,11 +29,11 @@ export class HeavyPrograms {
   async write(): Promise<void> {
     if (this.setting === null) return;
     await rm(this.places.folder, { recursive: true, force: true });
-    await mkdir(this.programs, { recursive: true });
-    await writeFile(this.startup, this.startupLines);
+    await mkdir(this.programs, { recursive: true, mode: 0o700 });
+    await writeFile(this.startup, this.startupLines, { mode: 0o600 });
     for (const [program, beginnings] of this.byProgram(this.setting.commands)) {
       const file = join(this.programs, program);
-      await writeFile(file, this.standInFor(program, beginnings), { mode: 0o755 });
+      await writeFile(file, this.standInFor(program, beginnings), { mode: 0o700 });
     }
   }
 
@@ -55,7 +56,7 @@ export class HeavyPrograms {
 
   /** Each command begins outside any turn, even when this server itself runs inside one. */
   private get startupLines(): string {
-    return `unset ${HAS_TURN}\nexport PATH=${quoted(this.programs)}:"$PATH"\n`;
+    return `unset ${HAS_TURN}\nexport PATH=${shellWord(this.programs)}:"$PATH"\n`;
   }
 
   /** The arguments that make each program heavy: `npm` with `test`, and `run build`. */
@@ -69,10 +70,10 @@ export class HeavyPrograms {
   }
 
   private standInFor(program: string, beginnings: readonly string[]): string {
-    const heavy = beginnings.map((words) => (words === '' ? '*' : `${quoted(`${words} `)}*`));
+    const heavy = beginnings.map((words) => (words === '' ? '*' : `${shellWord(`${words} `)}*`));
     return `#!/bin/sh
 # Written by T-Flow. It stands in for ${program}, so that a heavy command waits for its turn.
-here=${quoted(this.programs)}
+here=${shellWord(this.programs)}
 real=
 set -f
 IFS=:
@@ -90,15 +91,10 @@ if [ -z "$real" ]; then
 fi
 if [ -z "$${HAS_TURN}" ]; then
   case "$* " in
-    ${heavy.join(' | ')}) exec ${quoted(process.execPath)} ${quoted(TAKE_TURN)} "$real" ${quoted(program)} "$@" ;;
+    ${heavy.join(' | ')}) exec ${shellWord(process.execPath)} ${shellWord(TAKE_TURN)} "$real" ${shellWord(program)} "$@" ;;
   esac
 fi
 exec "$real" "$@"
 `;
   }
-}
-
-/** A word as a shell takes it literally. */
-function quoted(word: string): string {
-  return `'${word.replaceAll("'", "'\\''")}'`;
 }

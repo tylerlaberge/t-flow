@@ -1,5 +1,6 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
+import type { Repository } from '../workspace/repository.js';
 
 const RunningServer = z.object({ pid: z.number().int().positive(), url: z.url() });
 const ProjectAnswer = z.object({ directory: z.string() });
@@ -11,19 +12,19 @@ export type RunningServer = z.output<typeof RunningServer>;
 const ANSWER_WITHIN_MS = 2_000;
 
 /**
- * The note a server leaves under `.t-flow/state` while it runs, so that the next `t-flow`
- * command finds it. A server that was killed leaves its note behind: the note alone proves
- * nothing, so the server it names is asked.
+ * The note a server leaves in the state folder while it runs, so that the next `t-flow` command
+ * finds it, in whichever checkout of the repository that is run. A server that was killed leaves
+ * its note behind: the note alone proves nothing, so the server it names is asked.
  */
 export class ServerFile {
   constructor(
     private readonly path: string,
     /** The repository the note belongs to: only a server of this one counts. */
-    private readonly repositoryRoot: string,
+    private readonly repository: Pick<Repository, 'isCheckedOutIn'>,
   ) {}
 
   write(server: RunningServer): Promise<void> {
-    return writeFile(this.path, `${JSON.stringify(server, null, 2)}\n`);
+    return writeFile(this.path, `${JSON.stringify(server, null, 2)}\n`, { mode: 0o600 });
   }
 
   remove(): Promise<void> {
@@ -56,14 +57,17 @@ export class ServerFile {
     }
   }
 
-  /** A process id is used again in time: the process must also be a T-Flow of this repository. */
+  /**
+   * A process id is used again in time, and a copy of the repository has a copy of the note: the
+   * process must also be a T-Flow of this repository.
+   */
   private async answersForThisRepository(url: string): Promise<boolean> {
     try {
       const answer = await fetch(new URL('/api/project', url), {
         signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
       });
       const project = ProjectAnswer.safeParse(await answer.json());
-      return project.success && project.data.directory === this.repositoryRoot;
+      return project.success && (await this.repository.isCheckedOutIn(project.data.directory));
     } catch {
       return false;
     }

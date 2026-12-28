@@ -1,5 +1,5 @@
 import { ServerFile } from '../server/server-file.js';
-import { TFlowFolder } from '../server/t-flow-folder.js';
+import { StateFolder } from '../server/state-folder.js';
 import { Repository } from '../workspace/repository.js';
 import { type CommandSetting, NOT_RUNNING, type Outcome } from './command.js';
 
@@ -10,8 +10,8 @@ export class StatusCommand {
   async run(): Promise<Outcome> {
     const { directory, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
-    const folder = new TFlowFolder(repository.root);
-    const running = await new ServerFile(folder.serverFile, repository.root).running();
+    const state = new StateFolder(repository.gitFolder);
+    const running = await new ServerFile(state.serverFile, repository).running();
     if (!running) {
       terminal.say(NOT_RUNNING);
       return 1;

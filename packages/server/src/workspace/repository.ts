@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import type { Commands } from '../system/commands.js';
@@ -17,6 +17,8 @@ export class Repository {
     readonly root: string,
     /** `owner/name` from its remote, or its folder's name without one. */
     readonly name: string,
+    /** git's own folder, which every checkout of the repository shares: `.git`, as a whole path. */
+    readonly gitFolder: string,
     readonly git: Git,
   ) {}
 
@@ -33,7 +35,16 @@ export class Repository {
     const remote = await git.attempt('remote', 'get-url', 'origin');
     const named =
       remote.exitCode === 0 ? OWNER_AND_NAME.exec(remote.stdout.trim())?.[1] : undefined;
-    return new Repository(root, named ?? basename(root), git);
+    const gitFolder = await Repository.gitFolderAt(git, root);
+    // An older git takes the option for a name, and prints it back.
+    if (gitFolder === null) throw new CannotStart('T-Flow needs git 2.31 or later.');
+    return new Repository(root, named ?? basename(root), gitFolder, git);
+  }
+
+  /** True for any checkout of this repository: the one T-Flow runs in, or another worktree of it. */
+  async isCheckedOutIn(directory: string): Promise<boolean> {
+    if (directory === this.root) return true;
+    return (await Repository.gitFolderAt(this.git, directory)) === this.gitFolder;
   }
 
   /** The commit that is checked out: where the branch of new work starts. */
@@ -47,6 +58,18 @@ export class Repository {
     if (branch.exitCode === 0 && branch.stdout.trim()) return branch.stdout.trim();
     const commit = await this.git.attempt('rev-parse', '--short', 'HEAD');
     return commit.exitCode === 0 ? commit.stdout.trim() : 'HEAD';
+  }
+
+  private static async gitFolderAt(git: Git, directory: string): Promise<string | null> {
+    const asked = await git.attempt(
+      '-C',
+      directory,
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-common-dir',
+    );
+    const path = asked.stdout.replace(/\n$/, '');
+    return asked.exitCode === 0 && isAbsolute(path) ? path : null;
   }
 
   /** Every local branch, by name. */

@@ -26,7 +26,7 @@ minute. Say "exit flow state" to stop it.
 
 It needs:
 
-- **Node 24** or later, and **git**.
+- **Node 24** or later, and **git** 2.31 or later.
 - **A sign-in to Claude.** Agents use the one Claude Code has on this machine, so on a Claude plan
   they count against that plan's usage limits. Or set `ANTHROPIC_API_KEY` in the environment T-Flow
   is started in, and the API account of that key is billed. Agents run
@@ -53,10 +53,10 @@ why.
 **At any time** you can message an agent, answer its questions and its requests for permission,
 interrupt it, pause it and resume it.
 
-**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository.
-Stop T-Flow, or lose power, and the next start puts every piece of work back where it was: gates
-stay open, agents go on with their steps, and an agent that was in the middle of a command asks
-before it runs it again.
+**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository's git
+folder. Stop T-Flow, or lose power, and the next start puts every piece of work back where it was:
+gates stay open, agents go on with their steps, and an agent that was in the middle of a command
+asks before it runs it again.
 
 ## Flows
 
@@ -194,8 +194,36 @@ side by side.
 The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
 work whose agent waits says so.
 
-T-Flow keeps its own state in `.t-flow/state`, which git ignores. Commit `flows.yaml` and
-`settings.yaml` to share them with your team.
+Commit `flows.yaml` and `settings.yaml` to share them with your team.
+
+## Where it keeps things
+
+| Path                | What it holds                                                                 |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `.t-flow/`          | Your flows and your settings. Commit them                                     |
+| `.t-flow/worktrees` | The agents' worktrees, unless your settings name another folder. Git ignores it |
+| `.git/t-flow/`      | The board: a SQLite database with every transcript, and the attached files    |
+
+The board is in the git folder so that nobody else can bring one: no commit, clone or checkout
+holds it. It is one board for all worktrees of the repository, and no other user of the machine can
+read it.
+
+T-Flow does not start when `.t-flow`, or a file or folder in it that T-Flow writes, is a symbolic
+link: it would write wherever the link leads.
+
+### If you ran an earlier version
+
+T-Flow used to keep the board in `.t-flow/state`. It does not read that folder any more, since one
+may come with a repository. While you have no board in the git folder, `t-flow start` refuses to
+start and prints the command that moves yours there. By hand, from the top of the repository:
+
+1. Stop the earlier T-Flow, if it still runs: `kill` the process whose pid is in
+   `.t-flow/state/server.json`.
+2. Move the board, if it is your own: `mv .t-flow/state "$(git rev-parse --git-common-dir)/t-flow"`.
+3. Start T-Flow. Everything is where it was.
+
+If `.t-flow/state` was committed with the repository, it is not yours to trust: `t-flow start` says
+so, and how to remove it.
 
 ## The command
 

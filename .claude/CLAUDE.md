@@ -63,8 +63,12 @@ with. The server fills them and the app reads them.
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
-**State lives in the repository.** `.t-flow/state` holds the database and attached files, and git
-ignores it. `flows.yaml` and `settings.yaml` beside it are the developer's to edit and commit.
+**State lives in the git folder.** `StateFolder` is `t-flow` in the folder that every worktree of
+the repository shares, `.git`: the database, the attached files, the note that says where the server
+is. No commit can bring it, and it is for the owner alone (0700, files 0600). The checkout's
+`.t-flow` holds what the developer edits and commits, `flows.yaml` and `settings.yaml`, and the
+worktrees. A `.t-flow/state` there is of an earlier version or came with the repository: it is never
+read, and `FormerState` says what to do with it.
 
 ## Layout
 
@@ -138,6 +142,9 @@ claude plugin validate .
 13. **A file of the repository never loosens a check on agents by itself.** A setting that would
     goes through `settings/start-consent.ts`, and needs a word that no committed file can hold: a
     flag typed at the start, or the environment.
+14. **Nothing in the checkout is T-Flow's own.** What T-Flow keeps goes in the `StateFolder`, made
+    for the owner alone. What it must write in the checkout is named in `TFlowFolder.refuseLinks`,
+    so that no link leads the writing elsewhere.
 
 ## Gotchas
 

@@ -70,6 +70,7 @@ import { BaseBranch } from '../workspace/base-branch.js';
 import type { Repository } from '../workspace/repository.js';
 import { WorktreeFiles } from '../workspace/worktree-files.js';
 import { WorktreeKeeper } from '../workspace/worktree-keeper.js';
+import type { StateFolder } from './state-folder.js';
 import type { TFlowFolder } from './t-flow-folder.js';
 
 /** What the machine gives the server: programs to run, the time, ids, and somewhere to log. */
@@ -84,6 +85,7 @@ export interface Machine {
 export interface Served {
   repository: Repository;
   folder: TFlowFolder;
+  state: StateFolder;
   settings: Settings;
   flows: FlowsFile;
 }
@@ -106,11 +108,11 @@ export class TFlowServer {
   ) {}
 
   static async start(served: Served, machine: Machine, port: number): Promise<TFlowServer> {
-    const { repository, folder, settings, flows } = served;
+    const { repository, folder, state, settings, flows } = served;
     const { commands, clock, ids, log } = machine;
     const limit = settings.agents.limit;
 
-    const database = new Database(folder.database);
+    const database = new Database(state.database);
     database.migrate(MIGRATIONS);
     const works = new WorkRepository(database);
     const entries = new EntryRepository(database);
@@ -119,7 +121,7 @@ export class TFlowServer {
     const holds = new PlanHoldRepository(database);
     const holdWatch = new HoldWatch(clock);
 
-    const files = new FileStore(folder.files);
+    const files = new FileStore(state.files);
     const attachments = new Attachments(files, new AttachmentRepository(database), ids);
     const uploads = new Uploads(new UploadRepository(database), attachments);
     const handoffs = new Handoffs(new HandoffRepository(database), attachments, ids, clock);
@@ -137,8 +139,8 @@ export class TFlowServer {
     const plan = new PlanGauge();
     const heavy = new HeavyTurns(settings.agents.heavy);
     const heavyPrograms = new HeavyPrograms(settings.agents.heavy, {
-      folder: folder.heavy,
-      serverFile: folder.serverFile,
+      folder: state.heavy,
+      serverFile: state.serverFile,
     });
     const project = new ProjectSummary({
       repository,
@@ -262,7 +264,7 @@ export class TFlowServer {
     const setup = {
       permissions: served.settings.agents.permissions,
       plugin: new PluginRoot(import.meta.dirname).find(),
-      readable: [served.folder.files],
+      readable: [served.state.files],
       heavy: served.settings.agents.heavy,
     };
     return new ClaudeRuntime(setup, machine, served.repository.root);

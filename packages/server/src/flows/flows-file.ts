@@ -1,7 +1,8 @@
 import { type FSWatcher, readFileSync, watch } from 'node:fs';
-import { access, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 import type { Flow, Flows, FlowsProblem } from '@t-flow/contract';
+import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
 import { DEFAULT_FLOWS } from './default-flows.js';
@@ -11,6 +12,8 @@ import type { FlowsReader, FlowsReading } from './flows-reader.js';
 const SETTLE_MS = 25;
 /** How often the file is looked at whatever the watcher says: a watcher can miss a save. */
 const LOOK_AGAIN_MS = 1_000;
+
+const AlreadyThere = z.object({ code: z.literal('EEXIST') });
 
 /**
  * `.t-flow/flows.yaml`, the flows a repository configures. The file is read again whenever it
@@ -37,11 +40,12 @@ export class FlowsFile {
   /** Writes the default flows when the repository has none yet. Says whether it wrote them. */
   async writeDefaultIfMissing(): Promise<boolean> {
     try {
-      await access(this.path);
-      return false;
-    } catch {
-      await writeFile(this.path, DEFAULT_FLOWS);
+      // Only ever a new file: a link in its place is not followed, wherever it leads.
+      await writeFile(this.path, DEFAULT_FLOWS, { flag: 'wx' });
       return true;
+    } catch (error) {
+      if (AlreadyThere.safeParse(error).success) return false;
+      throw error;
     }
   }
 

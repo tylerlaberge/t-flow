@@ -1,7 +1,9 @@
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
 import { FreePort } from '../http/free-port.js';
+import { FormerState } from '../server/former-state.js';
 import { ServerFile } from '../server/server-file.js';
+import { StateFolder } from '../server/state-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import { type Machine, TFlowServer } from '../server/t-flow-server.js';
 import { SettingsFile } from '../settings/settings-file.js';
@@ -35,21 +37,26 @@ export class StartCommand {
   async run(options: StartOptions): Promise<Outcome> {
     const { directory, environment, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
-    const folder = new TFlowFolder(repository.root);
-    const serverFile = new ServerFile(folder.serverFile, repository.root);
+    const state = new StateFolder(repository.gitFolder);
+    const serverFile = new ServerFile(state.serverFile, repository);
     const running = await serverFile.running();
     if (running) {
       terminal.say(`T-Flow is already running at ${running.url}`);
       return 0;
     }
 
+    // Whatever is refused here is refused before anything is written, and the repository stays as it was.
+    const folder = new TFlowFolder(repository.root);
+    await folder.refuseLinks();
+    const notRead = await new FormerState(repository, folder, state).check();
     const settings = await new SettingsFile(folder, repository.root).read();
     const consent = new StartConsent(folder.named('settings.yaml'), {
       allowsBypass: options.allowsBypass,
       environment,
     });
-    // Before anything is written or started: a refusal leaves the repository as it was.
     consent.check(settings);
+
+    if (notRead) terminal.say(notRead);
     await folder.prepare();
     const flowsName = folder.named('flows.yaml');
     const flows = new FlowsFile(folder.flowsFile, flowsName, new FlowsReader(flowsName));
@@ -57,10 +64,11 @@ export class StartCommand {
       terminal.say(`Wrote ${flowsName}: the flows of this repository, for you to edit.`);
     }
     flows.load();
+    await state.prepare();
 
     const port = options.port ?? (await new FreePort().orAny(USUAL_PORT));
     const server = await TFlowServer.start(
-      { repository, folder, settings, flows },
+      { repository, folder, state, settings, flows },
       this.machine,
       port,
     );
