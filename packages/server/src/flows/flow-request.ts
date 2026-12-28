@@ -53,8 +53,10 @@ ${this.fenced(EXAMPLE_FLOW)}`;
   private get advice(): string {
     return `# How to write a good one
 
-- Follow the description. Make the stages, the steps and the gates it asks for, and no others. Where it leaves something open, choose the simplest thing that fits.
-- Where it names no step of the person's at all, end with one: they confirm the result.
+- Follow the description, and add nothing to it. Take from the file above how a flow is written, and not which stages and gates it has: that one has more than most.
+- Each thing the description has the agent do after another is a step of its own, even when one agent could do both at once. "It writes a test, then fixes the bug" is two steps.
+- Make a step of the person's only where the description says that they approve, review, judge or do something. Where it says so nowhere, end with one: they confirm the result. Between two steps of the agent's there is no gate unless the description puts one there: the agent goes straight on. Before you answer, count the person's steps, and take out each one the description does not ask for.
+- Where the description leaves something open, choose the simplest thing that fits.
 - Put a step of the person's right after the agent's step that they judge. Its guidance says what they judge, in a sentence that begins with "You".
 - The guidance of an agent's step is all the agent is told when the step begins, besides the work itself. Say in one to four sentences what to do, what not to do, and what to hand over. Speak to the agent: "Read the issue and the code it touches." The agent remembers its earlier steps.
 - Every agent can start the t-flow:code-reviewer agent, which reviews the diff of a branch. Use it where the description asks for a review by an agent. Name no other tool, agent or skill unless the description does.
