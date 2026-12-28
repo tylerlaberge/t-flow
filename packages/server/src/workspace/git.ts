@@ -1,6 +1,9 @@
 import { CannotStart } from '../errors/cannot-start.js';
 import { A_LONG_WHILE_MS, A_LOOK_MS, type Commands, TOOK_TOO_LONG } from '../system/commands.js';
 
+/** A folder to start a program in. */
+const ALWAYS_THERE = '/';
+
 /** What a git command came to. */
 export interface GitResult {
   exitCode: number;
@@ -15,6 +18,12 @@ export class GitFailure extends Error {
     this.name = 'GitFailure';
   }
 }
+
+/**
+ * git did not end in time, which is no answer: the disk may only be slow, and nothing is known of what was
+ * asked.
+ */
+export class GitTookTooLong extends GitFailure {}
 
 /** git, run in one folder. */
 export class Git {
@@ -54,11 +63,13 @@ export class Git {
     within: number,
     environment: Record<string, string> = {},
   ): Promise<GitResult> {
-    const options = { cwd: this.directory, within, environment };
-    const result = await this.commands.run('git', args, options);
+    // git goes to the folder itself. Node would start it there, and wait until the folder has answered:
+    // on a network drive that lost its network, that is for ever, and for the whole server.
+    const options = { cwd: ALWAYS_THERE, within, environment };
+    const result = await this.commands.run('git', ['-C', this.directory, ...args], options);
     if (!result.ran) throw new CannotStart('T-Flow needs git, and git is not installed.');
     // To say nothing is no answer, and must not be taken for one: that something is not there, say.
-    if (result.exitCode === TOOK_TOO_LONG) throw new GitFailure(args, result.stderr);
+    if (result.exitCode === TOOK_TOO_LONG) throw new GitTookTooLong(args, result.stderr);
     return result;
   }
 }

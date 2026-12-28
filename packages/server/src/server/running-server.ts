@@ -1,3 +1,4 @@
+import { request } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { KnownRepository, OpenedRepository, OpenRepository, Pass } from '@t-flow/contract';
 import { z } from 'zod';
@@ -81,34 +82,54 @@ export class RunningServer {
     }
   }
 
-  private async fetch(path: string, request: RequestInit): Promise<Response> {
-    try {
-      return await fetch(new URL(path, this.url), request);
-    } catch (error) {
-      const why = error instanceof Error ? (error.cause ?? error) : error;
-      throw new CannotStart(`T-Flow at ${this.url} did not answer: ${String(why)}`);
-    }
-  }
-
   private async ask(
     method: string,
     path: string,
     body?: unknown,
     within: number | null = null,
   ): Promise<unknown> {
-    const cookie = new KeyCookie(Number(new URL(this.url).port)).showing(this.key);
-    const answer = await this.fetch(path, {
-      method,
-      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      ...(within === null ? {} : { signal: AbortSignal.timeout(within) }),
-    });
-    const told: unknown = await answer.json();
-    if (answer.ok) return told;
+    const { status, text } = await this.answerTo(method, path, body, within);
+    const told: unknown = JSON.parse(text);
+    if (status < 400) return told;
     const refused = Refused.safeParse(told);
     throw new CannotStart(
       refused.success ? refused.data.error.message : `T-Flow at ${this.url} refused.`,
     );
+  }
+
+  /**
+   * Sends a request, and gives the answer once all of it is there. Not by `fetch`, which gives up when it
+   * has heard nothing for five minutes: a large board may take longer to move.
+   */
+  private answerTo(
+    method: string,
+    path: string,
+    body: unknown,
+    within: number | null,
+  ): Promise<{ status: number; text: string }> {
+    const cookie = new KeyCookie(Number(new URL(this.url).port)).showing(this.key);
+    const sent = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const typed = { 'content-type': 'application/json', 'content-length': String(sent?.length) };
+    return new Promise((resolve, reject) => {
+      const didNot = (error: Error) =>
+        reject(new CannotStart(`T-Flow at ${this.url} did not answer: ${error.message}`));
+      const asked = request(new URL(path, this.url), {
+        method,
+        headers: { cookie, ...(sent === null ? {} : typed) },
+        agent: false,
+        ...(within === null ? {} : { signal: AbortSignal.timeout(within) }),
+      });
+      asked.once('error', didNot).once('response', (response) => {
+        const chunks: Buffer[] = [];
+        response
+          .on('data', (chunk: Buffer) => chunks.push(chunk))
+          .once('error', didNot)
+          .once('end', () =>
+            resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString() }),
+          );
+      });
+      asked.end(sent);
+    });
   }
 }
 

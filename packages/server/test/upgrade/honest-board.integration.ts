@@ -100,7 +100,10 @@ describe('a board that arrived and is not whole, when the old one cannot be seen
     const { told } = await board.open(root);
 
     expect(board.works.all()).toHaveLength(1);
-    expect(told).toEqual([expect.stringContaining('T-Flow does not read .git/t-flow/t-flow.db')]);
+    expect(told).toEqual([
+      expect.stringContaining('T-Flow does not read .git/t-flow/t-flow.db'),
+      expect.stringContaining('the board of an earlier version'),
+    ]);
     expect(existsSync(join(root, '.git/t-flow/files/f1/log.txt'))).toBe(true);
     board.close();
   });

@@ -41,7 +41,7 @@ export class EarlierServer {
     commands: Commands,
   ) {
     this.folder = new StateFolder(repository.gitFolder);
-    this.processes = new ProcessLook(commands, home.path);
+    this.processes = new ProcessLook(commands);
   }
 
   /** The one that runs for this repository now. `null`: none does. */

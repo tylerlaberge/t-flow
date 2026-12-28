@@ -9,7 +9,7 @@ import type { RepositoriesStore } from '../repositories/repositories-store';
 interface ProjectStores {
   link: Pick<LinkStore, 'whenLinked' | 'hear'>;
   repositories: Pick<RepositoriesStore, 'read' | 'known'>;
-  here: Pick<HereStore, 'repository' | 'naming'>;
+  here: Pick<HereStore, 'naming' | 'namingEarly'>;
 }
 
 /** The repository the app was opened in, and the counts of the whole board in the frame. */
@@ -27,15 +27,17 @@ export class ProjectStore {
   }
 
   mount(): void {
-    const { link, here } = this.stores;
+    const { link } = this.stores;
     this.stops = [
       link.whenLinked(() => void this.copy.refresh()),
       link.hear(this.heard),
       // What is told of a repository that went away, came back or is trusted now is another thing.
       reaction(
-        () => [here.naming, ...this.standings].join(' '),
-        // Before the first reading there is nothing to read again.
-        () => void (this.project && this.copy.refresh()),
+        () => this.standings,
+        (_, before) => {
+          // Once they are known for the first time, what was read of ours is right already.
+          if (before !== null && this.project) void this.copy.refresh();
+        },
       ),
     ];
   }
@@ -45,15 +47,30 @@ export class ProjectStore {
     this.stops = [];
   }
 
-  /** How each one stands. It is told of ours too: that it may be another one, whose copy is gone. */
-  private get standings(): string[] {
-    return (this.stores.repositories.known ?? []).map(({ id, standing }) => `${id}:${standing}`);
+  /**
+   * Which one is ours, and how each stands: that is told of ours as well, since it may be another one,
+   * whose copy is gone. `null`: it is not known yet.
+   */
+  private get standings(): string | null {
+    const { repositories, here } = this.stores;
+    if (repositories.known === null) return null;
+    const all = repositories.known.map(({ id, standing }) => `${id}:${standing}`);
+    return [here.naming, ...all].join(' ');
   }
 
-  /** Which repository to ask about is known once the repositories are. */
+  /**
+   * It is asked for along with everything else, so that nothing on the page waits for a later answer: by
+   * the repository that this tab was opened with. That may be none, or gone: then the repositories say
+   * which to ask about.
+   */
   private load = async (): Promise<Project> => {
-    await this.stores.repositories.read;
-    return this.api.project(this.stores.here.naming);
+    const { repositories, here } = this.stores;
+    if (repositories.known === null) {
+      const early = await this.api.project(here.namingEarly).catch(() => null);
+      if (early !== null) return early;
+      await repositories.read;
+    }
+    return this.api.project(here.naming);
   };
 
   private heard = (event: ServerEvent): void => {

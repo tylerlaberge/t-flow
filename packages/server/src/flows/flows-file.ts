@@ -1,5 +1,6 @@
 import {
   type FSWatcher,
+  lstatSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -181,7 +182,10 @@ export class FlowsFile {
     try {
       return { text: readFileSync(this.path, 'utf8'), failure: null };
     } catch (error) {
-      if (NotThere.safeParse(error).success) return { text: null, failure: null };
+      if (NotThere.safeParse(error).success) {
+        const leadsNowhere = lstatSync(this.path, { throwIfNoEntry: false }) !== undefined;
+        return { text: null, failure: leadsNowhere ? 'It is a link that leads nowhere.' : null };
+      }
       return { text: null, failure: error instanceof Error ? error.message : String(error) };
     }
   }

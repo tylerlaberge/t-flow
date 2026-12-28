@@ -20,6 +20,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
 | `test/api/upgrade.e2e.ts` | How the boards of earlier versions, one in each repository, become part of the one board |
+| `test/api/first-upgrade.e2e.ts` | The first time after the version before, with that version itself: it runs, is stopped, and all goes on |
 | `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when boards come together, a repository comes back, or one is trusted later |
 | `test/api/not-there.e2e.ts` | Repositories whose folder is not there: their work can be read, and the rest goes on |
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
@@ -37,6 +38,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/questions.e2e.ts` | An agent's questions, permissions, and stopping for a reply |
 | `test/api/control.e2e.ts` | Pause and resume, one agent or all of them, interrupt, failure and retry, removing work |
 | `test/api/queue.e2e.ts` | The limit on running agents, and the queue behind it |
+| `test/api/places.e2e.ts` | Answers to work that does not run, and places that come free because a repository went away |
 | `test/api/heavy-commands.e2e.ts` | The commands of which only so many run at once, and how the others wait |
 | `test/api/restart.e2e.ts` | What survives a crash, and how each agent picks up again |
 | `test/api/attachments.e2e.ts` | Files of the human's and of the agent's |
@@ -49,7 +51,8 @@ The UI tests say what the developer sees and does, in the words of the approved 
 (`design/mockup`). Start with `board`, `timeline` and `gates`. `no-flows` and `add-flow` are two the
 design does not show: the app before the first flow, and the form that adds one. `repositories` and
 `come-back` are two more: the board with the work of several repositories, and the question about one
-that may be yours, come back. Each UI test also fails when the app needs something that its own
+that may be yours, come back. `first-seconds` holds back one answer of the server's at a time, and says
+what is off until it is there. Each UI test also fails when the app needs something that its own
 Content-Security-Policy forbids.
 
 `test/live` runs a real Claude agent. It is small, slow, and off unless asked for.
@@ -68,6 +71,10 @@ in it, as a developer would. Nothing is shared between tests.
 - **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to
   keep a board in each repository really kept, with what its API answered of them. `RecordedBoard`
   leaves one behind in a repository.
+- **The version before is there itself**, for the one test that upgrades from it: `earlier` is a server of
+  it, started in the project, for a developer who has no `~/.t-flow` yet. `fixtures/earlier-version.tgz` is
+  its server and its contract as `npm run build` made them at commit `e3a1cb0`, without types and source
+  maps. What it depends on it takes from this repository's `node_modules`.
 - **Agents are puppets.** The tests set `agents.runtime: puppet` in the developer's settings, and
   start the server with `T_FLOW_PUPPET=1` in its environment: without it, T-Flow refuses to start.
   An agent then does nothing by itself: the test says what it does (`agent.says(...)`,

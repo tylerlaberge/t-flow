@@ -46,8 +46,9 @@ export class FlowsViewStore {
     return this.stores.flows.flows?.file ?? '';
   }
 
-  /** `3 flows` */
-  get count(): string {
+  /** `3 flows`. `null`: that is not known yet. */
+  get count(): string | null {
+    if (this.stores.flows.flows === null) return null;
     const count = this.stores.flows.all.length;
     return `${count === 0 ? 'no' : count} ${count === 1 ? 'flow' : 'flows'}`;
   }
@@ -77,7 +78,7 @@ export class FlowsViewStore {
     }));
   }
 
-  /** Where the flows file is on disk. */
+  /** Where the flows file is on disk. `null`: that is not known yet, and there is nothing to copy. */
   get pathOnDisk(): string | null {
     return this.stores.project.project?.flowsPath ?? null;
   }

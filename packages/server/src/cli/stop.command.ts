@@ -62,7 +62,7 @@ export class StopCommand {
     const noted = running?.noted;
     if (!noted) return null;
     // One that does not answer is stopped as well, if it is the one that has the board open.
-    const isCertain = await new ProcessLook(commands, home.path).hasOpen(noted.pid, home.lockFile);
+    const isCertain = await new ProcessLook(commands).hasOpen(noted.pid, home.lockFile);
     return { ...noted, isCertain };
   }
 }

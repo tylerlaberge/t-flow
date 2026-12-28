@@ -12,6 +12,7 @@ import { isFolder } from '../system/what-is-there.js';
 import type { Inventory } from '../trust/inventory.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
 import type { BaseBranch } from '../workspace/base-branch.js';
+import { onDisk } from '../workspace/on-disk.js';
 import type { Repository } from '../workspace/repository.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import type { RepositoryRecord } from './register.repository.js';
@@ -22,6 +23,8 @@ const ANSWERS_WITHIN_MS = 2_000;
 const READS_WITHIN_MS = 5_000;
 /** How long a disk may be silent before what is on it is taken to be gone, and its agents let go. */
 const SILENT_FOR_MS = 60_000;
+/** A little more than there is between two looks at a repository, while T-Flow runs. */
+const MOST_BETWEEN_LOOKS_MS = 20_000;
 
 /** What T-Flow does things in a repository with. */
 export interface RepositoryTools {
@@ -45,8 +48,8 @@ export class RepositoryOnBoard {
   private brought: Brought | null = null;
   /** `null`, once it is known: the disk answered with an error, which says nothing of the repository. */
   private looking: Promise<RepositoryStanding | null> | null = null;
-  /** When its disk first gave no answer, or none in time. `null`: it has answered since. */
-  private silentSince: number | null = null;
+  /** Since its disk last answered: for how long it was seen to be silent, and when that was last seen. */
+  private silence: { for: number; seenAt: number } | null = null;
 
   constructor(
     private kept: RepositoryRecord,
@@ -96,7 +99,7 @@ export class RepositoryOnBoard {
     if (!isElsewhere) return;
     // Nothing that was found at the other place is true of this one.
     this.looking = null;
-    this.silentSince = null;
+    this.silence = null;
     this.brought = null;
   }
 
@@ -106,15 +109,24 @@ export class RepositoryOnBoard {
     const found = await inTimeOr(this.looking ?? this.lookNow(), ANSWERS_WITHIN_MS, null);
     if (this.kept.gitFolder !== gitFolder) return this.look();
     if (found !== null) return found;
-    // Not the time of day: a machine that sleeps meanwhile has not been waiting.
-    this.silentSince ??= performance.now();
+    this.isSilent();
     return 'not-there';
+  }
+
+  /**
+   * The disk gave no answer once more. Between two looks only so much is counted: while a machine sleeps
+   * nobody looks and nothing is silent, and the clock of a Mac goes on all the same.
+   */
+  private isSilent(): void {
+    const now = performance.now();
+    const { for: before, seenAt } = this.silence ?? { for: 0, seenAt: now };
+    this.silence = { for: before + Math.min(now - seenAt, MOST_BETWEEN_LOOKS_MS), seenAt: now };
   }
 
   private lookNow(): Promise<RepositoryStanding | null> {
     const looking: Promise<RepositoryStanding | null> = this.find()
       .then((found) => {
-        if (this.looking === looking) this.silentSince = null;
+        if (this.looking === looking) this.silence = null;
         return found;
       })
       .catch(() => null)
@@ -127,7 +139,7 @@ export class RepositoryOnBoard {
 
   /** True while its disk has not answered, and may only be slow: nothing is known of it then. */
   get mayOnlyBeSlow(): boolean {
-    return this.silentSince !== null && performance.now() - this.silentSince < SILENT_FOR_MS;
+    return this.silence !== null && this.silence.for < SILENT_FOR_MS;
   }
 
   /** Whether agents can work in it, as was found when it was opened or the server started. */
@@ -176,12 +188,28 @@ export class RepositoryOnBoard {
     const { kept } = this;
     if (!(await this.isTheCopyAtItsPlace())) return 'not-there';
     if (!(await isFolder(kept.root))) {
-      // Only the worktree it was seen from is gone. It is seen from the one it was made with.
-      const main = this.equipped.repository.mainCheckout;
-      if (main === null || !(await isFolder(main))) return 'not-there';
-      if (this.kept === kept) this.isNow({ ...kept, root: main });
+      // Only the checkout it was seen from is gone.
+      const root = await this.anotherCheckout();
+      if (root === null) return 'not-there';
+      if (this.kept === kept) this.isNow({ ...kept, root });
     }
     return this.isTrusted ? 'ready' : 'not-trusted';
+  }
+
+  /**
+   * Another checkout to see it from: the one it was made with, or any that git lists and the developer
+   * works in. A bare repository has only those. `null`: there is none.
+   */
+  private async anotherCheckout(): Promise<string | null> {
+    const { repository, worktrees } = this.equipped;
+    const main = repository.mainCheckout;
+    if (main !== null && (await isFolder(main))) return main;
+    const listed = await repository.seenFrom(repository.gitFolder).worktrees();
+    for (const { path } of listed) {
+      if (path === repository.gitFolder || !(await isFolder(path))) continue;
+      if (!(await worktrees.isAnAgents(path))) return onDisk(path);
+    }
+    return null;
   }
 
   /** Whether what is at its place is the copy that is meant: the trusted one, if any was trusted. */

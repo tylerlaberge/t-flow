@@ -110,12 +110,15 @@ agents, starts them or walks over all work asks for `Repositories.ready` and pas
 holds no place, and waits on nobody. `notOnHold` is for showing. One repository may not harm another:
 none is waited for longer than a moment, and what goes wrong with one is told in the log. An agent
 that was to start on a disk that may only be slow starts once that answers: `Repositories.isReady`
-waits, and an order that comes too late is dropped (`NotNow`), since its work is taken up again later.
+waits, and an order that comes too late is dropped (`NotNow`), since its work is taken up again later. So
+is the failure of an agent whose disk turns out to be gone.
 
 **No more agents work at once than the limit,** whatever comes together: a start, a board that arrives, a
 repository that is trusted or is back. `Restoration` counts those that ask first, since a question stays
 in front of the human, then lets those go on that worked, oldest first, and queues the rest. Where more
-ask than there are places, whoever is answered queues with the answer (`Standing.keepsItsPlace`). The
+ask than there are places, whoever is answered queues with the answer (`Standing.keepsItsPlace`), and an
+answer to work that is paused or queues is kept with its question. A repository that goes away gives its
+places to whoever waits. The
 one exception is the human's own: Start now gives a place beyond the limit, `overLimit`, which costs
 nobody else theirs.
 
@@ -123,11 +126,15 @@ nobody else theirs.
 `.git/t-flow`. `BoardMove` holds that file so that nobody can open it (`OldBoard`), puts all of it
 together beside the board, takes it in by one transaction, reads it back from the disk, and only then
 deletes the old one. It can be cut off at any moment: `putRight` sees to what is left at the next start.
+The server serves everybody meanwhile, so all but that transaction is done a piece at a time. Paths of
+attached files change with it: `withNewPlaces` writes them anew in what an agent has yet to be told, and an
+agent that knew the old ones hears the new with its next instruction (`notice`).
 
 **What lies in a git folder may be anybody's.** No commit brings it, but a folder that was packed up with
 its `.git` does. So nothing in `.git/t-flow` is followed (`StateFolder.refuseLinks`) or believed. A
 program of its own opens an old board first, with a time limit (`lookFirst`), and one that is made of
-anything but the tables T-Flow makes is refused before a row is read (`old-schema`). `ArrivingBoard`
+anything but the tables T-Flow makes, or has more rows than years of work leave, is refused before a row is
+read (`old-schema`). `ArrivingBoard`
 takes no row at its word: each belongs to the repository it came from, a worktree is one of that, a file
 is the work's own, no number is larger than T-Flow can add to, and `rehearse` reads the one board as the
 server will, with all of it in place and before it is saved. An id that is taken gets everything new
@@ -140,8 +147,8 @@ guesses the path it will be unpacked at is trusted there.
 home folder is refused inside a checkout of one, where a commit could bring it. `flows.yaml` and
 `settings.yaml` in the `.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that they
 are not read. It takes them along to the home folder in one case, a repository whose trust an earlier
-version was given, when the question was about those files too (`TrustFromBefore`), and then follows no
-link and replaces nothing: flows are added to those there are, and settings come with the first start
+version was given, when the question was about those files too (`TrustFromBefore`), from a checkout that
+git lists as one of it, and then follows no link and replaces nothing: flows are added to those there are, and settings come with the first start
 alone.
 
 **The settings file may ask, and the person decides.** An agent runs as the developer and can write
@@ -307,6 +314,16 @@ claude plugin validate .
 - The system forgets every lock a process has on a file as soon as the process closes that file once,
   those of SQLite included. So nothing may open and close a database that this process holds, not even
   to read it: `OldBoard` reads by the one handle that it opened before the lock.
+- Node waits, in `spawn`, until a program has begun in its `cwd`. On a network drive that lost its network
+  that is for ever, and for the whole server. So nothing is started in a folder of a repository but an
+  agent: `Git` goes there by `-C`.
+- Node reads files on four threads, and a read on such a drive holds one for as long as it hangs.
+  `packages/server/bin/threads.js` asks for more, which has to be done before the first file is read.
+- `performance.now()` goes on while a Mac sleeps. What is to be counted is counted from look to look
+  (`RepositoryOnBoard.isSilent`).
+- The home folder is not there yet when the first upgrade looks for the earlier server. A program that has
+  to run before `HomeFolder.prepare` is started in `/`.
+- `fetch` gives up when it has heard nothing for five minutes. Whatever may take longer goes by `node:http`.
 - git takes the `.git` file of a worktree at its word. One that is left over from a deleted repository can
   lead to what git has of another worktree by the same name, and git then says that both are that one:
   `WorktreeKeeper.fateOf` asks what git has where it thinks the worktree is.

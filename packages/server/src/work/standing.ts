@@ -107,6 +107,11 @@ export class Standing {
     this.become('done');
   }
 
+  /** Whether its agent is at work, or waits for an answer: both take one of the places there are. */
+  get holdsAPlace(): boolean {
+    return HOLDS_A_PLACE[this.record.state];
+  }
+
   /** Whether the agent may work on in the place it holds: there are enough, or the human gave it one. */
   get keepsItsPlace(): boolean {
     return this.record.overLimit || this.places.areEnough;
@@ -120,7 +125,7 @@ export class Standing {
 
   /** Gives up the place the work's agent holds, if it holds one. */
   vacate(): void {
-    if (!HOLDS_A_PLACE[this.record.state]) return;
+    if (!this.holdsAPlace) return;
     this.places.give(this.record.overLimit);
     this.record.overLimit = false;
   }

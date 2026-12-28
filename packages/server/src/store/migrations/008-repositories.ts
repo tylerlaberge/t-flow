@@ -9,6 +9,7 @@ import type { Migration } from './migration.js';
  *
  * `over_limit`: the human had the agent of this work started beyond the limit. With boards that arrive
  * from elsewhere, more may be at work than there are places, and those are not of the human's doing.
+ * `notice`: what its agent has to hear with the next thing it is told, as that its files were moved.
  */
 export const repositories: Migration = {
   id: 8,
@@ -27,8 +28,12 @@ export const repositories: Migration = {
 
     ALTER TABLE work ADD COLUMN repository TEXT NOT NULL DEFAULT '';
     ALTER TABLE work ADD COLUMN over_limit INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE work ADD COLUMN notice TEXT;
 
     CREATE INDEX usage_at ON usage (at);
+    CREATE INDEX attachments_of_work ON attachments (work_id);
+    CREATE INDEX handoffs_of_work ON handoffs (work_id);
+    CREATE INDEX messages_of_work ON messages (work_id);
 
     DROP TABLE trust;
     CREATE TABLE trust (

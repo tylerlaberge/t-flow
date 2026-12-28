@@ -6,6 +6,7 @@ import type { PullRequests } from '../github/pull-requests.js';
 import type { Handoffs } from '../handoffs/handoffs.js';
 import type { Moves } from '../moves/moves.js';
 import type { UsageRepository } from '../project/usage.repository.js';
+import type { Repositories } from '../repositories/repositories.js';
 import type { Clock } from '../system/clock.js';
 import type { WorktreeFiles } from '../workspace/worktree-files.js';
 import {
@@ -24,6 +25,7 @@ import {
 export interface ReportParts {
   moves: Moves;
   works: WorkRepository;
+  repositories: Pick<Repositories, 'isReady'>;
   handoffs: Handoffs;
   attachments: Attachments;
   worktreeFiles: WorktreeFiles;
@@ -123,8 +125,15 @@ export class AgentReports extends AgentListener {
     return this.parts.moves.make((move) => move.work(this.work).reachedLimit(limit));
   }
 
-  failed(message: string, untold?: Instruction): Promise<void> {
-    return this.parts.moves.make((move) => move.work(this.work).fail(message, untold));
+  /**
+   * An agent whose disk was unplugged may fail before T-Flow has seen that it is gone. That is no fault of
+   * its work, which is taken up again once the disk is back. So the repository is looked at first.
+   */
+  async failed(message: string, untold?: Instruction): Promise<void> {
+    const { repositories, works, moves } = this.parts;
+    const repository = works.find(this.work)?.repository;
+    if (repository !== undefined && !(await repositories.isReady(repository))) return;
+    await moves.make((move) => move.work(this.work).fail(message, untold));
   }
 
   startedOver(told: string): Promise<void> {

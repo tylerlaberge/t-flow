@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { lstat, open, stat } from 'node:fs/promises';
+import { lstat, open, readFile, stat } from 'node:fs/promises';
 
 // What is at a place on the disk. That nothing is there is an answer. That the disk would not say is
 // none, and throws: taken for the same, it has a board begun anew beside the one that is there.
@@ -53,6 +53,20 @@ export async function readAsItLies(path: string, mostBytes: number): Promise<Buf
     return found.isFile() && found.size <= mostBytes ? await file.readFile() : null;
   } finally {
     await file.close();
+  }
+}
+
+/**
+ * What a file of the developer's says, wherever they keep it: a link is followed. `null`: nothing is there.
+ * A link that leads nowhere is something, and so is what cannot be read: both throw.
+ */
+export async function readThrough(path: string): Promise<string | null> {
+  try {
+    return await readFile(path, 'utf8');
+  } catch (error) {
+    if (!saysNothingIsThere(error)) throw error;
+    if (await isThere(path)) throw new Error('it is a link that leads nowhere');
+    return null;
   }
 }
 

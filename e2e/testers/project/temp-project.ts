@@ -148,6 +148,11 @@ export class TempProject implements Place {
     return new TFlowHome(this.machine.homeNamed ?? join(this.root, 'home', '.t-flow'));
   }
 
+  /** A folder of the test's outside of every repository, for a program to be installed in. */
+  folderFor(program: string): string {
+    return join(this.root, 'installed', program);
+  }
+
   /** Sets `T_FLOW_HOME` for every command from now on. `null`: it is not set at all. */
   tFlowHomeIs(directory: string | null): void {
     this.machine.homeNamed = directory;

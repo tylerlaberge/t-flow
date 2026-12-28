@@ -54,6 +54,11 @@ export class HereStore {
     return only && others.length === 0 ? only : null;
   }
 
+  /** What to name it by while the repositories are not known yet: what this tab was opened with, if anything. */
+  get namingEarly(): string | null {
+    return this.openedIn;
+  }
+
   /** The id to name it by to the server. `null`: there is nothing to name. */
   get naming(): string | null {
     return this.repositories.naming(this.repository?.id ?? null);

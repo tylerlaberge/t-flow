@@ -17,7 +17,6 @@ import { toldOf } from '../upgrade/cannot-take-board.js';
 import { EarlierServer } from '../upgrade/earlier-server.js';
 import { FilesFromBefore } from '../upgrade/files-from-before.js';
 import { TrustFromBefore } from '../upgrade/trust-from-before.js';
-import { onDisk } from '../workspace/on-disk.js';
 import { Repository } from '../workspace/repository.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import type { Offers } from './offers.js';
@@ -56,6 +55,9 @@ export interface OpeningParts {
  * repository is on the board, trusted if that version was told so.
  */
 export class Openings {
+  /** The ids of repositories whose boards are on their way: no other gets one of them. */
+  private readonly promised = new Set<string>();
+
   constructor(private readonly parts: OpeningParts) {}
 
   /**
@@ -118,8 +120,9 @@ export class Openings {
     return { known: moved, takenForNew: there };
   }
 
-  private wasTrusted({ gitFolder }: Repository): Promise<boolean> {
-    return new TrustFromBefore(new StateFolder(gitFolder), this.parts.commands).covers(gitFolder);
+  private wasTrusted(repository: Repository): Promise<boolean> {
+    const state = new StateFolder(repository.gitFolder);
+    return new TrustFromBefore(state, this.parts.commands).covers(repository);
   }
 
   private async openAgain(
@@ -141,6 +144,7 @@ export class Openings {
       onBoard: known,
       told: [
         `T-Flow does not read .git/t-flow/t-flow.db: the board of this repository is in ${this.parts.home.name} already`,
+        'That is the board of an earlier version of T-Flow. Work that was added with it since the move is only there.',
       ],
     };
   }
@@ -151,21 +155,32 @@ export class Openings {
     state: StateFolder,
   ): Promise<{ onBoard: RepositoryOnBoard; told: string[] }> {
     const place = await this.seenFrom(repository, null);
-    const keep = (boardTaken: string | null, mark: string | null) =>
-      this.keep(place, boardTaken, mark);
-    if (!(await state.hasBoard())) {
-      return { onBoard: this.parts.repositories.add(keep(null, null)), told: [] };
+    const hasBoard = await state.hasBoard();
+    const id = this.freeIdFor(place);
+    if (!hasBoard) {
+      return { onBoard: this.parts.repositories.add(this.keep(id, place, null, null)), told: [] };
     }
     let kept: RepositoryRecord | null = null;
     const registering: Registering = {
+      id,
       keep: (boardTaken, mark) => {
-        kept = keep(boardTaken, mark);
-        return kept.id;
+        kept = this.keep(id, place, boardTaken, mark);
       },
     };
-    const moved = await this.move(place, registering);
-    if (kept === null) throw new Error('A board has moved whose repository was not kept.');
-    return { onBoard: this.parts.repositories.add(kept), told: this.tellOf(moved) };
+    this.promised.add(id);
+    try {
+      const moved = await this.move(place, registering);
+      if (kept === null) throw new Error('A board has moved whose repository was not kept.');
+      return { onBoard: this.parts.repositories.add(kept), told: this.tellOf(moved) };
+    } finally {
+      this.promised.delete(id);
+    }
+  }
+
+  /** An id for a repository that is new. It names a folder as well, of files that its agents alone may read. */
+  private freeIdFor(repository: Repository): string {
+    const taken = [...this.parts.register.all().map((known) => known.id), ...this.promised];
+    return freeId(idFrom(repository.folder), taken, asDisksSeeIt);
   }
 
   private async move(repository: Repository, registering: Registering): Promise<Moved> {
@@ -194,17 +209,15 @@ export class Openings {
     ];
   }
 
-  /** Keeps the repository in the register, under an id of its own. */
+  /** Keeps the repository in the register. */
   private keep(
+    id: string,
     repository: Repository,
     boardTaken: string | null,
     mark: string | null,
   ): RepositoryRecord {
     const { register, trusts, clock } = this.parts;
-    const taken = register.all().map((known) => known.id);
     const { root, name, gitFolder, remote } = repository;
-    // It names a folder as well, of files that the agents of this repository alone may read.
-    const id = freeId(idFrom(repository.folder), taken, asDisksSeeIt);
     const record = { id, root, name, gitFolder, remote, boardTaken };
     register.insert(record);
     if (mark !== null) trusts.keep(id, { gitFolder, mark }, clock.timestamp());
@@ -225,8 +238,7 @@ export class Openings {
     if (usual === null || usual === repository.root || !(await isFolder(usual))) return repository;
     const fromThere = repository.seenFrom(usual);
     // A folder whose `.git` leads into this repository is none of its checkouts, unless git says so.
-    const checkouts = await Promise.all((await fromThere.checkouts()).map(onDisk));
-    if (!checkouts.includes(repository.root)) return fromThere;
+    if (!(await repository.isListed())) return fromThere;
     const isAnAgents =
       (await worktreesOf(fromThere).isUnder(repository.root)) ||
       (known !== null &&

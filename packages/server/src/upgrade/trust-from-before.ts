@@ -1,6 +1,7 @@
 import type { StateFolder } from '../server/state-folder.js';
 import { Database } from '../store/database.js';
 import type { Commands } from '../system/commands.js';
+import type { Repository } from '../workspace/repository.js';
 import { toldOf } from './cannot-take-board.js';
 import { lookFirst } from './first-look.js';
 import { refuseIfNotOurs } from './old-schema.js';
@@ -17,10 +18,11 @@ export class TrustFromBefore {
   ) {}
 
   /**
-   * Whether it covers the repository whose git folder is at this place. It does not without a board,
-   * and one that is not to be had is refused right here: nothing may come of what it says.
+   * Whether it covers this checkout, of the repository whose git folder is at that place. It does not
+   * without a board, and one that is not to be had is refused right here: nothing may come of what it
+   * says. A folder that is no checkout but for its own word is not covered either.
    */
-  async covers(gitFolder: string): Promise<boolean> {
+  async covers(checkout: Pick<Repository, 'gitFolder' | 'isListed'>): Promise<boolean> {
     if (!(await this.folder.hasBoard())) return false;
     try {
       await this.folder.refuseLinks();
@@ -30,10 +32,13 @@ export class TrustFromBefore {
         refuseIfNotOurs(board);
         const trusted = 'SELECT 1 FROM trust WHERE git_folder = ?';
         // The first versions did not ask, and have no place for an answer.
-        return board.has('trust') && board.first(trusted, gitFolder) !== undefined;
+        if (!board.has('trust') || board.first(trusted, checkout.gitFolder) === undefined) {
+          return false;
+        }
       } finally {
         board.close();
       }
+      return await checkout.isListed();
     } catch (error) {
       throw toldOf(error);
     }

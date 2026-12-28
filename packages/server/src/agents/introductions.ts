@@ -19,6 +19,7 @@ export class Introductions {
     const work = this.works.find(id);
     if (!work) throw new Error('This work was taken off the board.');
     const place = work.position === null ? null : new FlowCourse(work.flow).at(work.position);
+    // Each is put where the agent may read it with this, if a server was cut off before it had been.
     const files = this.attachments
       .ofWork(id)
       .filter(({ by }) => by === 'you')

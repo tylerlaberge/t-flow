@@ -18,7 +18,8 @@ import type { WorkRepository } from './work.repository.js';
 interface BoardNow {
   /** The repositories whose work is not on hold. */
   shown: ReadonlySet<string>;
-  queue: string[];
+  /** The place in the queue of each piece of work that waits there, counted from 1. */
+  queue: ReadonlyMap<string, number>;
   places: PlacesNow;
   hold: PlanHold | null;
 }
@@ -38,19 +39,19 @@ export class WorkViews {
   ) {}
 
   of(work: WorkRecord): Work {
-    return this.shown(work, this.boardNow());
+    return this.shown(work, this.boardNow(), this.attachments.countOfWork(work.id));
   }
 
   /** Every piece of work of every repository, in the order it was added. */
   all(): Work[] {
     const board = this.boardNow();
-    return this.works.all().map((work) => this.shown(work, board));
+    const files = this.attachments.countByWork();
+    return this.works.all().map((work) => this.shown(work, board, files.get(work.id) ?? 0));
   }
 
-  private shown(work: WorkRecord, board: BoardNow): Work {
+  private shown(work: WorkRecord, board: BoardNow, files: number): Work {
     const place = work.position === null ? null : new FlowCourse(work.flow).at(work.position);
     const handoff = work.gateHandoff === null ? null : this.handoffs.find(work.gateHandoff);
-    const queued = board.queue.indexOf(work.id);
     const heavy = this.heavy.of(work.id);
     return {
       id: work.id,
@@ -77,7 +78,7 @@ export class WorkViews {
         { own: heavy, all: this.heavy.count },
         board.hold,
       ).text,
-      queuePosition: queued === -1 ? null : queued + 1,
+      queuePosition: board.queue.get(work.id) ?? null,
       resumed: work.resumed,
       failure: work.failure,
       question: work.question === null ? null : this.asked(work.question),
@@ -85,7 +86,7 @@ export class WorkViews {
       branch: work.branch,
       worktree: work.worktree,
       pullRequest: work.pullRequest,
-      attachments: this.attachments.countOfWork(work.id),
+      attachments: files,
       model: { ...this.modelChoice.of(work), running: work.modelRunning },
       usage: work.usage,
       context: work.context,
@@ -105,7 +106,7 @@ export class WorkViews {
     const { running } = new Headcount(this.works.countByState(ready));
     return {
       shown: new Set(notOnHold),
-      queue: this.works.queue(notOnHold).map((work) => work.id),
+      queue: new Map(this.works.queue(notOnHold).map(({ id }, index) => [id, index + 1])),
       places: { running, limit: this.limit },
       hold: this.holds.find(),
     };

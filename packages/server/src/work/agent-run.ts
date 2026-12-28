@@ -58,11 +58,13 @@ export class AgentRun {
       return;
     }
     this.standing.become('working');
-    const instruction = this.record.briefing;
-    if (instruction === null) return;
+    const { briefing, notice } = this.record;
+    if (briefing === null) return;
+    const instruction = this.instructions.withNotice(briefing, notice);
     this.transcript.instruction(instruction.text);
     this.followUps.add({ kind: 'instruct', work: this.record.id, instruction });
     this.record.briefing = null;
+    this.record.notice = null;
   }
 
   /** Starts queued work at once, over the limit. */
@@ -74,10 +76,11 @@ export class AgentRun {
 
   /**
    * The human answered. The agent goes on with that in the place it holds. Where more hold one than
-   * there may be, the work queues with the answer, and goes on with it in its turn.
+   * there may be, the work queues with the answer, and goes on with it in its turn. Work that is paused,
+   * or queues already, holds none: the answer is kept with its question until it is set going.
    */
   hasAnAnswer(): void {
-    if (this.record.question?.answer === undefined) return;
+    if (this.record.question?.answer === undefined || !this.standing.holdsAPlace) return;
     if (this.standing.keepsItsPlace) this.start();
     else this.queue();
   }

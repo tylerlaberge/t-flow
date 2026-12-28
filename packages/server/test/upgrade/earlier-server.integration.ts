@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmod, mkdir, rename, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test as base, describe, expect } from 'vitest';
 import { StopCommand } from '../../src/cli/stop.command.js';
@@ -8,6 +8,7 @@ import { Terminal } from '../../src/cli/terminal.js';
 import { HomeFolder } from '../../src/server/home-folder.js';
 import { readNote } from '../../src/server/server-file.js';
 import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
+import { isThere } from '../../src/system/what-is-there.js';
 import { EarlierServer } from '../../src/upgrade/earlier-server.js';
 import { Repository } from '../../src/workspace/repository.js';
 import { OldBoardFolder } from '../fakes/old-boards.js';
@@ -138,29 +139,37 @@ const test = base.extend<{ scene: Scene }>({
 });
 
 describe('a server of an earlier version that really runs', () => {
-  test('is found by its note, is shown its own key, and is the one that stop ends', async ({
-    scene,
-  }) => {
-    const server = await scene.listener();
-    await scene.note(server.process.pid, server.url);
-    await writeFile(join(scene.folder, 'key'), OLD_KEY);
+  for (const { whose, hasHome } of [
+    { whose: 'of a developer who has never had another version', hasHome: false },
+    { whose: 'of one who has the version of today in use elsewhere', hasHome: true },
+  ]) {
+    test(`${whose}: is found by its note, is shown its own key, and is the one that stop ends`, async ({
+      scene,
+    }) => {
+      if (!hasHome) await rm(scene.home.path, { recursive: true });
+      const server = await scene.listener();
+      await scene.note(server.process.pid, server.url);
+      await writeFile(join(scene.folder, 'key'), OLD_KEY);
 
-    expect(await scene.find()).toMatchObject({ pid: server.process.pid, isCertain: true });
-    expect(server.cookies).toEqual([`t-flow-key-${server.port}=${OLD_KEY}`]);
-    expect((await scene.stop()).said).toBe(`Stopped T-Flow at ${server.url}`);
-    expect(server.isRunning).toBe(false);
-  });
+      expect(await scene.find()).toMatchObject({ pid: server.process.pid, isCertain: true });
+      expect(server.cookies).toEqual([`t-flow-key-${server.port}=${OLD_KEY}`]);
+      expect((await scene.stop()).said).toBe(`Stopped T-Flow at ${server.url}`);
+      expect(server.isRunning).toBe(false);
+      expect(await isThere(scene.home.path)).toBe(hasHome);
+    });
 
-  test('is found when it is too busy to answer, by the board that it has open', async ({
-    scene,
-  }) => {
-    const old = new OldBoardFolder(join(scene.root, '.git')).work('w1');
-    await scene.note(process.pid, 'http://localhost:9');
+    test(`${whose}: is found when it is too busy to answer, by the board that it has open`, async ({
+      scene,
+    }) => {
+      if (!hasHome) await rm(scene.home.path, { recursive: true });
+      const old = new OldBoardFolder(join(scene.root, '.git')).work('w1');
+      await scene.note(process.pid, 'http://localhost:9');
 
-    expect(await scene.find()).toMatchObject({ pid: process.pid, isCertain: true });
-    old.close();
-    expect(await scene.find()).toBeNull();
-  });
+      expect(await scene.find()).toMatchObject({ pid: process.pid, isCertain: true });
+      old.close();
+      expect(await scene.find()).toBeNull();
+    });
+  }
 });
 
 describe('a note that a stranger wrote', () => {

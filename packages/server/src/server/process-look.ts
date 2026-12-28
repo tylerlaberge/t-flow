@@ -4,6 +4,11 @@ import { onDisk } from '../workspace/on-disk.js';
 
 /** Where `lsof` is on a Mac and on most others, whatever the PATH says. */
 const LSOF = ['/usr/sbin/lsof', '/usr/bin/lsof'];
+/**
+ * A folder to run it in. That of the developer's T-Flow is not there yet when the first upgrade looks
+ * for the server to end.
+ */
+const ALWAYS_THERE = '/';
 /** The state of a socket that listens, as Linux writes it. */
 const LISTENS = '0A';
 
@@ -12,11 +17,7 @@ const LISTENS = '0A';
  * that a note names. Where the system cannot be asked the answer is no: nobody is ended on a guess.
  */
 export class ProcessLook {
-  constructor(
-    private readonly commands: Commands,
-    /** Any folder that is there, to run a program in. */
-    private readonly directory: string,
-  ) {}
+  constructor(private readonly commands: Commands) {}
 
   /** Whether this very process listens on a port. */
   async listensOn(pid: number, port: string): Promise<boolean> {
@@ -36,7 +37,7 @@ export class ProcessLook {
     for (const program of LSOF) {
       const args = ['-nP', '-t', '-a', '-p', String(pid), ...fitting];
       const looked = await this.commands.run(program, args, {
-        cwd: this.directory,
+        cwd: ALWAYS_THERE,
         within: A_LOOK_MS,
       });
       if (looked.ran) return looked.stdout.trim() === String(pid);

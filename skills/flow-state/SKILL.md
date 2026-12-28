@@ -57,6 +57,9 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
    - if the start printed that it **copied** or **added** flows or settings, or **does not read** those in the
      repository's `.t-flow` folder: just that, and where theirs are. Do not copy, change or delete any
      of these files by yourself: the ones in the repository may be somebody else's;
+   - if the start printed that a **board of an earlier version** is not read: that work added with that
+     version is only there, and that they have to do it again here if they still want it. It means that
+     a T-Flow of before the move was started in this repository since. Delete nothing of it;
    - that agents run with no permission checks, if the start printed so;
    - that saying "exit flow state" stops it, for every repository, and that nothing is lost when it
      stops;

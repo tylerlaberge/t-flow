@@ -35,6 +35,14 @@ const test = base.extend<{ folder: string; path: string; file: FlowsFile }>({
   },
 });
 
+describe('a link that leads nowhere in the place of the file', () => {
+  test('is a problem, and not taken for having no flows', async ({ folder, path, file }) => {
+    await symlink(join(folder, 'moved-away.yaml'), path);
+
+    expect(() => file.load()).toThrow('It is a link that leads nowhere');
+  });
+});
+
 describe('writing a flow into the file', () => {
   test('leaves nothing else in the folder, and the file as open to others as it was', async ({
     folder,

@@ -88,6 +88,15 @@ export class AttachmentRepository {
     return row && AttachmentRow.parse(row);
   }
 
+  /** How many each piece of work has, of those that have any. */
+  countByWork(): Map<string, number> {
+    const rows = this.database.all(
+      'SELECT work_id, COUNT(*) AS count FROM attachments GROUP BY work_id',
+    );
+    const counted = z.array(z.object({ work_id: z.string(), count: z.number() })).parse(rows);
+    return new Map(counted.map((row) => [row.work_id, row.count]));
+  }
+
   countOfWork(work: string): number {
     const row = this.database.first(
       'SELECT COUNT(*) AS count FROM attachments WHERE work_id = ?',

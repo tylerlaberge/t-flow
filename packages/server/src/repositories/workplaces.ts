@@ -21,7 +21,7 @@ type Placed = WorkRecord & { worktree: string };
 
 /** What the workplaces are found with. */
 export interface WorkplaceParts {
-  repositories: Pick<Repositories, 'of' | 'isReady'>;
+  repositories: Pick<Repositories, 'of' | 'onceItAnswers'>;
   works: Pick<WorkRepository, 'find' | 'inStates' | 'keepWorkspace'>;
   /** Tells that a piece of work is in another place now, which no move is behind. */
   tell: (work: string) => void;
@@ -70,14 +70,13 @@ export class Workplaces {
       throw new Error('This work has no worktree for an agent to work in.');
     }
     const repository = repositories.of(work);
-    if (!(await repositories.isReady(repository.id))) throw new NotNow(repository.record.name);
     const { worktrees } = repository.tools;
-    if ((await worktrees.fateOf(work.worktree)) === 'ours') return work.worktree;
+    const fate = await repositories.onceItAnswers(repository, () =>
+      worktrees.fateOf(work.worktree),
+    );
+    if (fate === 'ours') return work.worktree;
     if (hasBegun(work)) {
-      throw new Refusal(
-        'repository_not_there',
-        (await this.whyLost(work)) ?? 'Its worktree is gone.',
-      );
+      throw new Refusal('repository_not_there', await this.toldOf(work, fate));
     }
     const workspace = await worktrees.anew(work, true);
     if (workspace === null) throw new Error('Its worktree could not be made.');
@@ -95,10 +94,20 @@ export class Workplaces {
     const work = this.parts.works.find(id);
     // No agent was ever on it: a worktree is made for it as its agent starts.
     if (work?.state !== 'failed' || !isPlaced(work) || !hasBegun(work)) return { kind: 'there' };
-    const { worktrees } = this.parts.repositories.of(work).tools;
+    const { repositories, log } = this.parts;
+    const repository = repositories.of(work);
+    const { worktrees } = repository.tools;
+    let fate: WorktreeFate;
     try {
-      const fate = await worktrees.fateOf(work.worktree);
-      if (fate === 'ours') return { kind: 'there' };
+      fate = await repositories.onceItAnswers(repository, () => worktrees.fateOf(work.worktree));
+    } catch (error) {
+      // The repository went just now. Its work is taken up once that is back.
+      if (error instanceof NotNow) return { kind: 'there' };
+      if (!(error instanceof GitFailure)) throw error;
+      return { kind: 'lost', why: `Its worktree could not be seen: ${error.message}` };
+    }
+    if (fate === 'ours') return { kind: 'there' };
+    try {
       const workspace = await worktrees.anew(work, false);
       if (workspace !== null) {
         return { kind: 'anew', workspace, leftAt: fate === 'cut-off' ? work.worktree : null };
@@ -107,7 +116,7 @@ export class Workplaces {
     } catch (error) {
       if (error instanceof Refusal) return { kind: 'lost', why: `${gone(work)} ${error.message}` };
       if (!(error instanceof GitFailure)) throw error;
-      this.parts.log.error(`The worktree of "${work.title}" could not be made anew.`, error);
+      log.error(`The worktree of "${work.title}" could not be made anew.`, error);
       return { kind: 'lost', why: `${gone(work)} It could not be made anew: ${error.message}` };
     }
   }

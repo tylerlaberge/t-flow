@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import type { FileHandle } from 'node:fs/promises';
+import { type FileHandle, open } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import type { StateFolder } from '../server/state-folder.js';
 import { openAsItLies } from '../system/what-is-there.js';
@@ -37,7 +37,9 @@ export class OldBoard {
       held.exec('PRAGMA locking_mode = EXCLUSIVE; BEGIN IMMEDIATE; COMMIT;');
       // What a server that was killed left in the log comes into the file, which is then all there is.
       // Nothing else is changed about it: whatever is begun here may be cut off half-way.
-      held.exec('PRAGMA fullfsync = ON; PRAGMA wal_checkpoint(TRUNCATE);');
+      held.exec('PRAGMA fullfsync = ON;');
+      const [log] = held.prepare('PRAGMA wal_checkpoint(TRUNCATE)').all();
+      if (log?.busy !== 0) throw new Error('its log could not be read to the end');
       return new OldBoard(held, file, folder, await digestOf(file));
     } catch (error) {
       held.close();
@@ -62,9 +64,15 @@ export class OldBoard {
     }
   }
 
-  /** Writes a copy of the database to a new file. The board itself stays as it is. */
-  copyTo(file: string): void {
-    this.held.prepare('VACUUM INTO ?').run(file);
+  /** Writes a copy of its file to a new one, for the developer alone. Others get their turn meanwhile. */
+  async copyTo(path: string): Promise<void> {
+    const copy = await open(path, 'wx', 0o600);
+    try {
+      // `write` may take less than it is given, and this does not.
+      await readAll(this.file, (chunk) => copy.appendFile(chunk));
+    } finally {
+      await copy.close();
+    }
   }
 
   /** Lets it go again, with all that is in it. SQLite deletes its log first, which is empty. */
@@ -91,11 +99,19 @@ export class OldBoard {
 
 async function digestOf(file: FileHandle): Promise<string> {
   const hash = createHash('sha256');
+  await readAll(file, async (chunk) => {
+    hash.update(chunk);
+  });
+  return hash.digest('hex');
+}
+
+/** Reads a file from the start to the end, a piece at a time. */
+async function readAll(file: FileHandle, take: (chunk: Buffer) => Promise<void>): Promise<void> {
   const chunk = Buffer.alloc(READ_AT_ONCE);
   for (let at = 0; ; ) {
     const { bytesRead } = await file.read(chunk, 0, chunk.length, at);
-    if (bytesRead === 0) return hash.digest('hex');
-    hash.update(chunk.subarray(0, bytesRead));
+    if (bytesRead === 0) return;
+    await take(chunk.subarray(0, bytesRead));
     at += bytesRead;
   }
 }

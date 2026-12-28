@@ -134,7 +134,7 @@ export class StartCommand {
     const isOnBoard = isRegistered(home.database, repository.gitFolder);
     await refuseWhatIsWrong(repository, home, commands, isOnBoard);
     const before = new TrustFromBefore(new StateFolder(repository.gitFolder), commands);
-    const wereTrusted = !isOnBoard && (await before.covers(repository.gitFolder));
+    const wereTrusted = !isOnBoard && (await before.covers(repository));
     return FilesFromBefore.find(new TFlowFolder(repository.root), home, wereTrusted, true);
   }
 

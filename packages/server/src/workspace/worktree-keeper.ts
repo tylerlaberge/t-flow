@@ -197,6 +197,11 @@ export class WorktreeKeeper {
     return isInside(relative(folder, place));
   }
 
+  /** Whether a checkout is the worktree of an agent, and none that the developer works in. */
+  async isAnAgents(path: string): Promise<boolean> {
+    return (await this.isUnder(path)) || this.claims.worktrees().has(await onDisk(path));
+  }
+
   /** Whether a worktree on git's list is really there, or is the main checkout. */
   private async isInUse(path: string): Promise<boolean> {
     const main = this.repository.mainCheckout;

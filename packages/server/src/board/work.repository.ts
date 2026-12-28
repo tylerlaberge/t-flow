@@ -33,6 +33,7 @@ const WorkRow = z
     question: jsonColumn(OpenQuestionSchema).nullable(),
     briefing: z.string().nullable(),
     briefing_holds_outside_text: flagColumn,
+    notice: z.string().nullable(),
     failure: z.string().nullable(),
     said: z.string().nullable(),
     command: z.string().nullable(),
@@ -76,6 +77,7 @@ const WorkRow = z
         row.briefing === null
           ? null
           : { text: row.briefing, holdsOutsideText: row.briefing_holds_outside_text },
+      notice: row.notice,
       failure: row.failure,
       said: row.said,
       command: row.command,
@@ -128,6 +130,7 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   question: (work) => jsonOrNull(work.question),
   briefing: (work) => work.briefing?.text ?? null,
   briefing_holds_outside_text: (work) => (work.briefing?.holdsOutsideText ? 1 : 0),
+  notice: (work) => work.notice,
   failure: (work) => work.failure,
   said: (work) => work.said,
   command: (work) => work.command,

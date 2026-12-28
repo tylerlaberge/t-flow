@@ -3,9 +3,14 @@ import { chmod, cp, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { test as base, describe, expect } from 'vitest';
+import { test as base, describe, expect, vi } from 'vitest';
+import { NotNow } from '../../src/agents/not-now.js';
 import { Refusal } from '../../src/errors/refusal.js';
 import { BoardPermit } from '../../src/repositories/board-permit.js';
+import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
+import { GitTookTooLong } from '../../src/workspace/git.js';
+import { Repository } from '../../src/workspace/repository.js';
+import { workIn } from '../fakes/kept-work.js';
 import { OldBoardFolder } from '../fakes/old-boards.js';
 import { Disk, OpenedBoard } from '../fakes/opened-board.js';
 
@@ -97,6 +102,35 @@ describe('a repository on the board', () => {
     expect(repository.shown).toMatchObject({ directory: root, standing: 'ready' });
   });
 
+  test('is seen from any other checkout there is, when it has no main one: a bare repository', async ({
+    disk,
+    board,
+  }) => {
+    const made = await disk.repository('made');
+    const bare = join(disk.path, 'switchyard.git');
+    await disk.git(disk.path, 'clone', '--quiet', '--bare', made, bare);
+    const [agents, one, two, three] = ['agents', 'one', 'two', 'three'].map((name) =>
+      join(disk.path, name),
+    );
+    if (!agents || !one || !two || !three) throw new Error('unreachable');
+    for (const [nth, place] of [agents, one, two, three].entries()) {
+      await disk.git(bare, 'worktree', 'add', '--quiet', '-b', `b${nth}`, place);
+    }
+    const repository = await trust(board, three);
+    board.works.keepWorktree((await workIn(board, repository, 'Bump Node')).id, agents);
+
+    await disk.git(bare, 'worktree', 'remove', '--force', three);
+    await disk.git(bare, 'worktree', 'remove', '--force', one);
+    await board.repositories.lookAtAll();
+
+    // Not from that of an agent, though git lists it too.
+    expect(repository.shown).toMatchObject({ directory: two, standing: 'ready' });
+
+    await disk.git(bare, 'worktree', 'remove', '--force', two);
+    await board.repositories.lookAtAll();
+    expect(repository.standing).toBe('not-there');
+  });
+
   test('is never seen from the worktree of an agent, whoever types t-flow start in it', async ({
     disk,
     board,
@@ -147,6 +181,24 @@ describe('a repository on the board', () => {
 
     expect(standings(board)).toEqual(['switchyard ready']);
     expect(board.told).toEqual(['up: ', 'up: switchyard']);
+  });
+});
+
+describe('a folder that is asked for', () => {
+  test('is in no repository when it is not there, or is a file. One that is closed to us is an error', async ({
+    disk,
+  }) => {
+    const commands = new ChildProcessCommands();
+    await writeFile(join(disk.path, 'a-file'), '');
+    const closed = join(disk.path, 'closed');
+    await mkdir(closed);
+    await chmod(closed, 0o000);
+
+    expect(await Repository.find(commands, join(disk.path, 'deleted'))).toBeNull();
+    expect(await Repository.find(commands, disk.path)).toBeNull();
+    expect(await Repository.find(commands, join(disk.path, 'a-file'))).toBeNull();
+    await expect(Repository.find(commands, closed)).rejects.toThrow('Permission denied');
+    await chmod(closed, 0o700);
   });
 });
 
@@ -251,6 +303,87 @@ describe('a disk that does not answer', () => {
     expect(isReady).toBe(true);
     expect(performance.now()).toBeGreaterThan(answersAt);
   }, 15_000);
+
+  test('while git looks at a worktree fails no agent either: git is asked again', async ({
+    disk,
+    board,
+  }) => {
+    const slow = await trust(board, await disk.repository('slow'));
+    const work = await workIn(board, slow, 'Bump Node');
+    const { worktrees } = slow.tools;
+    const fateOf = worktrees.fateOf.bind(worktrees);
+    let stalls = 0;
+    worktrees.fateOf = async (worktree) => {
+      stalls += 1;
+      if (stalls % 3 !== 0)
+        throw new GitTookTooLong(['rev-parse'], 'git did not end in 20 seconds.');
+      return fateOf(worktree);
+    };
+    const permit = new BoardPermit(board.repositories, board.works);
+
+    await permit.toWorkOn({ work: work.id, worktree: work.worktree });
+    expect(await board.workplaces.forAgent(work.id)).toBe(work.worktree);
+    expect(stalls).toBe(6);
+
+    // Its repository went meanwhile: nothing fails, and the work is taken up once that is back.
+    worktrees.fateOf = async () => {
+      await rename(slow.record.root, join(disk.path, 'away')).catch(() => undefined);
+      throw new GitTookTooLong(['rev-parse'], 'git did not end in 20 seconds.');
+    };
+    await expect(board.workplaces.forAgent(work.id)).rejects.toThrow(NotNow);
+  });
+
+  test('has been silent for as long as somebody looked, and not for the night that a Mac slept', async ({
+    disk,
+    board,
+  }) => {
+    const slow = await trust(board, await disk.repository('slow'));
+    slow.isTheCopyAtItsPlace = () => Promise.reject(new Error('EIO'));
+    const began = performance.now();
+    let seconds = 0;
+    // On a Mac this goes on while the machine sleeps.
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => began + seconds * 1_000);
+
+    await board.repositories.lookAtAll();
+    seconds += 8 * 3_600;
+    await board.repositories.lookAtAll();
+    const afterTheNight = [slow.standing, slow.mayOnlyBeSlow];
+    for (let looks = 0; looks < 2; looks += 1) {
+      seconds += 15;
+      await board.repositories.lookAtAll();
+    }
+    const aMomentLater = slow.standing;
+    for (let looks = 0; looks < 3; looks += 1) {
+      seconds += 15;
+      await board.repositories.lookAtAll();
+    }
+    now.mockRestore();
+
+    expect(afterTheNight).toEqual(['ready', true]);
+    expect(aMomentLater).toBe('ready');
+    expect(slow.standing).toBe('not-there');
+    expect(board.told.at(-1)).toBe('gone: slow');
+  });
+
+  test('to git alone is an error after a few times: an agent does not wait for ever', async ({
+    disk,
+    board,
+  }) => {
+    const slow = await trust(board, await disk.repository('slow'));
+    const work = await workIn(board, slow, 'Bump Node', { state: 'failed' });
+    let asked = 0;
+    slow.tools.worktrees.fateOf = async () => {
+      asked += 1;
+      throw new GitTookTooLong(['rev-parse'], 'git did not end in 20 seconds.');
+    };
+
+    await expect(board.workplaces.forAgent(work.id)).rejects.toThrow('did not end in 20 seconds');
+    expect(asked).toBeLessThan(5);
+    const again = await board.workplaces.toTryAgain(work.id);
+
+    expect(again.kind === 'lost' && again.why).toContain('could not be seen');
+    expect(again.kind === 'lost' && again.why).not.toContain('is gone');
+  });
 
   test('holds up neither the others nor its own agents, and takes nothing new meanwhile', async ({
     disk,

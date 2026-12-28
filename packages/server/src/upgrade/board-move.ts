@@ -19,6 +19,7 @@ import { onDisk } from '../workspace/on-disk.js';
 import type { Repository } from '../workspace/repository.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import {
+  type Arrival,
   ArrivingBoard,
   type ArrivingFile,
   clashes,
@@ -47,11 +48,13 @@ export interface Moved {
 
 /** What is decided for the repository in the moment its board is taken in, and saved with that. */
 export interface Registering {
+  /** The id it gets, which no other repository can get meanwhile. */
+  readonly id: string;
   /**
-   * Keeps the repository, with the digest of the board that comes with it. Gives its id. `mark`: the
-   * human trusted the copy of it that this mark was left in.
+   * Keeps the repository, with the digest of the board that comes with it. `mark`: the human trusted the
+   * copy of it that this mark was left in.
    */
-  keep(boardTaken: string, mark: string | null): string;
+  keep(boardTaken: string, mark: string | null): void;
 }
 
 /** How long the disk of an old board gets to say that it is there. */
@@ -164,8 +167,7 @@ export class BoardMove {
     registering: Registering,
   ): Promise<Moved> {
     const copy = join(beside, 'old.db');
-    old.copyTo(copy);
-    await chmod(copy, 0o600);
+    await old.copyTo(copy);
     const from = new Database(copy);
     try {
       // The first look was at a file that nobody held yet.
@@ -175,7 +177,10 @@ export class BoardMove {
         from.first('SELECT 1 FROM trust WHERE git_folder = ?', repository.gitFolder) !== undefined;
       const mark = isTrusted ? await old.folder.leaveMark() : null;
       const isOwn = await this.worktreesOf(repository, worktrees);
-      const register = () => registering.keep(old.digest, mark);
+      const register = () => {
+        registering.keep(old.digest, mark);
+        return registering.id;
+      };
       const isHereAlready = from
         .all('SELECT id FROM work')
         .some(({ id }) => this.board.first('SELECT 1 FROM work WHERE id = ?', String(id)));
@@ -183,7 +188,14 @@ export class BoardMove {
       for (const newIds of isHereAlready ? [this.ids] : [null, this.ids]) {
         const arriving = join(beside, `arriving-${newIds === null ? 'as-is' : 'anew'}`);
         try {
-          return await this.takeOver(from, old, arriving, newIds, isOwn, register);
+          const arrival = {
+            newIds,
+            now: this.clock.timestamp(),
+            isOwn,
+            placeOf: ({ id, name }: Pick<ArrivingFile, 'id' | 'name'>) =>
+              this.files.pathFor(registering.id, id, name),
+          };
+          return await this.takeOver(from, old, arriving, arrival, register);
         } catch (error) {
           if (!(error instanceof IdsAreTaken) || newIds !== null) throw error;
         }
@@ -198,8 +210,7 @@ export class BoardMove {
     from: Database,
     old: OldBoard,
     beside: string,
-    newIds: IdGenerator | null,
-    isOwn: WorktreeCheck,
+    arrival: Arrival,
     register: () => string,
   ): Promise<Moved> {
     await mkdir(beside, { mode: 0o700 });
@@ -210,8 +221,8 @@ export class BoardMove {
     const files: ArrivingFile[] = [];
     try {
       arriving.migrate(MIGRATIONS);
-      board = new ArrivingBoard(from, arriving, newIds, this.clock.timestamp());
-      await board.make(isOwn);
+      board = new ArrivingBoard(from, arriving, arrival);
+      await board.make();
       digest = await digestOfRows(arriving, null);
       const kept = new OldFiles(old.folder.files);
       for (const file of board.files) {
@@ -227,6 +238,10 @@ export class BoardMove {
       throw new CannotTakeBoard('what arrived was not the same as what was there');
     }
     this.register.noteCheck(repository, null);
+    // Now that they are kept, they are put where agents were just told that they are.
+    for (const { id, name, isGiven } of files) {
+      if (isGiven) this.files.pathFor(repository, id, name);
+    }
     const { works, withoutWorktree } = board;
     return { repository, works, lost: board.files.length - files.length, withoutWorktree };
   }

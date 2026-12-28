@@ -390,13 +390,21 @@ each of them, and all of it comes to the one you have now. A repository you do n
 has until you do.
 
 **An earlier T-Flow that still runs** has to be stopped first. `t-flow start` says so, and `t-flow stop`
-in that repository ends that one.
+in that repository ends that one. Nothing is lost by it: its agents go on after the next start.
 
 **The board** moves from `.git/t-flow` to `~/.t-flow`: every piece of work, its session and its files,
 whole or not at all. `t-flow start` says how much it moved. The old board is deleted once all of it was
 read back from its new place. If anything goes wrong it stays as it was, and `t-flow start` says why.
 Files that you sent ahead and never attached to anything do not come along. `t-flow start` names the
-work whose worktree does not either, because something else is in its place.
+work whose worktree does not either, because something else is in its place. Agents are told where the
+files are now that you gave them.
+
+A large board takes a while: about a second for 50 MB. `t-flow start` waits for it. Every other agent goes
+on meanwhile, but for one moment at the end, when all of it is taken in at once.
+
+**Do not start the earlier version there again**, as from a Claude Code that still has it. It would begin
+a new board in `.git/t-flow`, which T-Flow does not read. If that has happened, `t-flow start` says so. The
+work you added in it is only there.
 
 Boards that come together may have more agents at work than you let run at once. Then those that found
 no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.

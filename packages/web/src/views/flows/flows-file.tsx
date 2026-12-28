@@ -18,11 +18,18 @@ export const FlowsFile = observer(function FlowsFile() {
             ? 'T-Flow writes this file when you add the first flow. You can also write it yourself.'
             : 'Edit this file to change a flow. T-Flow reads it again when you save. Work already on the board keeps the flow it started with.'}
         </p>
-        <span className={flowsView.isEmpty ? 'tf-config__state is-empty' : 'tf-config__state'}>
-          {!flowsView.isEmpty && <Icon name="check" size="sm" />}
-          {flowsView.count}
-        </span>
-        <button className="tf-btn tf-btn--sm" type="button" onClick={flowsView.copyPath}>
+        {flowsView.count !== null && (
+          <span className={flowsView.isEmpty ? 'tf-config__state is-empty' : 'tf-config__state'}>
+            {!flowsView.isEmpty && <Icon name="check" size="sm" />}
+            {flowsView.count}
+          </span>
+        )}
+        <button
+          className="tf-btn tf-btn--sm"
+          type="button"
+          disabled={flowsView.pathOnDisk === null}
+          onClick={flowsView.copyPath}
+        >
           <Icon name="copy" size="sm" />
           Copy path
         </button>

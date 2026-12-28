@@ -1,8 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { ZodIssues } from '../errors/zod-issues.js';
+import { readThrough } from '../system/what-is-there.js';
 import type { Settings } from './settings.js';
 
 const HeavySchema = z.strictObject({
@@ -97,12 +97,16 @@ export class SettingsFile {
     return this.place.named('settings.yaml');
   }
 
-  /** The file's text, or nothing when there is no file: every setting has a default. */
+  /**
+   * The file's text, or nothing when there is no file: every setting has a default. One that cannot be
+   * read may hold agents back more than the defaults do, so nothing starts on those in its place.
+   */
   private async text(): Promise<string> {
     try {
-      return await readFile(this.place.settingsFile, 'utf8');
-    } catch {
-      return '';
+      return (await readThrough(this.place.settingsFile)) ?? '';
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      throw new CannotStart(`${this.name} cannot be read: ${why}`, { cause: error });
     }
   }
 

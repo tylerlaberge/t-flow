@@ -563,6 +563,31 @@ describe('when more agents hold a place than there may be, as when boards come t
     expect(bench.work.record.question).toBeNull();
   });
 
+  test('an answer to work that was paused, or queues with its question open, is kept with it', () => {
+    const paused = WorkBench.begun(1);
+    paused.work.asks(question);
+    paused.work.pause();
+    const queued = WorkBench.begun(1);
+    queued.work.asks(question);
+    queued.work.pause();
+    queued.places.take();
+    queued.work.resume();
+
+    for (const [bench, state] of [
+      [paused, 'paused'],
+      [queued, 'queued'],
+    ] as const) {
+      const held = bench.places.running;
+      bench.work.answer({ option: 'Per key' });
+      expect([bench.work.state, bench.places.running]).toEqual([state, held]);
+      expect(bench.followed).not.toContain('answer');
+    }
+
+    paused.work.resume();
+    expect(paused.work.state).toBe('working');
+    expect(paused.followUps.all.at(-1)).toMatchObject({ answer: { option: 'Per key' } });
+  });
+
   test('a reply waits as well, and is read once there is a place', () => {
     const bench = WorkBench.begun(1);
     bench.work.agentStopped();

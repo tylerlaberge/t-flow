@@ -310,6 +310,7 @@ export class TFlowServer {
     const reportParts: ReportParts = {
       moves,
       works,
+      repositories,
       handoffs,
       attachments,
       worktreeFiles: new WorktreeFiles(),
@@ -378,7 +379,11 @@ export class TFlowServer {
     const restoration = new Restoration(moves, works, takeover, workplaces, log);
     await repositories.begin({
       toTakeUp: (ready) => restoration.toTakeUp(ready),
-      gone: (repository) => followThrough.letGo(works.ofRepository(repository).map(({ id }) => id)),
+      gone: async (repository) => {
+        await followThrough.letGo(works.ofRepository(repository).map(({ id }) => id));
+        // The places its agents held are free, and whoever queues for one elsewhere gets it now.
+        await moves.make(() => undefined);
+      },
       changed: (otherwise) => announcer.repositoriesChanged(otherwise),
     });
     await read;

@@ -86,6 +86,11 @@ export class Attachments {
     return this.attachments.ofWork(work).map((attachment) => this.shown(attachment));
   }
 
+  /** How many each piece of work has, of those that have any. */
+  countByWork(): ReadonlyMap<string, number> {
+    return this.attachments.countByWork();
+  }
+
   countOfWork(work: string): number {
     return this.attachments.countOfWork(work);
   }

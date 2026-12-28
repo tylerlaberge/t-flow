@@ -15,6 +15,9 @@ export interface Failed {
   workplace: Workplace;
 }
 
+const linesOf = (files: readonly FileForAgent[]) =>
+  files.map((file) => `- ${file.name}: ${file.path}`);
+
 /**
  * The words T-Flow tells an agent: its work and its step when it starts one, and what happened
  * when it is set going again. A runtime adds how its own agents hand over, ask and attach.
@@ -36,6 +39,18 @@ export class Instructions {
       ),
       holdsOutsideText: work.source.kind === 'issue',
     };
+  }
+
+  /** That files the agent was told of are in another place, which it hears with whatever it is told next. */
+  ofMovedFiles(files: readonly FileForAgent[]): string {
+    return ['The files that you were given are in another place now:', ...linesOf(files)].join(
+      '\n',
+    );
+  }
+
+  /** An instruction with what changed meanwhile after it. */
+  withNotice(instruction: Instruction, notice: string | null): Instruction {
+    return { ...instruction, text: this.joined(instruction.text, notice) };
   }
 
   /** For a step that follows the agent's own, with no gate between. */
@@ -161,8 +176,7 @@ export class Instructions {
 
   private listOf(files: readonly FileForAgent[]): string | null {
     if (files.length === 0) return null;
-    const lines = files.map((file) => `- ${file.name}: ${file.path}`);
-    return ['Files attached to the work:', ...lines].join('\n');
+    return ['Files attached to the work:', ...linesOf(files)].join('\n');
   }
 
   /** Someone else's words, marked on every line, so that none can pass for a line of T-Flow's. */

@@ -94,7 +94,8 @@ export class Database {
       this.connection.exec('COMMIT');
       return result;
     } catch (error) {
-      this.connection.exec('ROLLBACK');
+      // A full disk has SQLite end it by itself, and there is nothing left to take back.
+      if (this.connection.isTransaction) this.connection.exec('ROLLBACK');
       throw error;
     } finally {
       this.inTransaction = false;

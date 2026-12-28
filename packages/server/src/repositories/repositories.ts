@@ -1,12 +1,14 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { KnownRepository, RepositoryStanding } from '@t-flow/contract';
+import { NotNow } from '../agents/not-now.js';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
 import { StateFolder } from '../server/state-folder.js';
 import { inTimeOr } from '../system/in-time.js';
 import type { Log } from '../system/log.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
+import { GitTookTooLong } from '../workspace/git.js';
 import type { RepositoryPlace } from '../workspace/repository.js';
 import type { RegisterRepository, RepositoryRecord } from './register.repository.js';
 import type { RepositoryOnBoard } from './repository-on-board.js';
@@ -15,6 +17,8 @@ import type { RepositoryOnBoard } from './repository-on-board.js';
 const LOOK_EVERY_MS = 15_000;
 /** How soon a disk is asked again that somebody waits for. */
 const LOOK_AGAIN_MS = 250;
+/** How often git is asked that does not answer in time, where the repository itself is seen to be there. */
+const ASKS_GIT = 4;
 /** How long a server that starts waits for the agents that it takes up. */
 const TAKES_UP_WITHIN_MS = 5_000;
 
@@ -292,6 +296,25 @@ export class Repositories {
       await sleep(LOOK_AGAIN_MS);
     }
     return false;
+  }
+
+  /**
+   * Asks git something of a repository that agents run in, and again as long as its disk may only be slow:
+   * that it did not answer in time says nothing. Throws a `NotNow` once no agent runs there any more. Where
+   * git alone does not answer, that is an error after a few times.
+   */
+  async onceItAnswers<Answer>(
+    repository: RepositoryOnBoard,
+    ask: () => Promise<Answer>,
+  ): Promise<Answer> {
+    for (let asked = 1; ; asked += 1) {
+      if (!(await this.isReady(repository.id))) throw new NotNow(repository.record.name);
+      try {
+        return await ask();
+      } catch (error) {
+        if (asked >= ASKS_GIT || !(error instanceof GitTookTooLong)) throw error;
+      }
+    }
   }
 
   /** Looks how one stands. `followed`: what the board does about it, once that is done. */

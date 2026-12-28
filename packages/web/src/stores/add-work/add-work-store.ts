@@ -166,14 +166,12 @@ export class AddWorkStore {
   }
 
   /**
-   * Start work is off until there is a repository to start it in, and something to start: an issue
-   * that was read, or words.
+   * Start work is off until there is a repository to start it in, a flow that it follows, and something
+   * to start: an issue that was read, or words.
    */
   get canStart(): boolean {
     if (this.isStarting || !this.stores.link.canAct) return false;
-    if (this.stores.repositories.known !== null && this.repositoryChoice.repository === null) {
-      return false;
-    }
+    if (this.repositoryChoice.repository === null || this.flowChoice.flow === null) return false;
     return this.input === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
   }
 

@@ -10,7 +10,10 @@ import { type EntryBody, EntryBodySchema } from '../session/entry.schema.js';
 import type { Database } from '../store/database.js';
 import type { IdGenerator } from '../system/id-generator.js';
 import { inOneLine } from '../text/in-one-line.js';
+import { Instructions } from '../work/instructions.js';
+import type { WorkRecord } from '../work/work-record.js';
 import { CannotTakeBoard } from './cannot-take-board.js';
+import { withNewPlaces } from './moved-paths.js';
 import { rehearse } from './rehearsal.js';
 
 type Row = Record<string, SQLInputValue>;
@@ -55,11 +58,20 @@ const WorkNumbers = z.object({
   needs_you_since: Moment.nullable(),
 });
 
+/**
+ * The rows that belong to work of the board. By the sign, SQLite reads the table from one end to the
+ * other. It would go by the index of the work else, and sort all of it first while everybody waits.
+ */
+const OF_ITS_WORK = '+work_id IN (SELECT id FROM work)';
+
 /** After how many rows whoever else waits gets a turn: one server serves every repository. */
 const ROWS_AT_ONCE = 200;
 
-const WORK =
+/** The columns of work that an old board has. */
+const WORK_BEFORE =
   'id, title, description, note, source, flow, state, cycle, position, step_times, sent_back, gate_handoff, question, briefing, briefing_holds_outside_text, failure, said, command, resumed, plan_limit, queue_ticket, branch, base_commit, worktree, pull_request, model_picked, model_running, input_tokens, output_tokens, cost_usd, context_tokens, context_window, agent_reference, added_at, done_at, needs_you_since';
+
+const WORK = `${WORK_BEFORE}, notice`;
 
 /** The tables of a board, with their columns, in the order their rows can be put in. */
 const TABLES = {
@@ -83,6 +95,22 @@ export interface ArrivingFile {
   was: string;
   id: string;
   name: string;
+  /** Whether the human gave it, for the agent of its work to read. */
+  isGiven: boolean;
+}
+
+/** Where an agent of the repository finds an attached file from now on. */
+export type FilePlace = (file: { id: string; name: string }) => string;
+
+/** What has to be known of the board that a board arrives at. */
+export interface Arrival {
+  /** `null`: everything keeps its id. Otherwise all of it gets new ones, being on the board already. */
+  newIds: IdGenerator | null;
+  /** The time it is. Nothing was done or spent after that. */
+  now: string;
+  /** Whether the worktree a row names is one of the repository's. */
+  isOwn: WorktreeCheck;
+  placeOf: FilePlace;
 }
 
 /** Whether the worktree a row names is one of the repository's. */
@@ -104,25 +132,34 @@ export class ArrivingBoard {
   private readonly ids = new Map<string, string>();
   /** The work each attachment and each handoff belongs to, by the ids they had. */
   private readonly owners = new Map<string, string>();
-  private rows = 0;
+  /** The files that the human gave with each piece of work, by their ids and with their names. */
+  private readonly given = new Map<string, Map<string, string>>();
+  private readonly instructions = new Instructions();
 
   constructor(
     private readonly old: Database,
     private readonly arriving: Database,
-    /** `null`: everything keeps its id. Otherwise all of it gets new ones, being on the board already. */
-    private readonly newIds: IdGenerator | null,
-    /** The time it is. Nothing was done or spent after that. */
-    private readonly now: string,
+    private readonly arrival: Arrival,
   ) {}
 
-  async make(isOwn: WorktreeCheck): Promise<void> {
-    this.arriving.run('PRAGMA foreign_keys = OFF');
-    for (const table of ['attachments', 'handoffs'] as const) {
-      for (const row of this.old.each(`SELECT id, work_id FROM ${table}`)) {
-        this.owners.set(`${table} ${row.id}`, String(row.work_id));
-      }
+  private get newIds(): IdGenerator | null {
+    return this.arrival.newIds;
+  }
+
+  async make(): Promise<void> {
+    // Nothing here outlives this: a server that is cut off begins anew. So no row waits for the disk.
+    this.arriving.execute('PRAGMA foreign_keys = OFF; PRAGMA synchronous = OFF;');
+    for (const { id, work_id } of this.old.each('SELECT id, work_id FROM handoffs')) {
+      this.owners.set(`handoffs ${id}`, String(work_id));
     }
-    await this.bringWork(isOwn);
+    const files = this.old.each('SELECT id, work_id, name, added_by FROM attachments');
+    for (const { id, work_id, name, added_by } of files) {
+      this.owners.set(`attachments ${id}`, String(work_id));
+      if (added_by !== 'you') continue;
+      const given = this.given.get(String(work_id)) ?? new Map<string, string>();
+      this.given.set(String(work_id), given.set(String(id), String(name)));
+    }
+    await this.bringWork();
     await this.bringEach('handoffs', (row) => ({
       ...row,
       id: this.idOf(row.id),
@@ -130,7 +167,8 @@ export class ArrivingBoard {
     }));
     await this.bringEach('attachments', (row) => {
       const id = this.idOf(row.id);
-      this.files.push({ was: String(row.id), id, name: String(row.name) });
+      const isGiven = row.added_by === 'you';
+      this.files.push({ was: String(row.id), id, name: String(row.name), isGiven });
       return { ...row, id };
     });
     await this.bringEach('messages', (row) => ({
@@ -146,7 +184,7 @@ export class ArrivingBoard {
     }));
     await this.bringEach('usage', (row) => this.spent(row));
     // Nothing was spent after now. A clock that was wrong once may say so, and somebody who lies.
-    this.arriving.run('DELETE FROM usage WHERE at > ?', this.now);
+    this.arriving.run('DELETE FROM usage WHERE at > ?', this.arrival.now);
     rehearse(this.arriving, '', ['']);
   }
 
@@ -165,10 +203,11 @@ export class ArrivingBoard {
     return spent.data;
   }
 
-  private async bringWork(isOwn: WorktreeCheck): Promise<void> {
+  private async bringWork(): Promise<void> {
+    const { isOwn } = this.arrival;
     const taken = new Set<string>();
     const places = this.queue();
-    for (const row of this.old.all(`SELECT ${WORK} FROM work ORDER BY seq`)) {
+    for (const row of this.old.all(`SELECT ${WORK_BEFORE} FROM work ORDER BY seq`)) {
       const work = this.valid(row);
       const { worktree } = work;
       const comesAlong = worktree !== null && !taken.has(worktree) && (await isOwn(worktree));
@@ -190,9 +229,40 @@ export class ArrivingBoard {
           }),
         // An agent goes on with one piece of work: that which is on the board already.
         agent_reference: this.newIds === null ? work.agentReference : null,
+        ...this.filesToldOf(work, String(row.id)),
       });
       this.works += 1;
     }
+  }
+
+  /**
+   * What an agent hears of the files that the human gave with its work, which were in a folder of the
+   * repository and are in another place now. What it has yet to be told says where they are. If it knew of
+   * them before, it is told so with the next thing it hears.
+   */
+  private filesToldOf(work: WorkRecord, was: string): Row {
+    const given = this.given.get(was) ?? new Map<string, string>();
+    const toldNow = new Set<string>();
+    const placeOf = (id: string) => {
+      const name = given.get(id);
+      if (name === undefined) return null;
+      return { name, path: this.arrival.placeOf({ id: this.idOf(id), name }) };
+    };
+    const briefing =
+      work.briefing &&
+      withNewPlaces(work.briefing.text, (id) => {
+        const place = placeOf(id);
+        if (place) toldNow.add(id);
+        return place;
+      });
+    const others = [...given.keys()].filter((id) => !toldNow.has(id));
+    const moved = others.flatMap((id) => placeOf(id) ?? []);
+    const hasMore = work.state !== 'done' && moved.length > 0;
+    return {
+      briefing,
+      command: work.command && withNewPlaces(work.command, placeOf),
+      notice: hasMore ? this.instructions.ofMovedFiles(moved) : null,
+    };
   }
 
   /** The places in its queue, given out anew: first to last, from one on. */
@@ -204,18 +274,25 @@ export class ArrivingBoard {
   /** Every row of a table that belongs to work of this board, each as `change` makes it. */
   private async bringEach(table: Exclude<Table, 'work'>, change: (row: Row) => Row): Promise<void> {
     const found = this.old.each(
-      `SELECT ${TABLES[table]} FROM ${table}${table === 'usage' ? '' : ' WHERE work_id IN (SELECT id FROM work)'} ORDER BY rowid`,
+      `SELECT ${TABLES[table]} FROM ${table}${table === 'usage' ? '' : ` WHERE ${OF_ITS_WORK}`} ORDER BY rowid`,
     );
-    for (const row of found) {
+    const bring = (row: Record<string, unknown>) => {
       const { cycle = 0, seq = 0 } = row;
       if (!Count.safeParse(cycle).success || !Count.safeParse(seq).success) {
         throw new CannotTakeBoard('it holds a number that T-Flow never counted to');
       }
-      const changed = change(row as Row);
-      this.put(table, { ...changed, work_id: this.idOf(row.work_id) });
-      this.rows += 1;
-      if (this.rows % ROWS_AT_ONCE === 0) await nextTurn();
-    }
+      this.put(table, { ...change(row as Row), work_id: this.idOf(row.work_id) });
+    };
+    /** Brings some in one transaction, which costs as much as bringing one does. False: there are no more. */
+    const bringSome = () => {
+      for (let brought = 0; brought < ROWS_AT_ONCE; brought += 1) {
+        const next = found.next();
+        if (next.done) return false;
+        bring(next.value);
+      }
+      return true;
+    };
+    while (this.arriving.transaction(bringSome)) await nextTurn();
   }
 
   private put(table: Table, row: Row): void {
@@ -231,7 +308,7 @@ export class ArrivingBoard {
       Branch.parse(row.branch);
       Commit.parse(row.base_commit);
       WorkNumbers.parse(row);
-      const work = readWork({ ...row, repository: '', over_limit: 0 });
+      const work = readWork({ ...row, repository: '', over_limit: 0, notice: null });
       // Work is on a step of its flow until it is done, and on none from then on.
       if (work.position !== null) new FlowCourse(work.flow).at(work.position);
       if ((work.position === null) !== (work.state === 'done')) throw new Error('It is nowhere.');
@@ -362,11 +439,13 @@ export async function digestOfRows(board: Database, of: string | null): Promise<
   let rows = 0;
   for (const table of WITH_IDS) {
     const columns = TABLES[table].replace(', queue_ticket', '').replace(', agent_reference', '');
-    const work = table === 'work' ? 'id' : 'work_id';
+    // Read from one end to the other, as in `OF_ITS_WORK`.
+    const work = table === 'work' ? '+id' : '+work_id';
     const where = of === null ? '' : `WHERE ${work} IN (SELECT id FROM work WHERE repository = ?)`;
     const values = of === null ? [] : [of];
+    // In the order they were put in, which is the same here and there, and needs nothing to be sorted.
     for (const row of board.each(
-      `SELECT ${columns} FROM ${table} ${where} ORDER BY id`,
+      `SELECT ${columns} FROM ${table} ${where} ORDER BY rowid`,
       ...values,
     )) {
       hash.update(JSON.stringify(row));

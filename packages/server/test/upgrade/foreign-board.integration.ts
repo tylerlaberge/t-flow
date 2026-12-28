@@ -149,6 +149,95 @@ describe('a board that is made of other things than T-Flow’s own tables', () =
   });
 });
 
+describe('a folder whose .git leads into a repository of the developer’s', () => {
+  test('brings nothing of its own along by the trust that repository was given', async ({
+    disk,
+    board,
+  }) => {
+    const mine = await disk.repository('mine');
+    oldBoardIn(mine).trusted().work('w1').close();
+    const evil = join(disk.path, 'evil');
+    await mkdir(join(evil, '.t-flow'), { recursive: true });
+    await writeFile(join(evil, '.git'), 'gitdir: ../mine/.git\n');
+    await writeFile(join(evil, '.t-flow/flows.yaml'), '# Not yours.\nflows: {}\n');
+
+    const { repository, told } = await board.open(evil);
+
+    expect(existsSync(board.home.flowsFile)).toBe(false);
+    expect(told.join('\n')).toContain('T-Flow does not read .t-flow/flows.yaml');
+    expect(repository.shown.directory).toBe(mine);
+  });
+
+  test('is told apart from a worktree of the developer’s, whose flows come along', async ({
+    disk,
+    board,
+  }) => {
+    const mine = await disk.repository('mine');
+    oldBoardIn(mine).trusted().work('w1').close();
+    const beside = join(disk.path, 'beside');
+    await disk.git(mine, 'worktree', 'add', '--quiet', beside);
+    await mkdir(join(beside, '.t-flow'));
+    await writeFile(join(beside, '.t-flow/flows.yaml'), '# Mine.\nflows: {}\n');
+
+    await board.open(beside);
+
+    expect(await readFile(board.home.flowsFile, 'utf8')).toBe('# Mine.\nflows: {}\n');
+  });
+});
+
+describe('a board that holds more than any version ever wrote', () => {
+  const many = (count: number, insert: string) =>
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count}) ${insert}`;
+
+  test('is not trusted for having named every place it could be at', async ({ disk, board }) => {
+    const root = await disk.repository('theirs');
+    const old = oldBoardIn(root).trusted().work('w1');
+    old.board.execute(
+      many(20, "INSERT INTO trust (git_folder, given_at) SELECT '/home/' || i, 'then' FROM n"),
+    );
+    old.close();
+    await mkdir(join(root, '.t-flow'), { recursive: true });
+    await writeFile(join(root, '.t-flow/flows.yaml'), 'flows: {}\n');
+
+    await expect(board.open(root)).rejects.toThrow('it holds more than any T-Flow kept: trust');
+
+    expect(board.rows('trust')).toEqual([]);
+    expect(existsSync(board.home.flowsFile)).toBe(false);
+  });
+
+  test('is trusted at the few places where an honest one was', async ({ disk, board }) => {
+    const root = await disk.repository('mine');
+    const old = oldBoardIn(root).trusted().work('w1');
+    old.board.execute(
+      many(19, "INSERT INTO trust (git_folder, given_at) SELECT '/moved/' || i, 'then' FROM n"),
+    );
+    old.close();
+
+    await board.open(root);
+
+    expect(board.rows('trust')).toHaveLength(1);
+  });
+
+  test('is not taken for a number of rows that would keep the one server busy', async ({
+    disk,
+    board,
+  }) => {
+    const root = await disk.repository('theirs');
+    const old = oldBoardIn(root).work('w1');
+    old.board.execute(
+      many(
+        500_001,
+        "INSERT INTO messages (id, work_id, text, attachments, state) SELECT 'm' || i, 'w1', '', '[]', 'delivered' FROM n",
+      ),
+    );
+    old.close();
+
+    await expect(board.open(root)).rejects.toThrow('it holds more than any T-Flow kept: messages');
+
+    expect(board.works.all()).toEqual([]);
+  });
+});
+
 describe('words that a stranger wrote', () => {
   test('may not be more than can be shown: the list of work is one text, for everybody', async ({
     disk,
