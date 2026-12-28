@@ -1,8 +1,8 @@
 import type { StartupCheck } from '../../testers/api/types.js';
 import { expect, test } from '../../testers/fixtures.js';
 
-// One server serves one repository. The project is what the app's frame shows of it: its name,
-// how many agents run, how much waits on the human, and the checks made at start-up.
+// The project is what the app's frame shows: the repository T-Flow was opened in, and of the whole
+// board how many agents run, how much waits on the human, and the checks made at start-up.
 
 const check = (checks: StartupCheck[], id: StartupCheck['id']) =>
   checks.find((candidate) => candidate.id === id);
@@ -14,7 +14,7 @@ test.describe('the project', () => {
     expect(answered).toMatchObject({
       repository: 'quietloop/switchyard',
       directory: project.directory,
-      flowsFile: '.t-flow/flows.yaml',
+      flowsFile: '~/.t-flow/flows.yaml',
       version: '1000',
     });
   });
@@ -125,7 +125,7 @@ test.describe('the settings', () => {
 
 test.describe('a repository with no settings file', () => {
   test('runs up to 4 agents, with Claude', async ({ project, cli }) => {
-    await project.delete('.t-flow/settings.yaml');
+    await project.deleteSettings();
 
     const settings = await cli.run('settings');
 
@@ -138,7 +138,7 @@ test.describe('a repository with no settings file', () => {
     project,
     cli,
   }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  limit: none\n');
+    await project.writeSettings('agents:\n  limit: none\n');
 
     const settings = await cli.run('settings');
 
@@ -153,7 +153,7 @@ test.describe('what an agent may do without asking', () => {
     project,
     cli,
   }) => {
-    await project.delete('.t-flow/settings.yaml');
+    await project.deleteSettings();
 
     const settings = await cli.run('settings');
 
@@ -162,7 +162,7 @@ test.describe('what an agent may do without asking', () => {
   });
 
   test('can be set to auto by name', async ({ project, cli }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  permissions: auto\n');
+    await project.writeSettings('agents:\n  permissions: auto\n');
 
     const settings = await cli.run('settings');
 
@@ -174,7 +174,7 @@ test.describe('what an agent may do without asking', () => {
     project,
     cli,
   }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  permissions: everything\n');
+    await project.writeSettings('agents:\n  permissions: everything\n');
 
     const settings = await cli.run('settings');
 

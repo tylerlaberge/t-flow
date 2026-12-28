@@ -1,12 +1,13 @@
 import { request as httpRequest } from 'node:http';
 import { ApiClient, type Reached } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
-import { TFlowCli, TFlowServer } from '../../testers/server/t-flow-server.js';
+import { TFlowCli, type TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // T-Flow runs commands for whoever can reach its API, and the API can approve a gate. So being on
-// this machine is not enough: every request shows the key of the repository, which only the
-// developer's browser is given. Another user of the machine, a stray program and an agent that
-// would approve its own work are all told no.
+// this machine is not enough: every request shows T-Flow's key, which only the developer's browser
+// is given. There is one, as there is one server, and it is kept with the board and in no
+// repository. Another user of the machine, a stray program and an agent that would approve its own
+// work are all told no.
 
 const NO_KEY = { status: 401, code: 'no_key' };
 
@@ -146,15 +147,31 @@ test.describe('a caller with a key that is not the one', () => {
 });
 
 test.describe('the key', () => {
-  test('is 32 random bytes, which each repository has its own of', async ({ project, server }) => {
-    await project.commitEverything();
-    const other = new TFlowServer(await project.clone(), { allowBypass: false });
-    await other.start();
-    const keys = [server.key, other.key];
-    await other.shutDown();
+  test('is 32 random bytes, and opens the board from every repository', async ({
+    project,
+    server,
+  }) => {
+    const other = new TFlowCli(await project.another('ledger'));
 
-    expect(keys.map((key) => Buffer.from(key, 'base64url').length)).toEqual([32, 32]);
-    expect(keys[0]).not.toBe(keys[1]);
+    const start = await other.start('--no-open');
+
+    expect(Buffer.from(server.key, 'base64url')).toHaveLength(32);
+    expect(start.stdout).toContain(`Open it at ${server.url}/?key=${server.key}&in=ledger`);
+  });
+
+  test('is another for another home folder: no two developers have the same', async ({
+    project,
+    server,
+    others,
+  }) => {
+    const { key } = server;
+    await server.stop();
+    project.tFlowHomeIs(project.outside('of-another-developer'));
+    await project.home.write('settings.yaml', 'agents:\n  runtime: puppet\n');
+
+    const theirs = await others.startIn(project);
+
+    expect(theirs.server.key).not.toBe(key);
   });
 
   test('is the same after a restart, and after a crash', async ({ server }) => {
@@ -168,8 +185,9 @@ test.describe('the key', () => {
   });
 
   test('is kept in a file of its own, for the developer alone', async ({ project, server }) => {
-    expect((await project.read('.git/t-flow/key')).trim()).toBe(server.key);
-    expect((await project.modesUnder('.git/t-flow')).key).toBe('600');
+    expect((await project.home.modes()).key).toBe('600');
+    expect((await project.home.read('key')).trim()).toBe(server.key);
+    expect(await project.exists('.git/t-flow/key')).toBe(false);
   });
 
   test('is made anew when its file is deleted, and the one before opens nothing', async ({
@@ -178,7 +196,7 @@ test.describe('the key', () => {
   }) => {
     const before = server.key;
     await server.stop();
-    await project.delete('.git/t-flow/key');
+    await project.home.delete('key');
 
     await server.start();
 
@@ -256,7 +274,7 @@ test.describe('the commands', () => {
   }) => {
     expect(server.output.trim().split('\n').slice(-2)).toEqual([
       `T-Flow is listening at ${server.url}`,
-      `Open it at ${server.url}/?key=${server.key}`,
+      `Open it at ${server.url}/?key=${server.key}&in=switchyard`,
     ]);
   });
 
@@ -277,9 +295,10 @@ test.describe('the commands', () => {
     ]);
   });
 
-  test('status in a repository T-Flow never ran in makes no key', async ({ project }) => {
+  test('status before T-Flow ever ran makes no key', async ({ project }) => {
     await new TFlowCli(project).run('status');
 
+    expect(await project.home.exists('key')).toBe(false);
     expect(await project.exists('.git/t-flow')).toBe(false);
   });
 });
@@ -302,7 +321,8 @@ test.describe('an agent', () => {
     expect(await works.file(work, 'environment.txt')).toContain('T_FLOW_WORK=');
     expect(await works.file(work, 'environment.txt')).not.toContain(server.key);
     expect(JSON.stringify(told)).not.toContain(server.key);
-    expect(await project.read('.git/t-flow/server.json')).not.toContain(server.key);
+    expect(await project.home.exists('server.json')).toBe(true);
+    expect(await project.home.read('server.json')).not.toContain(server.key);
   });
 
   test('approves nothing with what its shell has', async ({ server, api, works, agents }) => {

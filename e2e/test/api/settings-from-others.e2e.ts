@@ -1,10 +1,11 @@
 import { expect, test } from '../../testers/fixtures.js';
 import type { AgentPermissions } from '../../testers/project/temp-project.js';
 
-// `.t-flow/settings.yaml` is committed, so it comes with a repository that someone else may have
-// written. Two of its settings would hand the machine to whoever wrote it: agents that run with
-// no permission checks, and the puppet agents of T-Flow's own tests, which run any command they
-// are sent. The file may ask for either, and cannot put it in force. Whoever starts T-Flow can.
+// Two settings would hand the machine to whoever wrote them: agents that run with no permission
+// checks, and the puppet agents of T-Flow's own tests, which run any command they are sent. The
+// settings file is yours, in `~/.t-flow`, and no repository brings it. But an agent that runs as you
+// can write there, and `bypass` in it holds for every repository you open. So the file may ask for
+// either, and cannot put it in force. Whoever starts T-Flow can, one start at a time.
 
 /** A start on any free port, as typed. */
 const START = ['start', '--port', '0', '--no-open'];
@@ -12,7 +13,7 @@ const START = ['start', '--port', '0', '--no-open'];
 test.describe('settings that say bypass, and a start that does not', () => {
   test.use({ agentPermissions: 'bypass' });
 
-  test('is refused: it says what bypass does, where it comes from, and what to type to mean it', async ({
+  test('is refused: it says what bypass does, who may have asked, and what to type to mean it', async ({
     cli,
   }) => {
     const start = await cli.run(...START);
@@ -20,7 +21,9 @@ test.describe('settings that say bypass, and a start that does not', () => {
     expect(start.exitCode).toBe(1);
     expect(start.stderr).toContain('.t-flow/settings.yaml sets agents.permissions to bypass');
     expect(start.stderr).toContain('with no permission checks');
-    expect(start.stderr).toContain('comes with the repository');
+    expect(start.stderr).toContain('in every repository');
+    expect(start.stderr).toContain('an agent may have written it');
+    expect(start.stderr).not.toContain('comes with the repository');
     expect(start.stderr).toContain('t-flow start --allow-bypass');
     expect(start.stdout).not.toContain('listening');
   });
@@ -32,9 +35,9 @@ test.describe('settings that say bypass, and a start that does not', () => {
       await cli.run(...START);
 
       expect((await cli.run('status')).stdout).toContain('T-Flow is not running here.');
-      expect(await project.git('status', '--porcelain', '--untracked-files=all')).toBe(
-        '?? .t-flow/settings.yaml',
-      );
+      expect(await project.git('status', '--porcelain', '--untracked-files=all')).toBe('');
+      expect(await project.exists('.git/t-flow')).toBe(false);
+      expect(Object.keys(await project.home.modes())).toEqual(['.', 'settings.yaml']);
     });
   });
 });
@@ -85,7 +88,7 @@ test.describe('--allow-bypass, with settings that do not say bypass', () => {
 
 test.describe('what agents may do without asking', () => {
   test('is auto in the project when the settings do not say', async ({ project, server, api }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  runtime: puppet\n');
+    await project.writeSettings('agents:\n  runtime: puppet\n');
     await server.restart();
 
     expect((await api.project()).permissions).toBe('auto');
@@ -95,7 +98,7 @@ test.describe('what agents may do without asking', () => {
     project,
     cli,
   }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  permissions: bypass\n');
+    await project.writeSettings('agents:\n  permissions: bypass\n');
 
     const settings = await cli.run('settings');
 
@@ -132,7 +135,7 @@ test.describe('settings that name Claude for agents', () => {
     server,
     api,
   }) => {
-    await project.write('.t-flow/settings.yaml', 'agents:\n  runtime: claude\n');
+    await project.writeSettings('agents:\n  runtime: claude\n');
     await server.restart();
 
     const nowhere = { status: 404, code: 'not_found' };

@@ -14,6 +14,8 @@ import {
   type HeavySetting,
   TempProject,
 } from './project/temp-project.js';
+import { FormerServer } from './server/former-server.js';
+import { OtherServers } from './server/other-servers.js';
 import { TFlowCli, TFlowServer } from './server/t-flow-server.js';
 import { TFlowApp } from './ui/t-flow-app.js';
 
@@ -46,6 +48,23 @@ export interface Options {
   opensBrowser: boolean;
   /** Whether the repository is trusted once the server has started. False: the app still asks. */
   trusted: boolean;
+  /**
+   * Whether only an earlier version of T-Flow ever ran in the repository: its flows and its settings
+   * are in the checkout, and the developer has no home folder for T-Flow yet.
+   */
+  fromBefore: boolean;
+  /** Whether worktrees go where T-Flow puts them by itself: in `.t-flow/worktrees`. */
+  usualWorktrees: boolean;
+}
+
+/** Another repository of the developer's, `ledger`, opened on the same board and trusted. */
+export interface Joined {
+  project: TempProject;
+  cli: TFlowCli;
+  /** The server's API, asked about that repository. */
+  api: ApiClient;
+  /** Adds work to that repository. */
+  works: WorkDriver;
 }
 
 export interface Testers {
@@ -57,6 +76,12 @@ export interface Testers {
   idleServer: TFlowServer;
   /** That server, started. A test that never asks for it starts none. */
   server: TFlowServer;
+  /** Starts T-Flow from other places, and stops it when the test ends. */
+  others: OtherServers;
+  /** A second repository on the board of `server`. */
+  ledger: Joined;
+  /** A server that an earlier version of T-Flow left running in the project. */
+  formerServer: FormerServer;
   /** The server's HTTP API. */
   api: ApiClient;
   /** The agents, with the test holding their strings. */
@@ -102,6 +127,8 @@ export const test = base.extend<Testers & Options>({
   allowBypass: [false, { option: true }],
   opensBrowser: [false, { option: true }],
   trusted: [true, { option: true }],
+  fromBefore: [false, { option: true }],
+  usualWorktrees: [false, { option: true }],
 
   project: async (
     {
@@ -114,6 +141,8 @@ export const test = base.extend<Testers & Options>({
       agentRuntime,
       puppetsLetIn,
       agentPermissions,
+      fromBefore,
+      usualWorktrees,
     },
     use,
   ) => {
@@ -127,6 +156,8 @@ export const test = base.extend<Testers & Options>({
       runtime: agentRuntime,
       puppetsLetIn,
       permissions: agentPermissions,
+      fromBefore,
+      usualWorktrees,
     });
     await use(project);
     await project.remove();
@@ -145,6 +176,27 @@ export const test = base.extend<Testers & Options>({
   server: async ({ idleServer }, use) => {
     await idleServer.start();
     await use(idleServer);
+  },
+
+  others: async ({ project: _ }, use) => {
+    const others = new OtherServers();
+    await use(others);
+    await others.shutDown();
+  },
+
+  ledger: async ({ project, server: _, api, agents }, use) => {
+    const other = await project.another('ledger');
+    const cli = new TFlowCli(other);
+    await cli.start('--no-open');
+    const itsApi = api.in(other.id);
+    await itsApi.trust();
+    await use({ project: other, cli, api: itsApi, works: new WorkDriver(itsApi, agents) });
+  },
+
+  formerServer: async ({ project }, use) => {
+    const former = await FormerServer.startIn(project);
+    await use(former);
+    former.shutDown();
   },
 
   api: async ({ server }, use) => {

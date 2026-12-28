@@ -1,7 +1,7 @@
 import type { Flow, Step } from '../../testers/api/types.js';
 import { expect, test } from '../../testers/fixtures.js';
 
-// A flow is the stages a piece of work goes through. It is configuration: `.t-flow/flows.yaml`
+// A flow is the stages a piece of work goes through. It is configuration: `~/.t-flow/flows.yaml`
 // names the stages, the steps of each, who does each step (the agent or the human), what the
 // agent is told, and where a request for changes sends the work. Nothing about a flow is in code.
 
@@ -9,7 +9,7 @@ function stepNamed(flow: Flow | undefined, name: string): Step | undefined {
   return flow?.stages.flatMap((stage) => stage.steps).find((step) => step.name === name);
 }
 
-test.describe('the flows a repository configures', () => {
+test.describe('the flows a developer configures', () => {
   test('are listed in the order of the file', async ({ api }) => {
     const { flows } = await api.flows();
 
@@ -66,7 +66,7 @@ test.describe('the flows a repository configures', () => {
   });
 
   test('one flow is the default: the one that is marked', async ({ api, project }) => {
-    const quickFixMarked = (await project.read('.t-flow/flows.yaml'))
+    const quickFixMarked = (await project.readFlows())
       .replace('    default: true\n', '')
       .replace('    name: Quick fix\n', '    name: Quick fix\n    default: true\n');
 
@@ -78,7 +78,7 @@ test.describe('the flows a repository configures', () => {
   });
 
   test('with none marked, the first flow is the default', async ({ api, project }) => {
-    const noneMarked = (await project.read('.t-flow/flows.yaml'))
+    const noneMarked = (await project.readFlows())
       .replace('    default: true\n', '')
       .replace('name: GitHub issue', 'name: Issue');
     await project.writeFlows(noneMarked);
@@ -90,7 +90,7 @@ test.describe('the flows a repository configures', () => {
   test('says which file they come from', async ({ api }) => {
     const flows = await api.flows();
 
-    expect(flows.file).toBe('.t-flow/flows.yaml');
+    expect(flows.file).toBe('~/.t-flow/flows.yaml');
     expect(flows.problem).toBeNull();
   });
 });
@@ -128,7 +128,7 @@ test.describe('where a request for changes returns to', () => {
 
 test.describe('editing the flows file while T-Flow runs', () => {
   test('a saved change is read without a restart', async ({ api, project }) => {
-    const renamed = (await project.read('.t-flow/flows.yaml')).replace('name: Plan', 'name: Shape');
+    const renamed = (await project.readFlows()).replace('name: Plan', 'name: Shape');
 
     await project.writeFlows(renamed);
 
@@ -152,7 +152,7 @@ test.describe('editing the flows file while T-Flow runs', () => {
   });
 
   test('the problem goes away once the file is valid again', async ({ api, project }) => {
-    const valid = await project.read('.t-flow/flows.yaml');
+    const valid = await project.readFlows();
     await project.writeFlows('flows: [');
     await expect.poll(async () => (await api.flows()).problem).not.toBeNull();
 
@@ -162,15 +162,15 @@ test.describe('editing the flows file while T-Flow runs', () => {
   });
 });
 
-// A repository starts with no flows. T-Flow brings none of its own: the developer adds the first
-// in the app, by describing it (`add-flow.e2e.ts`), or writes the file. Until then there is
-// nothing for work to follow, and that is a state like any other, not a problem.
+// T-Flow starts with no flows. It brings none of its own: the developer adds the first in the app, by
+// describing it (`add-flow.e2e.ts`), or writes the file. Until then there is nothing for work to
+// follow, and that is a state like any other, not a problem.
 
-test.describe('a repository with no flows yet', () => {
+test.describe('a developer with no flows yet', () => {
   test.use({ flows: null });
 
   test('has none, and nothing is wrong with that', async ({ api }) => {
-    expect(await api.flows()).toEqual({ file: '.t-flow/flows.yaml', flows: [], problem: null });
+    expect(await api.flows()).toEqual({ file: '~/.t-flow/flows.yaml', flows: [], problem: null });
   });
 
   test('takes no work: there is no flow for it to follow', async ({ api }) => {
@@ -193,7 +193,7 @@ test.describe('a repository with no flows yet', () => {
 });
 
 test.describe('a flows file with no flows in it', () => {
-  test('is a repository with none, and T-Flow starts', async ({ project, idleServer }) => {
+  test('is the same as none, and T-Flow starts', async ({ project, idleServer }) => {
     await project.writeFlows('flows: {}\n');
 
     await idleServer.start();
@@ -206,7 +206,7 @@ test.describe('a flows file with no flows in it', () => {
     api,
     project,
   }) => {
-    await project.delete('.t-flow/flows.yaml');
+    await project.deleteFlows();
 
     await expect.poll(async () => (await api.flows()).flows).toEqual([]);
     expect((await api.flows()).problem).toBeNull();
@@ -215,7 +215,7 @@ test.describe('a flows file with no flows in it', () => {
   test('work on the board keeps the flow it was added with', async ({ api, project, works }) => {
     const work = await works.add();
 
-    await project.delete('.t-flow/flows.yaml');
+    await project.deleteFlows();
     await expect.poll(async () => (await api.flows()).flows).toEqual([]);
 
     expect((await api.work(work.id)).flow.name).toBe('GitHub issue');
@@ -433,7 +433,7 @@ flows:
   });
 
   test('a stage without an id gets one from its name', async ({ project, server, api }) => {
-    const withoutId = (await project.read('.t-flow/flows.yaml')).replace(
+    const withoutId = (await project.readFlows()).replace(
       '      - id: security-review\n        name: Security review\n',
       '      - name: Security review\n',
     );

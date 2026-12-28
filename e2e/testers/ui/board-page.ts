@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { Timeline } from './timeline.js';
 
-export type BoardSection = 'Needs you' | 'In flight' | 'Done today';
+export type BoardSection = 'Needs you' | 'In flight' | 'On hold' | 'Done today';
 
 /** One piece of work on the board: a row that reads, left to right, as a sentence. */
 export class BoardRow {
@@ -33,7 +33,7 @@ export class BoardRow {
 
   /** A button that acts from the row: Retry, Resume, Start now, Pause the agent. */
   action(
-    name: 'Retry' | 'Resume' | 'Start now' | 'Pause the agent' | 'Message the agent',
+    name: 'Retry' | 'Resume' | 'Start now' | 'Pause the agent' | 'Message the agent' | 'Trust…',
   ): Locator {
     return this.row.getByRole('button', { name, exact: true });
   }
@@ -43,13 +43,18 @@ export class BoardRow {
     return this.row.getByText(name, { exact: true });
   }
 
+  /** The mark of work that is in another repository than the one T-Flow was opened in. */
+  get repository(): Locator {
+    return this.row.getByTitle(/^Works in /);
+  }
+
   /** The chip a row carries from its second cycle on. */
   get cycle(): Locator {
     return this.row.getByText(/^Cycle \d+$/);
   }
 }
 
-/** The board: every piece of work as a row, in three sections. */
+/** The board: every piece of work as a row, in sections. */
 export class BoardPage {
   constructor(private readonly page: Page) {}
 
@@ -82,7 +87,12 @@ export class BoardPage {
     return this.section('Done today').getByRole('button', { name: /Done today/ });
   }
 
-  // A repository with no flows yet
+  /** What the board says when it is opened in no repository, and T-Flow knows of none. */
+  get noRepositoryHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'No repository yet.' });
+  }
+
+  // A developer with no flows yet
 
   get noFlowsHeading(): Locator {
     return this.page.getByRole('heading', { name: 'No flows yet.' });

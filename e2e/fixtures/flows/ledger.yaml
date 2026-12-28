@@ -1,0 +1,31 @@
+# The flows of a second repository, `ledger`. One of them has the id of a flow of `owner.yaml`,
+# and says something else.
+
+flows:
+  quick-fix:
+    name: Quick fix
+    description: "For a small change to the books: one look before it merges."
+    default: true
+    changes_return_to: fix
+    stages:
+      - id: fix
+        name: Fix
+        steps:
+          - by: agent
+            name: Fix the entry
+            guidance: Make the smallest change that balances. Touch no migration.
+          - by: human
+            name: Check the balance
+            guidance: You judge the diff and the trial balance.
+  close-the-month:
+    name: Close the month
+    stages:
+      - id: close
+        name: Close
+        steps:
+          - by: agent
+            name: Reconcile
+            guidance: Reconcile the ledger with the bank's statement. List what does not match.
+          - by: human
+            name: Sign off
+            guidance: You sign the month off.

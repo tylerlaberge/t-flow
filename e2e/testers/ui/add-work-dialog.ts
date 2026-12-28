@@ -11,6 +11,22 @@ export class AddWorkDialog {
     return this.page.getByRole('dialog', { name: 'Add work' });
   }
 
+  // Where the work goes, once there are several repositories
+
+  /** The repository the work goes to, as a list to pick from. */
+  get repository(): Locator {
+    return this.dialog.getByRole('combobox', { name: 'Repository' });
+  }
+
+  get repositories(): Locator {
+    return this.repository.getByRole('option');
+  }
+
+  /** The repository that is picked now. */
+  get pickedRepository(): Locator {
+    return this.repository.locator('option:checked');
+  }
+
   // For a flow that takes a GitHub issue
 
   get issue(): Locator {

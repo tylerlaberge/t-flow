@@ -12,6 +12,7 @@ import type {
   Handoff,
   History,
   IssuePreview,
+  KnownRepository,
   Models,
   Project,
   QueuedMessage,
@@ -48,19 +49,42 @@ export interface Reached {
 
 /** T-Flow's HTTP API, one method per operation. A refusal is thrown as an `ApiRefusal`. */
 export class ApiClient {
-  constructor(private readonly server: Reached) {}
+  constructor(
+    private readonly server: Reached,
+    /** The repository its requests name, where they are about one. `null`: they name none. */
+    private readonly repository: string | null = null,
+  ) {}
+
+  /**
+   * The same server, asked about one repository of the board: `ledger`. A request that names none is
+   * about the only one there is, and is refused where there are several.
+   */
+  in(repository: string): ApiClient {
+    return new ApiClient(this.server, repository);
+  }
 
   health(): Promise<{ status: string; version: string }> {
     return this.get('/api/health');
   }
 
   project(): Promise<Project> {
-    return this.get('/api/project');
+    return this.get(this.scoped('/api/project'));
   }
 
-  /** Says that the human trusts the repository: agents may run in it from now on. */
-  trust(): Promise<Project> {
-    return this.post('/api/project/trust');
+  /** Every repository T-Flow knows, whether it is there now or not. */
+  async repositories(): Promise<KnownRepository[]> {
+    const { repositories } = await this.get<{ repositories: KnownRepository[] }>(
+      '/api/repositories',
+    );
+    return repositories;
+  }
+
+  /**
+   * Says that the human trusts the repository: agents may run in it from now on. `as` says that it is
+   * one T-Flow knows already, come back in a new copy.
+   */
+  trust(as?: string): Promise<Project> {
+    return this.post(this.scoped('/api/project/trust'), as === undefined ? undefined : { as });
   }
 
   flows(): Promise<Flows> {
@@ -84,16 +108,17 @@ export class ApiClient {
 
   /** Looks an issue up on GitHub, by number or link, to preview it before adding work. */
   issue(reference: string | number): Promise<IssuePreview> {
-    return this.get(`/api/issue?ref=${encodeURIComponent(String(reference))}`);
+    return this.get(this.scoped(`/api/issue?ref=${encodeURIComponent(String(reference))}`));
   }
 
+  /** The work of every repository: there is one board. */
   async listWork(): Promise<Work[]> {
     const { work } = await this.get<{ work: Work[] }>('/api/work');
     return work;
   }
 
   addWork(input: AddWork): Promise<Work> {
-    return this.post('/api/work', input);
+    return this.post(this.scoped('/api/work'), input);
   }
 
   work(id: string): Promise<Work> {
@@ -232,6 +257,12 @@ export class ApiClient {
     const { url, cookie } = this.server;
     if (cookie) headers.set('cookie', `${cookie.name}=${cookie.value}`);
     return fetch(new URL(path, url), { ...request, headers });
+  }
+
+  /** The path of a request that is about one repository, naming the one this client asks about. */
+  private scoped(path: string): string {
+    if (this.repository === null) return path;
+    return `${path}${path.includes('?') ? '&' : '?'}in=${encodeURIComponent(this.repository)}`;
   }
 
   private async sendFile<Body>(path: string, filePath: string): Promise<Body> {

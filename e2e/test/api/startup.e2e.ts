@@ -1,7 +1,10 @@
 import { expect, test } from '../../testers/fixtures.js';
+import { pathExists } from '../../testers/project/temp-project.js';
+import { TFlowCli } from '../../testers/server/t-flow-server.js';
 
-// `t-flow start` in a repository starts one server for it. The server serves the app and its
-// API on one address, and reads the flows and the settings of the repository's `.t-flow` folder.
+// `t-flow start` starts one server for the developer, from whichever folder it is typed in. The
+// server serves the app and its API on one address, and keeps the board, the flows and the settings
+// in the developer's home folder.
 
 test.describe('starting T-Flow', () => {
   test('says where it listens, and serves the app there', async ({ server, api }) => {
@@ -29,10 +32,15 @@ test.describe('starting T-Flow', () => {
     });
   });
 
-  test('refuses to start outside a git repository', async ({ project, idleServer }) => {
-    await project.delete('.git');
+  test('works outside a git repository too: the board is yours, and not a repository’s', async ({
+    project,
+    others,
+  }) => {
+    const { server, api } = await others.startIn(await project.folderOfNoRepository());
 
-    await expect(idleServer.start()).rejects.toThrow(/not a git repository/i);
+    expect(server.output).toContain(`T-Flow is listening at ${server.url}`);
+    expect((await api.page('/')).status).toBe(200);
+    expect(await api.listWork()).toEqual([]);
   });
 });
 
@@ -44,12 +52,12 @@ test.describe('the first start in a repository', () => {
 
     expect(flows).toEqual([]);
     expect(problem).toBeNull();
-    expect(await project.exists('.t-flow/flows.yaml')).toBe(false);
+    expect(await pathExists(project.flowsPath)).toBe(false);
   });
 
   test('says that there are no flows yet, and where one is added', async ({ server }) => {
     expect(server.output).toContain('No flows yet: add one on the Flows page of the app.');
-    expect(server.output).not.toContain('Wrote .t-flow/flows.yaml');
+    expect(server.output).not.toMatch(/Wrote .*flows\.yaml/);
   });
 });
 
@@ -59,12 +67,12 @@ test.describe('a later start', () => {
   });
 
   test('never overwrites the flows file that is there', async ({ project, server }) => {
-    const before = await project.read('.t-flow/flows.yaml');
+    const before = await project.readFlows();
 
     await server.restart();
 
-    expect(await project.read('.t-flow/flows.yaml')).toBe(before);
-    expect(server.output).not.toContain('Wrote .t-flow/flows.yaml');
+    expect(await project.readFlows()).toBe(before);
+    expect(server.output).not.toMatch(/Wrote .*flows\.yaml/);
   });
 
   test('keeps its own state out of git', async ({ project, works }) => {
@@ -72,15 +80,11 @@ test.describe('a later start', () => {
 
     const untracked = await project.git('status', '--porcelain', '--untracked-files=all');
 
-    expect(untracked.split('\n')).toEqual([
-      '?? .t-flow/.gitignore',
-      '?? .t-flow/flows.yaml',
-      '?? .t-flow/settings.yaml',
-    ]);
+    expect(untracked.split('\n')).toEqual(['?? .t-flow/.gitignore']);
   });
 });
 
-test.describe('one server for a repository', () => {
+test.describe('one server for the developer', () => {
   test('a second start points at the server that is running, and starts no other', async ({
     server,
     cli,
@@ -111,6 +115,29 @@ test.describe('one server for a repository', () => {
     expect(stop.exitCode).toBe(0);
     await expect.poll(() => server.running).toBe(false);
     expect((await cli.run('status')).stdout).toContain('T-Flow is not running here.');
+  });
+
+  test('status and stop find it from another repository, and from a folder that is none', async ({
+    project,
+    server,
+  }) => {
+    const inAnother = new TFlowCli(await project.another('ledger'));
+    const inNone = new TFlowCli(await project.folderOfNoRepository());
+
+    const status = await inAnother.run('status');
+    const stop = await inNone.run('stop');
+
+    expect(status.exitCode).toBe(0);
+    expect(status.stdout).toContain(`T-Flow is running at ${server.url}`);
+    expect(stop.exitCode).toBe(0);
+    expect(stop.stdout).toContain(`Stopped T-Flow at ${server.url}`);
+    await expect.poll(() => server.running).toBe(false);
+  });
+
+  test('status adds no repository to the board: only a start does', async ({ project, api }) => {
+    await new TFlowCli(await project.another('ledger')).run('status');
+
+    expect((await api.repositories()).map(({ id }) => id)).toEqual(['switchyard']);
   });
 
   test('stop says so when there is nothing to stop', async ({ cli }) => {

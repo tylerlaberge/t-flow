@@ -33,7 +33,7 @@ export interface Flow {
 }
 
 export interface Flows {
-  /** The flows file, relative to the repository: `.t-flow/flows.yaml`. */
+  /** The flows file, as it is named to the developer: `~/.t-flow/flows.yaml`. */
   file: string;
   flows: Flow[];
   /** Set when the file on disk is not valid. `flows` is then the last valid reading. */
@@ -163,6 +163,8 @@ export type WorkSource =
 
 export interface Work {
   id: string;
+  /** The repository it is in, by the id T-Flow has for it: `switchyard`. */
+  repository: string;
   title: string;
   description: string;
   /** What the human added for the agent when adding the work. */
@@ -341,6 +343,27 @@ export interface Brought {
   unreadable: { file: string; why: string }[];
 }
 
+/** A repository T-Flow has been opened in. */
+export interface KnownRepository {
+  /** By what a request names it, and the app's address: its folder's name, or that and a number. */
+  id: string;
+  /** `owner/name` from its GitHub remote, or its folder's name without one. */
+  name: string;
+  /** Where it is on this machine, or was when T-Flow last saw it. */
+  directory: string;
+  /**
+   * - `ready`: the human trusts it, and agents run in it.
+   * - `not-trusted`: nothing runs in it before they say so.
+   * - `not-there`: it is not at its place now, so nothing can run in it.
+   */
+  standing: 'ready' | 'not-trusted' | 'not-there';
+}
+
+/**
+ * What the app's frame shows: the repository that was asked about, and what is true of the whole
+ * board. With no repository named, and several on the board or none, `repository`, `directory` and
+ * `trust` are null.
+ */
 export interface Project {
   /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
   repository: string;
@@ -351,7 +374,15 @@ export interface Project {
   /** What an agent may do without asking the human, as the settings in force say it. */
   permissions: 'auto' | 'accept-edits' | 'ask' | 'bypass';
   /** Whether the human trusts the repository, without which no agent runs in it. */
-  trust: { isGiven: boolean; brings: Brought | null };
+  trust: {
+    isGiven: boolean;
+    brings: Brought | null;
+    /**
+     * The repository of the board that this one may be a new copy of: its own copy is gone. Only the
+     * human can say so. Left out: there is none.
+     */
+    knownAs?: { id: string; name: string; directory: string; unfinished: number };
+  };
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];
@@ -402,6 +433,6 @@ export interface AddWork {
 
 export interface ServerEvent {
   id: string;
-  type: 'work' | 'removed' | 'session' | 'project' | 'flows';
+  type: 'work' | 'removed' | 'session' | 'project' | 'flows' | 'repositories';
   data: unknown;
 }

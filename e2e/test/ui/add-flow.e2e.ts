@@ -192,13 +192,13 @@ test.describe('the flow Claude wrote', () => {
   });
 
   test('is not a flow yet: leaving the form adds nothing', async ({ app, project }) => {
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
 
     await app.addFlow.close.click();
 
     await expect(app.addFlow.dialog).toBeHidden();
     await expect(app.flows.names).toHaveText(['GitHub issue', 'Quick fix', 'Hardened change']);
-    expect(await project.read('.t-flow/flows.yaml')).toBe(file);
+    expect(await project.readFlows()).toBe(file);
   });
 
   test('Add flow puts it in the file, shuts the form and shows it among the flows', async ({
@@ -216,7 +216,7 @@ test.describe('the flow Claude wrote', () => {
     ]);
     await expect(app.flows.flow('Bug fix')).toContainText('2 stages · 3 steps · 1 gate');
     await expect(app.flows.file).toContainText('4 flows');
-    expect(await project.read('.t-flow/flows.yaml')).toContain('  bug-fix:\n    name: Bug fix\n');
+    expect(await project.readFlows()).toContain('  bug-fix:\n    name: Bug fix\n');
   });
 
   test('the new flow can be picked for work at once', async ({ app }) => {

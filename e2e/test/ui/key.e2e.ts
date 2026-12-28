@@ -1,6 +1,4 @@
 import { expect, test } from '../../testers/fixtures.js';
-import { TFlowServer } from '../../testers/server/t-flow-server.js';
-import { TFlowApp } from '../../testers/ui/t-flow-app.js';
 
 // The app works only in a browser that was given the key, by the address that `t-flow start`
 // opens. Any other page says what is missing and how to get it, and shows nothing of the work.
@@ -116,7 +114,7 @@ test.describe('a page that is open', () => {
     await app.openBoard();
     await expect(app.board.row(work.title).row).toBeVisible();
     await server.stop();
-    await project.delete('.git/t-flow/key');
+    await project.home.delete('key');
 
     await server.start();
 
@@ -136,22 +134,22 @@ test.describe('a page that is open', () => {
   });
 });
 
-test.describe('two repositories open in one browser', () => {
-  test('keep a key each', async ({ app, page, works, project, server }) => {
-    const work = await works.addAt('Approve the plan');
-    await project.commitEverything();
-    const otherServer = new TFlowServer(await project.clone(), { allowBypass: false });
-    await otherServer.start();
-    const other = new TFlowApp(page, otherServer);
+test.describe('the board opened from two repositories in one browser', () => {
+  test('needs one key: the address that start printed in the first opens it for both', async ({
+    app,
+    works,
+    ledger,
+  }) => {
+    const mine = await works.addAt('Approve the plan');
+    const other = await ledger.works.add('Round half to even in the trial balance');
     await app.loseKey();
 
     await app.openWithKey();
-    await other.openWithKey();
-    await expect(other.board.emptyHeading).toBeVisible();
-    await app.openBoard();
+    await expect(app.board.row(mine.title).row).toBeVisible();
+    await app.openBoardIn('ledger');
 
-    await expect(app.board.row(work.title).row).toBeVisible();
-    expect(otherServer.url).not.toBe(server.url);
-    await otherServer.shutDown();
+    await expect(app.repository).toHaveText('quietloop/ledger');
+    await expect(app.board.row(mine.title).row).toBeVisible();
+    await expect(app.board.row(other.title).row).toBeVisible();
   });
 });

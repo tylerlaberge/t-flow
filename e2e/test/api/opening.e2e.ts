@@ -4,7 +4,8 @@ import type { TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // `t-flow start` opens the app in the browser. The address it gives the browser is an argument of
 // a running program, which every user of the machine can read, so it holds no key: it holds a pass
-// that works once, and for two minutes. The address with the key is only printed.
+// that works once, and for two minutes. The address with the key is only printed. Either also says
+// which repository T-Flow was opened in, so that the app can tell its work from the rest.
 
 /** What a browser that has no key gets for an address, before it goes on. */
 async function visit(server: TFlowServer, address: string) {
@@ -28,7 +29,7 @@ test.describe('the address that start opens in the browser', () => {
     await expect.poll(() => project.addressesOpened()).toHaveLength(1);
     const [opened = ''] = await project.addressesOpened();
 
-    expect(opened).toMatch(/^http:\/\/localhost:\d+\/\?pass=[\w-]{43}$/);
+    expect(opened).toMatch(/^http:\/\/localhost:\d+\/\?pass=[\w-]{43}&in=switchyard$/);
     expect(opened).not.toContain(server.key);
     expect(server.output).not.toContain(new URL(opened).searchParams.get('pass'));
     expect(server.output).toContain(`Open it at ${server.url}/?key=${server.key}`);
@@ -43,10 +44,14 @@ test.describe('the address that start opens in the browser', () => {
 
     expect(first).toEqual({
       status: 303,
-      location: `${server.url}/`,
+      location: `${server.url}/?in=switchyard`,
       cookie: expect.stringContaining(`${server.cookie.name}=${server.key}; `),
     });
-    expect(second).toEqual({ status: 303, location: `${server.url}/`, cookie: null });
+    expect(second).toEqual({
+      status: 303,
+      location: `${server.url}/?in=switchyard`,
+      cookie: null,
+    });
   });
 
   test('opens nothing at the next server', async ({ project, server }) => {

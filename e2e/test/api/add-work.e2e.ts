@@ -113,7 +113,7 @@ test.describe('choosing a flow', () => {
     project,
   }) => {
     const work = await works.add('Rate-limit the events API per API key');
-    const renamed = (await project.read('.t-flow/flows.yaml')).replace('name: Plan', 'name: Shape');
+    const renamed = (await project.readFlows()).replace('name: Plan', 'name: Shape');
     await project.writeFlows(renamed);
     await expect.poll(async () => (await api.flows()).flows[0]?.stages[0]?.name).toBe('Shape');
 

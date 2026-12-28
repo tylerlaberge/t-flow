@@ -402,10 +402,7 @@ test.describe('the settings', () => {
   });
 
   test('allow two at once when they name commands and no limit', async ({ project, cli }) => {
-    await project.write(
-      '.t-flow/settings.yaml',
-      'agents:\n  heavy:\n    commands: [check all, npm test]\n',
-    );
+    await project.writeSettings('agents:\n  heavy:\n    commands: [check all, npm test]\n');
 
     const settings = await cli.run('settings');
 
@@ -420,7 +417,7 @@ test.describe('the settings', () => {
     { what: 'a path in place of a program', heavy: '{ commands: [./check] }', named: 'commands' },
   ]) {
     test(`are refused with ${what}, and the problem is named`, async ({ project, cli }) => {
-      await project.write('.t-flow/settings.yaml', `agents:\n  heavy: ${heavy}\n`);
+      await project.writeSettings(`agents:\n  heavy: ${heavy}\n`);
 
       const settings = await cli.run('settings');
 

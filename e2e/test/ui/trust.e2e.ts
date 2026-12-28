@@ -12,6 +12,7 @@ test.describe('the first time a repository is opened', () => {
     await expect(app.trustQuestion).toContainText('quietloop/switchyard');
     await expect(app.trustQuestion).toContainText('hooks and MCP servers');
     await expect(app.trustQuestion).toContainText('with your own rights on this machine');
+    await expect(app.trustQuestion).not.toContainText('the flows and settings of its');
     await expect(app.trustQuestion).toContainText('t-flow stop');
     await expect(app.trustButton).toBeEnabled();
   });
