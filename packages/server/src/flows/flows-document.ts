@@ -54,12 +54,16 @@ const FlowSchema = z
     }
   });
 
-/** The flows file as it is written: `flows`, then each flow under its id. */
+/**
+ * The flows file as it is written: `flows`, then each flow under its id. It may hold none, as when
+ * the last was taken out: `flows: {}`, or nothing after the word.
+ */
 export const FlowsDocumentSchema = z.object(
   {
     flows: z
-      .record(z.string(), FlowSchema, { error: 'the file needs at least one flow' })
-      .refine((flows) => Object.keys(flows).length > 0, 'the file needs at least one flow')
+      .record(z.string(), FlowSchema, { error: 'must hold flows, each under an id of its own' })
+      .nullable()
+      .transform((flows) => flows ?? {})
       .superRefine((flows, issues) => {
         const marked = Object.keys(flows).filter((id) => flows[id]?.default === true);
         for (const id of marked.slice(1)) {
@@ -71,7 +75,7 @@ export const FlowsDocumentSchema = z.object(
         }
       }),
   },
-  { error: 'the file needs at least one flow, under "flows"' },
+  { error: 'the file holds its flows under "flows"' },
 );
 
 export type WrittenStep = z.output<typeof StepSchema>;

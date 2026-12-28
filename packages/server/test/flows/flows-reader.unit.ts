@@ -82,6 +82,17 @@ flows:
   });
 });
 
+describe('a flows file with no flows', () => {
+  test.each([
+    ['an empty file', ''],
+    ['one with only comments', '# Ours.\n'],
+    ['one that says so', 'flows: {}'],
+    ['one with nothing after the word', 'flows:\n'],
+  ])('%s is valid, and holds none', (_what, yaml) => {
+    expect(reader.read(yaml)).toEqual({ valid: true, flows: [] });
+  });
+});
+
 describe('a flows file that is not valid', () => {
   test('is told as not valid YAML when it does not parse', () => {
     const reading = reader.read('flows: [');
@@ -163,8 +174,7 @@ flows:
     ]);
   });
 
-  test('refuses a file with no flows, and one that is empty', () => {
-    expect(problemsOf('flows: {}')).toEqual(['flows: the file needs at least one flow']);
-    expect(problemsOf('')).toEqual(['the file needs at least one flow, under "flows"']);
+  test('says so when what it holds is not under the word flows', () => {
+    expect(problemsOf('flow: {}')).toEqual(['flows: must hold flows, each under an id of its own']);
   });
 });

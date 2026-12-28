@@ -1,15 +1,63 @@
-import type { Flows } from '@t-flow/contract';
+import type { Flow, FlowDraft, Flows } from '@t-flow/contract';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { Refusal } from '../errors/refusal.js';
+import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import type { FlowDrafts } from './flow-drafts.js';
 import type { FlowsFile } from './flows-file.js';
+import { LoneFlow } from './lone-flow.js';
 
-/** `GET /api/flows`: the flows the repository configures. */
+/** The most a human may write to Claude about a flow at once. */
+const MOST_CHARACTERS = 4_000;
+/** The longest flow that is taken: far more than anyone would write by hand. */
+const MOST_YAML_CHARACTERS = 100_000;
+
+const words = (what: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${what} is needed`)
+    .max(MOST_CHARACTERS, `${what} may be ${MOST_CHARACTERS.toLocaleString('en')} characters long`);
+
+const Yaml = z.string().min(1).max(MOST_YAML_CHARACTERS);
+
+const DescribeFlowBody = z.object({
+  description: words('a description of the flow'),
+  revises: z.object({ yaml: Yaml, changes: words('what to change') }).optional(),
+});
+
+const AddFlowBody = z.object({ yaml: Yaml });
+
+/** `/api/flows`: the flows the repository configures, having Claude draft one, and adding it. */
 export class FlowsRoutes extends Routes {
-  constructor(private readonly flows: FlowsFile) {
+  constructor(
+    private readonly flows: FlowsFile,
+    private readonly drafts: FlowDrafts,
+    private readonly input: Input,
+  ) {
     super();
   }
 
   register(app: FastifyInstance): void {
     app.get('/api/flows', (): Flows => this.flows.current());
+
+    app.post('/api/flows/drafts', (request, reply): Promise<FlowDraft> => {
+      const { description, revises } = this.input.read(DescribeFlowBody, request.body);
+      // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
+      const gone = new AbortController();
+      reply.raw.once('close', () => gone.abort());
+      return this.drafts.write({ description, ...(revises && { revises }) }, gone.signal);
+    });
+
+    app.post('/api/flows', (request, reply): Flow => {
+      const reading = LoneFlow.read(this.input.read(AddFlowBody, request.body).yaml);
+      if (!reading.valid) {
+        const { message, issues } = reading.problem;
+        throw new Refusal('invalid_input', message, issues);
+      }
+      reply.status(201);
+      return this.flows.add(reading.flow);
+    });
   }
 }

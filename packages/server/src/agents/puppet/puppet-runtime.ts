@@ -6,16 +6,20 @@ import {
   AgentRuntime,
   type AgentSession,
   type RuntimeCheck,
+  type WritingRequest,
 } from '../agent-runtime.js';
 import { PuppetAgent } from './puppet-agent.js';
 import { PUPPET_MODELS } from './puppet-models.js';
 import { PuppetShell } from './puppet-shell.js';
+import { PuppetWriter } from './puppet-writer.js';
 
 /**
  * Runs puppets in place of Claude, for the tests: every agent is one a test drives through the
  * puppet control route. Everything else in the server is what runs with Claude.
  */
 export class PuppetRuntime extends AgentRuntime {
+  /** What writes in place of Claude, for a test to say what. */
+  readonly writer = new PuppetWriter();
   private readonly agents = new Map<string, PuppetAgent>();
   private tellOfPlan: ((usage: PlanUsage | null) => void) | null = null;
 
@@ -42,6 +46,10 @@ export class PuppetRuntime extends AgentRuntime {
   /** Has the plan be used this far, as a test asks. */
   planUses(usage: PlanUsage | null): void {
     this.tellOfPlan?.(usage);
+  }
+
+  write(request: WritingRequest, until: AbortSignal): Promise<string> {
+    return this.writer.write(request.text, until);
   }
 
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {

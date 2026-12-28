@@ -1,29 +1,44 @@
-import { type FSWatcher, readFileSync, watch } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import {
+  type FSWatcher,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname } from 'node:path';
 import type { Flow, Flows, FlowsProblem } from '@t-flow/contract';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
-import { DEFAULT_FLOWS } from './default-flows.js';
 import type { FlowsReader, FlowsReading } from './flows-reader.js';
+import { FlowsText } from './flows-text.js';
+import type { LoneFlow } from './lone-flow.js';
 
 /** How long the file must be still before it is read: an editor's save is several writes. */
 const SETTLE_MS = 25;
 /** How often the file is looked at whatever the watcher says: a watcher can miss a save. */
 const LOOK_AGAIN_MS = 1_000;
 
-const AlreadyThere = z.object({ code: z.literal('EEXIST') });
+/** What was found where the file belongs. With neither a text nor a failure, there is no file. */
+interface Found {
+  text: string | null;
+  /** Why a file that is there cannot be read. */
+  failure: string | null;
+}
+
+const NotThere = z.object({ code: z.literal('ENOENT') });
 
 /**
  * `.t-flow/flows.yaml`, the flows a repository configures. The file is read again whenever it
- * changes. One that is not valid changes nothing: the last valid flows stay, with the problem
- * told beside them.
+ * changes. With no file there are no flows, which is how a repository starts. A file that is not
+ * valid changes nothing: the last valid flows stay, with the problem told beside them.
  */
 export class FlowsFile {
   private flows: Flow[] = [];
   private problem: FlowsProblem | null = null;
-  private lastText: string | null = null;
+  private last: Found = { text: null, failure: null };
   private onChange: ((flows: Flows) => void) | undefined;
   private watcher: FSWatcher | undefined;
   private settling: NodeJS.Timeout | undefined;
@@ -36,18 +51,6 @@ export class FlowsFile {
     private readonly name: string,
     private readonly reader: FlowsReader,
   ) {}
-
-  /** Writes the default flows when the repository has none yet. Says whether it wrote them. */
-  async writeDefaultIfMissing(): Promise<boolean> {
-    try {
-      // Only ever a new file: a link in its place is not followed, wherever it leads.
-      await writeFile(this.path, DEFAULT_FLOWS, { flag: 'wx' });
-      return true;
-    } catch (error) {
-      if (AlreadyThere.safeParse(error).success) return false;
-      throw error;
-    }
-  }
 
   /** The first reading. T-Flow does not start on flows it cannot run. */
   load(): void {
@@ -66,11 +69,42 @@ export class FlowsFile {
   /** The flow with this id, or the default flow when none is named. */
   pick(id: string | undefined): Flow {
     const { flows } = this.current();
+    if (flows.length === 0) {
+      throw new Refusal('unknown_flow', 'There are no flows yet. Add a flow first.');
+    }
     const flow = flows.find((candidate) =>
       id === undefined ? candidate.default : candidate.id === id,
     );
     if (!flow) throw new Refusal('unknown_flow', `No flow "${id}" is configured in ${this.name}.`);
     return flow;
+  }
+
+  /**
+   * Puts a flow into the file, after those that are there, and gives it as the file now has it.
+   * Nothing is written unless the file then reads as it did, with this one flow more.
+   */
+  add(flow: LoneFlow): Flow {
+    const { flows, problem } = this.current();
+    if (problem) {
+      throw new Refusal(
+        'flows_not_valid',
+        `${problem.message} Put the file right, then add the flow.`,
+        problem.issues,
+      );
+    }
+    const id = flow.idAmong(flows);
+    const text = new FlowsText(this.last.text).with(id, flow);
+    const reading = this.reader.read(text);
+    const added = reading.valid ? reading.flows.at(-1) : undefined;
+    if (!reading.valid || added?.id !== id || reading.flows.length !== flows.length + 1) {
+      throw new Refusal(
+        'flows_not_valid',
+        `The flow could not be put into ${this.name} as that is written. Add it by hand.`,
+      );
+    }
+    this.replace(text);
+    this.readAgain();
+    return added;
   }
 
   /** Follows the file as the developer edits it, and tells `onChange` each new reading. */
@@ -96,25 +130,49 @@ export class FlowsFile {
     return { file: this.name, flows: this.flows, problem: this.problem };
   }
 
-  /** Reads the file if its text changed since the last reading, and tells whoever follows it. */
+  /** Reads the file if it changed since the last reading, and tells whoever follows it. */
   private readAgain(): void {
-    const text = this.text();
-    if (text === this.lastText) return;
-    this.lastText = text;
-    const reading: FlowsReading =
-      text === null
-        ? { valid: false, problem: { message: `${this.name} is missing.`, issues: [] } }
-        : this.reader.read(text);
+    const found = this.find();
+    if (found.text === this.last.text && found.failure === this.last.failure) return;
+    this.last = found;
+    const reading = this.readingOf(found);
     if (reading.valid) this.flows = reading.flows;
     this.problem = reading.valid ? null : reading.problem;
     this.onChange?.(this.reading());
   }
 
-  private text(): string | null {
+  private readingOf({ text, failure }: Found): FlowsReading {
+    if (failure !== null) {
+      return {
+        valid: false,
+        problem: { message: `${this.name} cannot be read.`, issues: [failure] },
+      };
+    }
+    return text === null ? { valid: true, flows: [] } : this.reader.read(text);
+  }
+
+  private find(): Found {
     try {
-      return readFileSync(this.path, 'utf8');
-    } catch {
-      return null;
+      return { text: readFileSync(this.path, 'utf8'), failure: null };
+    } catch (error) {
+      if (NotThere.safeParse(error).success) return { text: null, failure: null };
+      return { text: null, failure: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  /**
+   * Puts this text in the file's place in one move, so that the developer's file is never half
+   * written. A link that stands there is replaced, not followed.
+   */
+  private replace(text: string): void {
+    const written = `${this.path}.${process.pid}.new`;
+    try {
+      const mode = statSync(this.path, { throwIfNoEntry: false })?.mode;
+      writeFileSync(written, text, { flag: 'wx', ...(mode !== undefined && { mode }) });
+      renameSync(written, this.path);
+    } catch (error) {
+      rmSync(written, { force: true });
+      throw error;
     }
   }
 }

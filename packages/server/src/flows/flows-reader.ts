@@ -1,6 +1,7 @@
 import type { Flow, FlowsProblem, Stage, Step } from '@t-flow/contract';
 import { parse } from 'yaml';
 import { ZodIssues } from '../errors/zod-issues.js';
+import { freeId } from '../text/free-id.js';
 import { Slug } from '../text/slug.js';
 import { FlowsDocumentSchema, type WrittenFlow, type WrittenStep } from './flows-document.js';
 import { NEVER_GOES_BACK, stageIdOf } from './stage-ids.js';
@@ -21,7 +22,8 @@ export class FlowsReader {
       const why = error instanceof Error ? error.message : String(error);
       return this.notValid(`${this.fileName} is not valid YAML.`, [why]);
     }
-    const parsed = FlowsDocumentSchema.safeParse(document);
+    // A file with nothing but comments in it says nothing: it holds no flows.
+    const parsed = FlowsDocumentSchema.safeParse(document ?? { flows: {} });
     if (!parsed.success) {
       return this.notValid(`${this.fileName} is not valid.`, new ZodIssues(parsed.error).lines);
     }
@@ -58,7 +60,7 @@ export class FlowsReader {
 
   private stepOf(written: WrittenStep, flow: WrittenFlow, taken: Set<string>): Step {
     return {
-      id: this.freeId(written.id ?? new Slug(written.name).text, taken),
+      id: this.idOf(written, taken),
       name: written.name,
       by: written.by,
       guidance: written.guidance ?? '',
@@ -73,10 +75,9 @@ export class FlowsReader {
     return target === undefined || target === NEVER_GOES_BACK ? null : target;
   }
 
-  /** An id no other step of the flow has: the one wanted, or that with a number after it. */
-  private freeId(wanted: string, taken: Set<string>): string {
-    let id = wanted;
-    for (let nth = 2; taken.has(id); nth += 1) id = `${wanted}-${nth}`;
+  /** An id that no other step of the flow has. */
+  private idOf(written: WrittenStep, taken: Set<string>): string {
+    const id = freeId(written.id ?? new Slug(written.name).text, taken);
     taken.add(id);
     return id;
   }

@@ -236,6 +236,14 @@ export abstract class AgentSession {
   abstract stop(): Promise<void>;
 }
 
+/** A text T-Flow wants written, by no agent and for no piece of work: a flow. */
+export interface WritingRequest {
+  /** Everything the writer is told. It has no tools, and reads no file of the repository. */
+  text: string;
+  /** The model to write it, by id or alias. `null`: the runtime picks. */
+  model: string | null;
+}
+
 /** What runs agents: Claude through the Agent SDK, or puppets that a test drives. */
 export abstract class AgentRuntime {
   /** Whether agents can run here, for the checks at start-up. */
@@ -251,6 +259,12 @@ export abstract class AgentRuntime {
    * what ends it.
    */
   abstract followPlan(told: (usage: PlanUsage | null) => void): () => void;
+  /**
+   * Has a text written, and gives it once it is whole. When it cannot be, it rejects with a
+   * `Refusal` whose message says why to the human. `until` is aborted when nobody waits for the
+   * text any more: the writer then stops.
+   */
+  abstract write(request: WritingRequest, until: AbortSignal): Promise<string>;
   /** Starts a new agent on a piece of work. It does nothing until it is told something. */
   abstract start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession>;
   /**

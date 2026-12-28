@@ -24,6 +24,7 @@ import { WorkViews } from '../board/work-views.js';
 import { Announcer } from '../events/announcer.js';
 import { EventStream } from '../events/event-stream.js';
 import { EventRoutes } from '../events/events.routes.js';
+import { FlowDrafts } from '../flows/flow-drafts.js';
 import { FlowsRoutes } from '../flows/flows.routes.js';
 import type { FlowsFile } from '../flows/flows-file.js';
 import { GitHubCli } from '../github/github-cli.js';
@@ -230,7 +231,7 @@ export class TFlowServer {
     const routes: ServedRoutes = {
       behindTheKey: [
         new ProjectRoutes(project, baseBranch, question),
-        new FlowsRoutes(flows),
+        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, settings.agents.model), input),
         new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
         new IssueRoutes(issues, input),
         new WorkRoutes(
