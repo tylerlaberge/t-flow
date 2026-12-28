@@ -12,12 +12,8 @@ export class EventStream {
 
   private constructor(private readonly abort: AbortController) {}
 
-  static async open(url: URL, since?: string): Promise<EventStream> {
-    const abort = new AbortController();
-    const response = await fetch(url, {
-      headers: { accept: 'text/event-stream', ...(since ? { 'last-event-id': since } : {}) },
-      signal: abort.signal,
-    });
+  /** Reads the stream that an answer carries, until the test ends the request with `abort`. */
+  static over(response: Response, abort: AbortController): EventStream {
     if (!response.ok || !response.body) {
       throw new Error(`The event stream answered ${response.status}.`);
     }

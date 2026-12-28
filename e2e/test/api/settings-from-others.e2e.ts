@@ -72,7 +72,10 @@ test.describe('--allow-bypass, with settings that do not say bypass', () => {
       test.use({ agentPermissions: permissions, allowBypass: true });
 
       test('changes nothing, and says nothing', async ({ server, api }) => {
-        expect(server.output.trim()).toBe(`T-Flow is listening at ${server.url}`);
+        expect(server.output.trim().split('\n')).toEqual([
+          `T-Flow is listening at ${server.url}`,
+          `Open it at ${server.urlWithKey}`,
+        ]);
         expect((await api.project()).permissions).toBe(permissions);
       });
     });

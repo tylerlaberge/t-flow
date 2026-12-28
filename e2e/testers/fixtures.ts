@@ -165,7 +165,9 @@ export const test = base.extend<Testers & Options>({
     page.on('console', (message) => {
       if (message.text().includes('Content Security Policy')) stopped.push(message.text());
     });
-    await use(new TFlowApp(page, server));
+    const app = new TFlowApp(page, server);
+    await app.takeKey();
+    await use(app);
     expect(stopped, 'the page needs what its own policy forbids').toEqual([]);
   },
 });

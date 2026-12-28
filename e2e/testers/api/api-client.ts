@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import type { Cookie } from '../server/t-flow-server.js';
 import { EventStream } from './event-stream.js';
 import type {
   AddWork,
@@ -36,9 +37,15 @@ export interface Download {
   bytes: Buffer;
 }
 
+/** Where a client finds the server, and the cookie it shows the key in. `null`: it has no key. */
+export interface Reached {
+  readonly url: string;
+  readonly cookie: Cookie | null;
+}
+
 /** T-Flow's HTTP API, one method per operation. A refusal is thrown as an `ApiRefusal`. */
 export class ApiClient {
-  constructor(private readonly server: { readonly url: string }) {}
+  constructor(private readonly server: Reached) {}
 
   health(): Promise<{ status: string; version: string }> {
     return this.get('/api/health');
@@ -159,9 +166,7 @@ export class ApiClient {
   }
 
   async download(attachment: Pick<Attachment, 'url'>, range?: string): Promise<Download> {
-    const response = await fetch(new URL(attachment.url, this.server.url), {
-      headers: range ? { range } : {},
-    });
+    const response = await this.fetch(attachment.url, { headers: range ? { range } : {} });
     return {
       status: response.status,
       contentType: response.headers.get('content-type'),
@@ -171,13 +176,19 @@ export class ApiClient {
   }
 
   /** Opens the stream of everything that changes. `since` asks for what was missed after an event. */
-  events(options: { since?: string } = {}): Promise<EventStream> {
-    return EventStream.open(new URL('/api/events', this.server.url), options.since);
+  async events(options: { since?: string } = {}): Promise<EventStream> {
+    const { since } = options;
+    const abort = new AbortController();
+    const response = await this.fetch('/api/events', {
+      headers: { accept: 'text/event-stream', ...(since ? { 'last-event-id': since } : {}) },
+      signal: abort.signal,
+    });
+    return EventStream.over(response, abort);
   }
 
   /** The app itself: the page a browser gets. */
   async page(path = '/'): Promise<{ status: number; contentType: string | null; body: string }> {
-    const response = await fetch(new URL(path, this.server.url));
+    const response = await this.fetch(path);
     return {
       status: response.status,
       contentType: response.headers.get('content-type'),
@@ -197,14 +208,22 @@ export class ApiClient {
     return this.request('DELETE', path);
   }
 
+  /** Any request to the server, as it is answered. Every method goes through it, with the key. */
+  fetch(path: string, request: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(request.headers);
+    const { url, cookie } = this.server;
+    if (cookie) headers.set('cookie', `${cookie.name}=${cookie.value}`);
+    return fetch(new URL(path, url), { ...request, headers });
+  }
+
   private async sendFile<Body>(path: string, filePath: string): Promise<Body> {
     const form = new FormData();
     form.append('file', new Blob([await readFile(filePath)]), basename(filePath));
-    return this.read(await fetch(new URL(path, this.server.url), { method: 'POST', body: form }));
+    return this.read(await this.fetch(path, { method: 'POST', body: form }));
   }
 
   private async request<Body>(method: string, path: string, body?: unknown): Promise<Body> {
-    const response = await fetch(new URL(path, this.server.url), {
+    const response = await this.fetch(path, {
       method,
       headers: body === undefined ? {} : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
