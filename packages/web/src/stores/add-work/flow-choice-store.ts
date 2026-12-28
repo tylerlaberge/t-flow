@@ -18,31 +18,46 @@ export interface FlowOption {
   timeline: Timeline;
 }
 
-/** Which flow new work will follow: the default, until the human picks another. */
+/**
+ * Which flow new work will follow: the one that work in its repository follows by itself, until the human
+ * picks another. Only the flows for that repository are there to pick.
+ */
 export class FlowChoiceStore {
-  /** The flow the human picked. `null`: the default. */
+  /** The flow the human picked. `null`: none. */
   private picked: string | null = null;
 
-  constructor(private readonly flows: Pick<FlowsStore, 'all' | 'defaultFlow'>) {
+  constructor(
+    private readonly flows: Pick<FlowsStore, 'for' | 'followedIn'>,
+    /** The name of the repository the work goes to. `null`: the human has to pick one first. */
+    private readonly repository: () => string | null,
+  ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  /** The flow the work will follow. */
+  /** The flow the work will follow. `null`: none is for its repository, or that is not known yet. */
   get flow(): Flow | null {
-    const picked = this.flows.all.find((flow) => flow.id === this.picked);
-    return picked ?? this.flows.defaultFlow;
+    const picked = this.all.find((flow) => flow.id === this.picked);
+    return picked ?? this.unpicked;
+  }
+
+  private get all(): Flow[] {
+    return this.flows.for(this.repository());
+  }
+
+  private get unpicked(): Flow | null {
+    return this.flows.followedIn(this.repository());
   }
 
   /** The flows to pick from. One flow is no choice: none are offered. */
   get options(): FlowOption[] {
-    const flows = this.flows.all;
+    const flows = this.all;
     if (flows.length < 2) return [];
     return flows.map((flow) => {
       const shape = new FlowShape(flow);
       return {
         id: flow.id,
         name: flow.name,
-        isDefault: flow.default,
+        isDefault: flow.id === this.unpicked?.id,
         summary: shape.summary,
         takes: `takes ${shape.takes}`,
         isPicked: flow.id === this.flow?.id,
@@ -57,13 +72,13 @@ export class FlowChoiceStore {
 
   /** Moves the pick to the flow beside it, as the arrow keys of a radio group do. */
   step(by: 1 | -1): void {
-    const flows = this.flows.all;
+    const flows = this.all;
     const at = flows.findIndex((flow) => flow.id === this.flow?.id);
     const next = flows[(at + by + flows.length) % flows.length];
     if (next) this.picked = next.id;
   }
 
-  /** Back to the default, for a form that opens afresh. */
+  /** Back to none, for a form that opens afresh. */
   clear(): void {
     this.picked = null;
   }

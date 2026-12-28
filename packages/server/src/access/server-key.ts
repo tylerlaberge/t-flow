@@ -7,7 +7,7 @@ const WRITTEN = /^[\w-]{43}$/;
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
 /**
- * The key of a repository's server. Whoever shows it acts as the developer: starts agents, and
+ * The key of the server. Whoever shows it acts as the developer: starts agents, and
  * approves what they hand over. So it is given to the developer's browser, and to no agent.
  */
 export class ServerKey {
@@ -36,10 +36,14 @@ export class ServerKey {
     return new ServerKey(createHmac('sha256', this.text).update('turns').digest('base64url'));
   }
 
-  /** The address that opens the app of the server at this one, with the key. */
-  addressOn(url: string): string {
+  /**
+   * The address that opens the app of the server at this one, with the key, and says which repository
+   * it is opened in. `null`: in none.
+   */
+  addressOn(url: string, repository: string | null): string {
     const address = new URL(url);
     address.searchParams.set('key', this.text);
+    if (repository !== null) address.searchParams.set('in', repository);
     return address.href;
   }
 }

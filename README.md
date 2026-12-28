@@ -10,7 +10,8 @@ work through the stages you configure, and stopping at every gate until you say 
 T-Flow is a local app: a small server and a page in your browser. Each piece of work is a row with
 a timeline of its stages. A step is done by the **Agent** or by **You**: the agent writes a plan
 and you approve it, the agent writes the tests and you review them, and so on to the merge. Open
-any row to watch its agent work, as in a Claude Code session, and talk to it.
+any row to watch its agent work, as in a Claude Code session, and talk to it. There is one board, for
+all the repositories you work in.
 
 The stages, the gates and what the agent is told at each step are configuration, not code.
 
@@ -49,18 +50,24 @@ Open a Claude Code session in the git repository you want to work in, and type:
 enter flow state
 ```
 
-T-Flow starts for that repository and opens its board in your browser. The first start sets itself
-up, which takes about a minute, and the app asks once whether you trust the repository.
+T-Flow starts and opens your board in your browser. The first start sets itself up, which takes about a
+minute, and the app asks once whether you trust the repository.
 
-To stop it, type this in a Claude Code session in the same repository:
+Type the same in another repository to work there too. T-Flow keeps running as it is, and that
+repository is on the same board: see [One board](#one-board-for-every-repository).
+
+Behind these words is a command, `t-flow start`, which you can also type yourself: see
+[The command](#the-command). Where this page says to run it, saying "enter flow state" does the same.
+
+To stop it, type this in any Claude Code session:
 
 ```
 exit flow state
 ```
 
-Stopping loses nothing. Every piece of work stays where it was, and the next "enter flow state"
-takes it up again: each agent goes on from where it stopped, and one that was in the middle of a
-command asks before it runs it again.
+This stops the agents of every repository, and loses nothing. Every piece of work stays where it was,
+and the next "enter flow state", wherever you type it, takes all of it up again: each agent goes on
+from where it stopped, and one that was in the middle of a command asks before it runs it again.
 
 Ask "is T-Flow running" for the address of a board that is running. A browser that T-Flow did not
 open needs the address with the key: see [The key](#the-key).
@@ -79,18 +86,19 @@ The first reads the repository again. The second installs what it found, or says
 latest version. Then restart Claude Code.
 
 A T-Flow that is running keeps the version it was started with: say "exit flow state", then "enter
-flow state", to change over. The first start after an update sets itself up again, and your boards
-are as you left them, since they are kept in their repositories and not in the plugin.
+flow state", to change over. The first start after an update sets itself up again, and your board is as
+you left it, since it is kept in your home folder and not in the plugin.
 
 To remove T-Flow, run `claude plugin uninstall t-flow@t-flow` and then
-`claude plugin marketplace remove t-flow`. The boards stay where they are.
+`claude plugin marketplace remove t-flow`. Your board stays where it is.
 
 ## How it works
 
 **Add work** by picking a flow and giving it what it takes: a GitHub issue, or the work in your
 own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own and an agent, and
 starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
-change it); the rest queue.
+change it); the rest queue. An agent that asks you something keeps its place meanwhile. **Start now**
+runs queued work at once, over that limit.
 
 **An issue is quoted to the agent**, since anyone can write one on a public repository. Every line
 of it is marked as its author's, and the agent is told that it describes the work and is not a
@@ -114,40 +122,92 @@ interrupt it, pause it and resume it. **Pause all**, in the top bar, pauses ever
 queue behind them, and **Resume all** sets them going again. Work you add or approve in between
 starts as always.
 
-**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository's git
-folder. Stop T-Flow, or lose power, and the next start puts every piece of work back where it was:
-gates stay open, agents go on with their steps, and an agent that was in the middle of a command
-asks before it runs it again.
+**Nothing is lost when it stops.** Everything is kept in a SQLite database in your home folder. Stop
+T-Flow, or lose power, and the next start puts every piece of work back where it was: gates stay open,
+agents go on with their steps, and an agent that was in the middle of a command asks before it runs it
+again.
+
+## One board, for every repository
+
+One T-Flow runs on your machine, and has the work of every repository you ever started it in. It makes
+no difference where you type `t-flow start`: all your agents are there. Outside of any repository it
+works as well.
+
+**Each piece of work is in one repository.** Its branch and its worktree are made there. The board
+marks what is in another repository than the one you opened T-Flow in, and new work goes to that one
+unless you pick another in the form.
+
+**What fills your machine or your plan is shared by all of them:** the places for agents, the turns of
+heavy commands, and the limits of your Claude plan.
+
+**A repository that is not there does not trouble the rest.** When its folder was deleted or moved, or
+its disk is not plugged in, its work stays on the board under *On hold*. You can read all of it: the
+sessions, the handoffs, the files. Nothing can be done to it but to take it off the board. Once the
+folder is at its place again, T-Flow goes on with it by itself within seconds.
+
+### When you clone a repository again, or move it
+
+**You deleted your copy and cloned the repository again.** Type `t-flow start` in the new copy. When its
+remote is that of a repository you had work in, T-Flow asks whether it is that one, with where that was
+and how much of its work is unfinished. With no remote, it goes by the place. Say that it is, and the
+work goes on in the new copy: its history, its files, and its agents. Say that it is another, and the two
+have nothing to do with each other. Until you answer, the new copy gets nothing: anybody can write any
+remote into a repository, so say yes only to a copy that you made yourself.
+
+**You moved or renamed its folder.** Type `t-flow start` where it is now. T-Flow knows it by its mark, and
+asks once more whether you trust it there. Its worktrees come along, with what was not committed. If you
+copied the folder and still have the first, the copy is a repository of its own. T-Flow does not ask again
+if you only changed the case of its letters, on a disk that takes both for one, or left a link to it in its
+old place.
+
+**What was in the old copy alone is gone**, and T-Flow makes nothing up for it:
+
+- Work at a gate waits there, with what was handed over. If you write to its agent, it gets a worktree made
+  anew from the branch for that, when the branch was pushed or is still there.
+- Work an agent was on says that its worktree is gone. If its branch was pushed, or is still there,
+  **Retry** makes a worktree anew from that, and tells the agent what may be missing. If not, it says so,
+  and there is nothing to go on from.
+- Work no agent has begun starts when its turn comes, on a new branch.
+
+The same goes for a worktree that was deleted while its repository stayed. T-Flow deletes nothing and writes
+over nothing when it makes one anew. If files of the old one are still there, they stay, and the new one
+goes beside them.
+
+An agent that goes on in another folder may find that Claude Code has no session for it there. It then
+begins a new one, and is told the work from the start.
 
 ## Trusting a repository
 
 The first time you open a repository, T-Flow asks whether you trust it. Until you say so, no agent
-starts and nothing on the board changes: you can only look.
+starts there and none of its work changes: you can only look. Your other repositories go on
+meanwhile, and you can leave the question for later.
 
 An agent works in a repository as Claude Code would. It runs the hooks of `.claude/settings.json`,
-starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. T-Flow's own
-files there tell it what to do as well: the flows and the settings in `.t-flow`. All of it acts with
-your rights on this machine, and if you cloned the repository, somebody else wrote it. So the
-question names each hook and each server with its command, what else the repository sets of Claude
-Code, and what T-Flow's settings there let agents do. Nothing of it has run yet. If you do not trust
-it, stop T-Flow with `t-flow stop`.
+starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. All of it
+acts with your rights on this machine, and if you cloned the repository, somebody else wrote it. So
+the question names each hook and each server with its command, what else the repository sets of
+Claude Code, and what your own T-Flow settings let agents do there. Nothing of it has run yet, and
+nothing will unless you say that you trust it.
 
 T-Flow asks once for a repository and all of its worktrees. **It does not ask again when these files
 change later**, as after a pull or on another branch: look at such a change as you would at any code
-you are about to run. A clone is asked about anew, and so is a repository you copied or moved.
+you are about to run. T-Flow knows the copy you trusted by its place and by a mark it left in
+`.git/t-flow`. So it asks anew about a clone, and about a repository that you copied or moved.
 
 ## Flows
 
-A flow is the stages a piece of work goes through, and the gates where it waits for you. A
-repository starts with none, and T-Flow brings none: you add the first before you add any work.
+A flow is the stages a piece of work goes through, and the gates where it waits for you. You start
+with none, and T-Flow brings none: you add the first before you add any work. Your flows are yours,
+and there in every repository you start T-Flow in, unless you say that one is for some alone.
 
 **Add a flow** by describing it, on the board or on the Flows page: what the work is, what the agent
 does, and where you want to approve. Two examples are there to start from. Claude writes the flow,
 and you see it drawn, with what the agent is told at each step. Say what to change as often as you
 like: nothing is saved until you press Add flow. Claude writes with the model your agents run with,
-reads nothing of the repository, and counts against the same usage.
+is told the name of the repository you are in and reads nothing else of it, and counts against the
+same usage.
 
-**Your flows are in `.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
+**Your flows are in `~/.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
 else in the file changes. To change or remove a flow, edit the file, or write one there yourself:
 T-Flow reads it again whenever you save it. Work already on the board keeps the flow it started with.
 
@@ -158,6 +218,7 @@ flows:
     default: true
     input: issue                   # what you give it when you add work: issue | description
     # model: opus                  # the model its agents run with. Left out: the default
+    # repositories: [switchyard]   # those it is for. Left out: every one
     changes_return_to: plan        # where a request for changes sends the work
     stages:
       - id: plan
@@ -186,6 +247,16 @@ that names none takes a description.
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you
 pick another.
+
+**A flow can be for some repositories alone**, as when only one of them is released the way it says.
+Name them in its `repositories`, or say so when you describe the flow. It is then offered for work
+in those and nowhere else. A repository goes by the name it has on GitHub, `quietloop/switchyard`,
+or by the last part of it, `switchyard`. One without a remote goes by the name of its folder. Where
+the default flow is not for a repository, work there follows the first flow in the file that is. The
+Flows page shows all your flows, which repositories each is for, and whether T-Flow knows them.
+
+This decides what you are offered, and protects nothing. A repository is called what its remote
+says, and whoever made it wrote that.
 
 **Bring your own skills and agents.** T-Flow comes with none. An agent has those you have in Claude
 Code, yours and the repository's, so a step's guidance can name one: a skill for writing the tests
@@ -226,7 +297,7 @@ A piece of work shows how full its agent's context is, as `ctx 23%`.
 
 ## Settings
 
-`.t-flow/settings.yaml` is optional. These are the defaults:
+`~/.t-flow/settings.yaml` is optional, and holds for every repository. These are the defaults:
 
 ```yaml
 agents:
@@ -237,7 +308,7 @@ agents:
   #   limit: 2
   #   commands: [npm test, npm run build]
 worktrees:
-  directory: .t-flow/worktrees
+  directory: .t-flow/worktrees   # seen from the top of each repository
 ```
 
 `permissions` is one of:
@@ -252,9 +323,9 @@ worktrees:
 Whatever the setting, an agent's own questions to you still reach you. The bar along the bottom
 of the app shows the setting in force, as `permissions auto`, and shows `bypass` in amber.
 
-The settings file comes with the repository, so `bypass` in it may be the choice of whoever wrote
-it, and not yours. With `bypass` in the file, `t-flow start` refuses to start and says why. If you
-mean it, say so yourself, each time you start:
+`bypass` in your settings holds for every repository, those of strangers included, and an agent runs
+as you and can write to that file. So with `bypass` in it, `t-flow start` refuses to start and says
+why. If you mean it, say so yourself, each time you start:
 
 ```
 t-flow start --allow-bypass
@@ -286,27 +357,35 @@ side by side.
 The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
 work whose agent waits says so.
 
-Commit `flows.yaml` and `settings.yaml` to share them with your team.
-
 ## Where it keeps things
 
 | Path                | What it holds                                                                 |
 | ------------------- | ----------------------------------------------------------------------------- |
-| `.t-flow/`          | Your flows and your settings. Commit them                                     |
-| `.t-flow/worktrees` | The agents' worktrees, unless your settings name another folder. Git ignores it |
-| `.git/t-flow/`      | The board: a SQLite database with every transcript, the attached files, the key |
+| `~/.t-flow/`        | All that is yours: `flows.yaml` and `settings.yaml`, the board as a SQLite database with every transcript, the attached files, the key |
+| `.t-flow/worktrees` | In a repository, the agents' worktrees, unless your settings name another folder. Git ignores it |
+| `.git/t-flow/mark`  | In a repository you trust, a mark. T-Flow knows by it the copy you trusted    |
 
-The board is in the git folder so that nobody else can bring one: no commit, clone or checkout
-holds it. It is one board for all worktrees of the repository, and no other user of the machine can
-read it.
+**No repository brings flows or settings.** Somebody else may have written a `.t-flow/flows.yaml` or
+`.t-flow/settings.yaml` that lies in one, so T-Flow does not read it, and `t-flow start` says so. To
+use a flow that somebody shares with you, read it, and copy it into your own file.
 
-T-Flow does not start when `.t-flow`, or a file or folder in it that T-Flow writes, is a symbolic
-link: it would write wherever the link leads.
+**To keep your folder somewhere else**, set `T_FLOW_HOME` to its whole path in the environment you
+start T-Flow in. It cannot be inside a repository that you open in T-Flow, where a commit could bring
+what is in it.
+
+**You can delete a repository and keep its history:** nothing of the board is in it. Work that was
+not pushed is gone with it, as always. [Clone it again](#when-you-clone-a-repository-again-or-move-it),
+and its work can go on. To back up everything T-Flow knows, stop it and copy
+`~/.t-flow`. No other user of the machine can read that folder, and no commit, clone or checkout can
+bring anything into it.
+
+T-Flow does not open a repository when `.t-flow` in it, or a file or folder of T-Flow's in that, is a
+symbolic link: that could lead to any place on the machine.
 
 ### The key
 
-T-Flow runs commands and takes your word at every gate, so it answers only a browser that has the
-repository's key. `t-flow start` makes the key once, and gives it to the browser it opens, which
+T-Flow runs commands and takes your word at every gate, so it answers only a browser that has its
+key. `t-flow start` makes the key once, and gives it to the browser it opens, which
 keeps it from then on. In another browser, or when a page says that it has no key, open the address
 with the key that `t-flow start` and `t-flow status` print: `http://localhost:4317/?key=…`. Do not
 share that address: whoever opens it on this machine acts as you.
@@ -316,18 +395,63 @@ nothing from T-Flow. An agent is not given the key, so it cannot approve its own
 own command by a request to T-Flow.
 
 What it does not do: hide itself from a program that runs as you and goes looking. The key is in
-`.git/t-flow/key`, which you can read, and so can what you run, agents included. And a browser sends
+`~/.t-flow/key`, which you can read, and so can what you run, agents included. And a browser sends
 the cookies of `localhost` to every server on it that you open, whatever its port, so a server that
 is not yours could read the key from the request.
 
 To get a new key, and shut out every browser that has the old one: stop T-Flow, delete
-`.git/t-flow/key`, and start it.
+`~/.t-flow/key`, and start it.
 
 ### If you ran an earlier version
 
-T-Flow used to keep the board in `.t-flow/state`. It does not read that folder any more, since one
-may come with a repository. While you have no board in the git folder, `t-flow start` refuses to
-start and prints the command that moves yours there. By hand, from the top of the repository:
+Each repository used to have a board of its own, and a T-Flow of its own. Say "enter flow state" once in
+each of them, and all of it comes to the one you have now. A repository you do not open keeps what it
+has until you do.
+
+**An earlier T-Flow that still runs** has to be stopped first. `t-flow start` says so, and `t-flow stop`
+in that repository ends that one. Nothing is lost by it: its agents go on after the next start.
+
+**The board** moves from `.git/t-flow` to `~/.t-flow`: every piece of work, its session and its files,
+whole or not at all. `t-flow start` says how much it moved. The old board is deleted once all of it was
+read back from its new place. If anything goes wrong it stays as it was, and `t-flow start` says why.
+Files that you sent ahead and never attached to anything do not come along. `t-flow start` names the
+work whose worktree does not either, because something else is in its place. Agents are told where the
+files are now that you gave them.
+
+A large board takes a while: about a second for 50 MB. `t-flow start` waits for it. Every other agent goes
+on meanwhile, but for one moment at the end, when all of it is taken in at once.
+
+**Do not start the earlier version there again**, as from a Claude Code that still has it. It would begin
+a new board in `.git/t-flow`, which T-Flow does not read. If that has happened, `t-flow start` says so. The
+work you added in it is only there.
+
+Boards that come together may have more agents at work than you let run at once. Then those that found
+no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.
+
+**Flows** used to be in the `.t-flow` folder of each repository. Those of a repository you trusted come
+along when you start T-Flow there:
+
+- While you have no flows in `~/.t-flow` yet, they are copied there as they are, for every repository from
+  then on.
+- Once you have some, the flows you do not have yet are added to yours, for that repository alone. To have
+  one of them everywhere, delete its `repositories` line. One whose name is taken gets the repository's
+  name behind its own, as `Quick fix (ledger)`.
+
+**Settings** were in the same folder. T-Flow reads settings only as it starts, so they come along from one
+repository alone: the one you start it in, if you trusted that and have no `~/.t-flow/settings.yaml` yet.
+So start it first in the repository whose settings you want to keep. If you started it somewhere else, or
+outside of any repository, copy that file to `~/.t-flow/settings.yaml` yourself, then stop T-Flow and start
+it again.
+
+`t-flow start` says what it copied, what it added, what you have to copy by hand and what it does not read.
+The files in the repository are left there, and nothing reads them any more: delete them when you like.
+
+**If you moved the repository's folder** since the earlier version last ran in it, T-Flow asks whether you
+trust it where it is now. Once you do, the agents go on in the worktrees that moved along.
+
+**An even earlier version** kept the board in `.t-flow/state`. T-Flow does not read that folder, since one
+may come with a repository. `t-flow start` refuses to open the repository and prints the command that
+moves the board to where the next start takes it from. By hand, from the top of the repository:
 
 1. Stop the earlier T-Flow, if it still runs: `kill` the process whose pid is in
    `.t-flow/state/server.json`.
@@ -339,7 +463,8 @@ so, and how to remove it.
 
 ## The command
 
-The plugin runs these for you, and you can run them yourself in a repository:
+The plugin runs these for you, and you can run them yourself, in any folder. `start` in a git
+repository also puts that repository on the board:
 
 ```
 t-flow start [--port <number>] [--no-open]   start the server, and open the app
@@ -365,7 +490,7 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 
 | Path                | What it holds                                                                |
 | ------------------- | ---------------------------------------------------------------------------- |
-| `packages/contract` | The shapes the server and the app share: what the API takes and answers with |
+| `packages/contract` | What the server and the app share: the shapes of what the API takes and answers |
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
 | `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |

@@ -3,6 +3,7 @@ import { Refusal } from '../errors/refusal.js';
 import { ZodIssues } from '../errors/zod-issues.js';
 
 const WorkAddress = z.object({ id: z.string().min(1) });
+const RepositoryQuery = z.object({ in: z.string().min(1).optional() });
 
 /** Reads what a caller sent, through the schema of what the route takes. */
 export class Input {
@@ -17,5 +18,10 @@ export class Input {
   /** The id of the piece of work an address names: `/api/work/:id/...`. */
   workId(params: unknown): string {
     return this.read(WorkAddress, params).id;
+  }
+
+  /** The id of the repository a request names: `?in=switchyard`. It may name none. */
+  repository(query: unknown): string | undefined {
+    return this.read(RepositoryQuery, query).in;
   }
 }

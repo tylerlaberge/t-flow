@@ -8,24 +8,34 @@ import type { FlowsStore } from '../flows/flows-store';
 import type { LinkStore } from '../link/link-store';
 import type { ModelsStore } from '../models/models-store';
 import type { ProjectStore } from '../project/project-store';
+import type { HereStore } from '../repositories/here-store';
+import type { RepositoriesStore } from '../repositories/repositories-store';
 import { FlowChoiceStore } from './flow-choice-store';
 import { IssueLookupStore } from './issue-lookup-store';
 import { ModelChoiceStore } from './model-choice-store';
+import { RepositoryChoiceStore } from './repository-choice-store';
 
 interface AddWorkStores {
-  flows: Pick<FlowsStore, 'all' | 'defaultFlow' | 'isEmpty'>;
+  repositories: Pick<
+    RepositoriesStore,
+    'known' | 'ready' | 'areSeveral' | 'labelOf' | 'find' | 'naming'
+  >;
+  here: Pick<HereStore, 'repository'>;
+  flows: Pick<FlowsStore, 'flows' | 'for' | 'followedIn'>;
   project: Pick<ProjectStore, 'project'>;
   link: Pick<LinkStore, 'canAct'>;
   models: Pick<ModelsStore, 'all' | 'default' | 'nameOf' | 'refresh'>;
 }
 
 /**
- * The Add work form: which flow the work follows, what that flow takes, what goes with it, and
- * the branch it will get. The flow decides what is asked for: a GitHub issue, or the work in
+ * The Add work form: which repository the work is for, which flow it follows, what that flow takes,
+ * what goes with it, and the branch it will get. The flow decides what is asked for: a GitHub issue, or the work in
  * words. Nothing is added until Start work.
  */
 export class AddWorkStore {
   isOpen = false;
+  /** The repository the work goes to. */
+  readonly repositoryChoice: RepositoryChoiceStore;
   /** The issue the work would come from, for a flow that takes one. Kept while another flow is picked. */
   readonly lookup: IssueLookupStore;
   /** The work in words, for a flow that takes a description. Kept while another flow is picked. */
@@ -43,26 +53,45 @@ export class AddWorkStore {
   refusal: string | null = null;
 
   constructor(
-    private readonly api: Pick<TFlowApi, 'issue' | 'addWork' | 'upload'>,
+    private readonly api: Pick<TFlowApi, 'issue' | 'addWork' | 'upload' | 'project'>,
     clock: Pick<Clock, 'after'>,
     private readonly stores: AddWorkStores,
   ) {
-    this.lookup = new IssueLookupStore(api, clock);
-    this.flowChoice = new FlowChoiceStore(stores.flows);
+    this.repositoryChoice = new RepositoryChoiceStore(api, stores);
+    this.lookup = new IssueLookupStore(api, clock, () => this.repositoryChoice.naming);
+    this.flowChoice = new FlowChoiceStore(
+      stores.flows,
+      () => this.repositoryChoice.repository?.name ?? null,
+    );
     this.modelChoice = new ModelChoiceStore(stores.models, this.flowChoice);
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
   // Opening and shutting
 
-  /** Work follows a flow, so in a repository with none there is nothing to add it to. */
   get canOpen(): boolean {
-    return this.stores.link.canAct && !this.stores.flows.isEmpty;
+    return this.stores.link.canAct && this.comesFirst === null;
   }
 
-  /** What has to come first, while the form cannot be opened for want of it. */
+  /**
+   * What has to come first, while the form cannot be opened for want of it: work is done in a
+   * repository, and follows a flow that is for it.
+   */
   get comesFirst(): string | null {
-    return this.stores.flows.isEmpty ? 'Add a flow first' : null;
+    const { flows, repositories } = this.stores;
+    const { known, ready } = repositories;
+    if (known?.length === 0) return 'Run t-flow start in a git repository first';
+    if (known !== null && ready.length === 0) return 'No repository takes work now';
+    if (known === null || flows.flows === null) return null;
+    const hasFlow = ready.some(({ name }) => flows.for(name).length > 0);
+    return hasFlow ? null : 'Add a flow first';
+  }
+
+  /** The repository the form is on that no flow is for: work cannot start there. `null`: there is no such. */
+  get lacksFlow(): string | null {
+    const { flows } = this.stores;
+    const name = this.repositoryChoice.repository?.name ?? null;
+    return flows.flows !== null && name !== null && flows.for(name).length === 0 ? name : null;
   }
 
   open(): void {
@@ -75,6 +104,15 @@ export class AddWorkStore {
   close(): void {
     this.lookup.stop();
     this.isOpen = false;
+  }
+
+  // Where it goes
+
+  /** Sends the work to another repository, whose issues and whose default model are others. */
+  pickRepository(id: string): void {
+    this.repositoryChoice.pick(id);
+    this.lookup.again();
+    void this.stores.models.refresh(this.repositoryChoice.naming);
   }
 
   // What the flow takes
@@ -122,7 +160,7 @@ export class AddWorkStore {
 
   /** The branch new work starts from. */
   get baseBranch(): string | null {
-    return this.stores.project.project?.baseBranch ?? null;
+    return this.repositoryChoice.baseBranch;
   }
 
   writeBranch(text: string): void {
@@ -131,18 +169,25 @@ export class AddWorkStore {
 
   // When it starts
 
-  /** `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` */
+  /**
+   * `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` Nothing while it cannot
+   * start at all, for want of a flow.
+   */
   get whenItStarts(): string {
     const agents = this.stores.project.project?.agents;
-    if (!agents) return '';
+    if (!agents || this.lacksFlow !== null) return '';
     const running = `${agents.running} of ${agents.limit} agents are running.`;
     if (agents.running < agents.limit) return `${running} This starts now.`;
     return `${running} This starts as #${agents.queued + 1} in the queue, when one is free.`;
   }
 
-  /** Start work is off until there is something to start: an issue that was read, or words. */
+  /**
+   * Start work is off until there is a repository to start it in, a flow that it follows, and something
+   * to start: an issue that was read, or words.
+   */
   get canStart(): boolean {
     if (this.isStarting || !this.stores.link.canAct) return false;
+    if (this.repositoryChoice.repository === null || this.flowChoice.flow === null) return false;
     return this.input === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
   }
 
@@ -150,7 +195,7 @@ export class AddWorkStore {
     if (!this.canStart) return;
     this.starting(true);
     try {
-      await this.api.addWork(this.request);
+      await this.api.addWork(this.request, this.repositoryChoice.naming);
       this.close();
     } catch (error) {
       this.refused(error);
@@ -189,6 +234,7 @@ export class AddWorkStore {
   }
 
   private reset(): void {
+    this.repositoryChoice.clear();
     this.lookup.clear();
     this.description = '';
     this.note = '';

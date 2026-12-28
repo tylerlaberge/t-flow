@@ -1,7 +1,7 @@
 import { expect, test } from '../../testers/fixtures.js';
 import { BUG_FIX } from '../../testers/flow/written-flows.js';
 
-// A repository starts with no flows, and T-Flow brings none. Until the developer adds one, the
+// T-Flow starts with no flows, and brings none. Until the developer adds one, the
 // app says so wherever a flow would be, says what a flow is, and offers the form that adds one.
 
 test.use({ flows: null });

@@ -84,6 +84,7 @@ export class WorkBench {
 
   private newRecord(unusual: Partial<WorkOrder>): WorkRecord {
     const order: WorkOrder = {
+      repository: 'switchyard',
       title: 'Rate-limit the events API',
       description: 'Rate-limit the events API\n\nHold each key to 600 requests a minute.',
       note: null,

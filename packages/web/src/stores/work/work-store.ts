@@ -5,6 +5,7 @@ import type { Clipboard } from '../../services/browser/clipboard';
 import type { AttentionStore } from '../attention/attention-store';
 import type { LinkStore } from '../link/link-store';
 import { type ModelNames, ModelReading } from '../models/model-reading';
+import type { Hold, RepositoriesStore } from '../repositories/repositories-store';
 import type { RouterStore } from '../router/router-store';
 import { ComposerStore } from '../session/composer-store';
 import { SessionStore } from '../session/session-store';
@@ -22,6 +23,7 @@ import { HeaderReading } from './header-reading';
 import { PastStore } from './past-store';
 import { Rail } from './rail';
 import { SidePaneStore } from './side-pane-store';
+import { WorkLink } from './work-link';
 
 export type WorkApi = Pick<
   TFlowApi,
@@ -46,12 +48,13 @@ export type WorkApi = Pick<
 
 export interface WorkStores {
   works: Pick<WorksStore, 'find' | 'loaded'>;
-  bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'doneToday'>;
+  bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'onHold' | 'doneToday'>;
   link: Pick<LinkStore, 'canAct' | 'whenLinked' | 'hear'>;
   router: Pick<RouterStore, 'workTab' | 'pickTab' | 'go'>;
   attention: Pick<AttentionStore, 'nextAfter'>;
   time: Pick<TimeStore, 'now'>;
   models: ModelNames;
+  repositories: Pick<RepositoriesStore, 'find' | 'holdOn'>;
 }
 
 /**
@@ -68,6 +71,7 @@ export class WorkStore {
   readonly discard: DiscardStore;
   readonly pane: SidePaneStore;
   readonly rail: Rail;
+  private readonly link: WorkLink;
 
   constructor(
     readonly id: string,
@@ -77,11 +81,12 @@ export class WorkStore {
   ) {
     const read = () => this.reading;
     const stay = () => this.pane.pickTab('handoff');
-    this.session = new SessionStore(id, api, stores.link, read);
-    this.composer = new ComposerStore(id, api, stores.link, read);
-    this.gate = new GateStore(id, api, stores.link, stores.attention, read, stay);
-    this.past = new PastStore(id, api, stores.link, read);
-    this.files = new AttachmentsStore(id, api, stores.link, read);
+    this.link = new WorkLink(stores.link, () => this.hold);
+    this.session = new SessionStore(id, api, this.link, read);
+    this.composer = new ComposerStore(id, api, this.link, read);
+    this.gate = new GateStore(id, api, this.link, stores.attention, read, stay);
+    this.past = new PastStore(id, api, this.link, read);
+    this.files = new AttachmentsStore(id, api, this.link, read);
     this.discard = new DiscardStore(id, api, stores.router);
     this.pane = new SidePaneStore(stores.router, this, read);
     this.rail = new Rail(stores.bands, id);
@@ -108,7 +113,7 @@ export class WorkStore {
   }
 
   get reading(): WorkReading | null {
-    return this.work ? new WorkReading(this.work, this.stores.time.now) : null;
+    return this.work ? new WorkReading(this.work, this.stores.time.now, this.hold) : null;
   }
 
   /** True once it is known that the address names no work: it never existed, or was removed. */
@@ -116,8 +121,18 @@ export class WorkStore {
     return this.stores.works.loaded && this.work === null;
   }
 
+  /** What keeps anything from being done to the work. `null`: nothing does. */
+  get hold(): Hold | null {
+    return this.work ? this.stores.repositories.holdOn(this.work.repository) : null;
+  }
+
   get canAct(): boolean {
-    return this.stores.link.canAct;
+    return this.link.canAct;
+  }
+
+  /** Work can be taken off the board though its repository is gone: that much needs nothing there. */
+  get canDiscard(): boolean {
+    return this.stores.link.canAct && this.hold?.why !== 'not-trusted';
   }
 
   get header(): HeaderReading | null {
@@ -131,7 +146,8 @@ export class WorkStore {
   get details(): DetailsReading | null {
     if (!this.reading) return null;
     const model = new ModelReading(this.reading.work, this.stores.models);
-    return new DetailsReading(this.reading, model);
+    const repository = this.stores.repositories.find(this.reading.work.repository);
+    return new DetailsReading(this.reading, model, repository);
   }
 
   // What is done to the work from its own page

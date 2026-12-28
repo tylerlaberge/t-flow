@@ -4,7 +4,9 @@ import { WaitingList } from './waiting-list';
 
 /** The pill that counts what waits on the human, and opens its list. */
 export const AttentionPill = observer(function AttentionPill() {
-  const { attention } = useStores();
+  const { attention, works } = useStores();
+  // Until the work was read, nobody knows whether anything waits.
+  if (!works.loaded) return null;
   return (
     <div className="tf-attn-wrap">
       <button

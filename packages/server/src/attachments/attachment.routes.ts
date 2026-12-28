@@ -23,17 +23,25 @@ export class AttachmentRoutes extends Routes {
   }
 
   register(app: FastifyInstance): void {
-    app.post('/api/uploads', async (request, reply): Promise<Upload> => {
-      const file = await this.fileIn(request);
-      reply.status(201);
-      return this.desk.upload(file);
-    });
+    app.post(
+      '/api/uploads',
+      { config: { about: 'anywhere' } },
+      async (request, reply): Promise<Upload> => {
+        const file = await this.fileIn(request);
+        reply.status(201);
+        return this.desk.upload(file);
+      },
+    );
 
-    app.post('/api/work/:id/attachments', async (request, reply): Promise<Attachment> => {
-      const file = await this.fileIn(request);
-      reply.status(201);
-      return this.desk.attach(this.input.workId(request.params), file);
-    });
+    app.post(
+      '/api/work/:id/attachments',
+      { config: { about: 'work' } },
+      async (request, reply): Promise<Attachment> => {
+        const file = await this.fileIn(request);
+        reply.status(201);
+        return this.desk.attach(this.input.workId(request.params), file);
+      },
+    );
 
     app.get('/api/work/:id/attachments', (request): { attachments: Attachment[] } => ({
       attachments: this.desk.ofWork(this.input.workId(request.params)),

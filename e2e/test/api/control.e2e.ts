@@ -190,6 +190,25 @@ test.describe('pausing every agent at once', () => {
     expect(added.state).toBe('working');
   });
 
+  test('reaches the agents of every repository, and leaves work on hold as it is', async ({
+    api,
+    works,
+    ledger,
+  }) => {
+    const mine = await works.add('Rate-limit the events API per API key');
+    const gone = await ledger.works.add('Round half to even in the trial balance');
+    expect((await api.pauseAll()).map(({ id }) => id)).toEqual([mine.id, gone.id]);
+    expect((await api.resumeAll()).map(({ id }) => id)).toEqual([mine.id, gone.id]);
+    await ledger.project.deleteLocalCopy();
+    await expect
+      .poll(async () => (await api.repositories()).map(({ standing }) => standing))
+      .toEqual(['ready', 'not-there']);
+
+    expect((await api.pauseAll()).map(({ id }) => id)).toEqual([mine.id]);
+
+    expect((await api.work(gone.id)).state).toBe('working');
+  });
+
   test('holds after a restart', async ({ api, works, server }) => {
     await works.add('Rate-limit the events API per API key');
     await works.add('CSV export for the delivery log');

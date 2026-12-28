@@ -4,7 +4,7 @@ import type { Settings } from './settings.js';
 /** Set to 1 by T-Flow's own tests, for the servers they start. */
 const PUPPETS_LET_IN = 'T_FLOW_PUPPET';
 
-/** What whoever starts T-Flow says themselves, which no file of a repository can say for them. */
+/** What whoever starts T-Flow says themselves, which no file can say for them. */
 export interface SaidAtStart {
   /** They typed `--allow-bypass`. */
   allowsBypass: boolean;
@@ -13,14 +13,14 @@ export interface SaidAtStart {
 }
 
 /**
- * The settings that the settings file cannot put in force alone. The file is committed, so it
- * comes with a repository that a stranger may have written, and two of its settings would hand
- * them the machine: agents with no permission checks, and the puppets of T-Flow's own tests,
- * which run any command they are sent. Each needs a word from whoever starts T-Flow as well.
+ * The settings that the settings file cannot put in force alone. No repository brings the file, but
+ * an agent runs as the developer and can write to it, and two of its settings would hand over the
+ * machine: agents with no permission checks, in every repository, and the puppets of T-Flow's own
+ * tests, which run any command they are sent. Each needs a word from whoever starts T-Flow as well.
  */
 export class StartConsent {
   constructor(
-    /** The settings file as the developer knows it: `.t-flow/settings.yaml`. */
+    /** The settings file as the developer knows it: `~/.t-flow/settings.yaml`. */
     private readonly settingsFile: string,
     private readonly said: SaidAtStart,
   ) {}
@@ -56,8 +56,8 @@ export class StartConsent {
       `T-Flow did not start: ${this.settingsFile} sets agents.permissions to bypass.`,
       '',
       'Under bypass, agents run with no permission checks: they run any command and change any file',
-      'on this machine without asking you. The settings file comes with the repository, so this may',
-      'be the choice of whoever wrote it, and not yours.',
+      'on this machine without asking you, in every repository you start T-Flow in. Your agents can',
+      'write to that file as you can, so an agent may have written it, and not you.',
       '',
       'If you mean it, run:',
       '  t-flow start --allow-bypass',

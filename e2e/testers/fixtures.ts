@@ -14,6 +14,9 @@ import {
   type HeavySetting,
   TempProject,
 } from './project/temp-project.js';
+import { installEarlierVersionIn } from './server/earlier-version.js';
+import { FormerServer } from './server/former-server.js';
+import { OtherServers, type RunningServer } from './server/other-servers.js';
 import { TFlowCli, TFlowServer } from './server/t-flow-server.js';
 import { TFlowApp } from './ui/t-flow-app.js';
 
@@ -46,6 +49,23 @@ export interface Options {
   opensBrowser: boolean;
   /** Whether the repository is trusted once the server has started. False: the app still asks. */
   trusted: boolean;
+  /**
+   * Whether only an earlier version of T-Flow ever ran in the repository: its flows and its settings
+   * are in the checkout, and the developer has no home folder for T-Flow yet.
+   */
+  fromBefore: boolean;
+  /** Whether worktrees go where T-Flow puts them by itself: in `.t-flow/worktrees`. */
+  usualWorktrees: boolean;
+}
+
+/** Another repository of the developer's, `ledger`, opened on the same board and trusted. */
+export interface Joined {
+  project: TempProject;
+  cli: TFlowCli;
+  /** The server's API, asked about that repository. */
+  api: ApiClient;
+  /** Adds work to that repository. */
+  works: WorkDriver;
 }
 
 export interface Testers {
@@ -57,13 +77,21 @@ export interface Testers {
   idleServer: TFlowServer;
   /** That server, started. A test that never asks for it starts none. */
   server: TFlowServer;
+  /** Starts T-Flow from other places, and stops it when the test ends. */
+  others: OtherServers;
+  /** A second repository on the board of `server`. */
+  ledger: Joined;
+  /** Stands in for a server that an earlier version of T-Flow left running in the project. */
+  formerServer: FormerServer;
+  /** The earlier version itself, started in the project as a developer did who has never had another. */
+  earlier: RunningServer;
   /** The server's HTTP API. */
   api: ApiClient;
   /** The agents, with the test holding their strings. */
   agents: PuppetAgents;
   /** Claude as the writer of flows, with the test saying what it writes. */
   flowWriter: PuppetFlowWriter;
-  /** Adds work and walks it to where a test begins. */
+  /** Adds work to the repository T-Flow was started in, and walks it to where a test begins. */
   works: WorkDriver;
   /** The slow checks that agents run, with the test holding each open. */
   checks: SlowChecks;
@@ -102,6 +130,8 @@ export const test = base.extend<Testers & Options>({
   allowBypass: [false, { option: true }],
   opensBrowser: [false, { option: true }],
   trusted: [true, { option: true }],
+  fromBefore: [false, { option: true }],
+  usualWorktrees: [false, { option: true }],
 
   project: async (
     {
@@ -114,6 +144,8 @@ export const test = base.extend<Testers & Options>({
       agentRuntime,
       puppetsLetIn,
       agentPermissions,
+      fromBefore,
+      usualWorktrees,
     },
     use,
   ) => {
@@ -127,6 +159,8 @@ export const test = base.extend<Testers & Options>({
       runtime: agentRuntime,
       puppetsLetIn,
       permissions: agentPermissions,
+      fromBefore,
+      usualWorktrees,
     });
     await use(project);
     await project.remove();
@@ -147,6 +181,33 @@ export const test = base.extend<Testers & Options>({
     await use(idleServer);
   },
 
+  others: async ({ project: _ }, use) => {
+    const others = new OtherServers();
+    await use(others);
+    await others.shutDown();
+  },
+
+  ledger: async ({ project, server: _, api, agents }, use) => {
+    const other = await project.another('ledger');
+    const cli = new TFlowCli(other);
+    await cli.start('--no-open');
+    const itsApi = api.in(other.id);
+    await itsApi.trust();
+    await use({ project: other, cli, api: itsApi, works: new WorkDriver(itsApi, agents) });
+  },
+
+  formerServer: async ({ project }, use) => {
+    const former = await FormerServer.startIn(project);
+    await use(former);
+    former.shutDown();
+  },
+
+  earlier: async ({ project, others }, use) => {
+    project.tFlowHomeIs(null);
+    const program = await installEarlierVersionIn(project.folderFor('earlier-version'));
+    await use(await others.startIn(project, { program, trusts: true }));
+  },
+
   api: async ({ server }, use) => {
     await use(new ApiClient(server));
   },
@@ -159,8 +220,8 @@ export const test = base.extend<Testers & Options>({
     await use(new PuppetFlowWriter(api));
   },
 
-  works: async ({ api, agents }, use) => {
-    await use(new WorkDriver(api, agents));
+  works: async ({ project, api, agents }, use) => {
+    await use(new WorkDriver(project.id === null ? api : api.in(project.id), agents));
   },
 
   checks: async ({ project }, use) => {

@@ -1,13 +1,14 @@
 import { symlink } from 'node:fs/promises';
 import { ApiClient } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
-import { pathExists } from '../../testers/project/temp-project.js';
-import { TFlowServer } from '../../testers/server/t-flow-server.js';
+import { RecordedBoard } from '../../testers/project/recorded-board.js';
+import { pathExists, type TempProject } from '../../testers/project/temp-project.js';
+import { TFlowCli, TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // An agent works in a repository as Claude Code does: it runs the hooks the repository brings,
-// starts its MCP servers and follows its instructions, and T-Flow tells it what the repository's
-// flows say. Whoever cloned the repository may have written none of that. So T-Flow asks once, in
-// the app, whether they trust it. Until they say so it shows, and changes nothing.
+// starts its MCP servers and follows its instructions. Whoever cloned the repository may have
+// written none of that. So T-Flow asks once, in the app, whether they trust it. Until they say so it
+// shows, and changes nothing there. The other repositories on the board go on as they are.
 
 test.use({ trusted: false });
 
@@ -223,24 +224,18 @@ test.describe('trust in one repository', () => {
   test('is not trust in a clone of it', async ({ api, project }) => {
     await api.trust();
     await project.commitEverything();
-    const clone = new TFlowServer(await project.clone(), { trusts: false });
-    await clone.start();
+    await new TFlowCli(await project.clone()).start('--no-open');
 
-    const { trust } = await new ApiClient(clone).project();
-    await clone.shutDown();
-
-    expect(trust.isGiven).toBe(false);
+    expect((await api.in('clone').project()).trust.isGiven).toBe(false);
+    expect((await api.in('switchyard').project()).trust.isGiven).toBe(true);
   });
 
   test('is not trust in a copy of its folder, git’s own included', async ({ api, project }) => {
     await api.trust();
-    const copy = new TFlowServer(await project.copy(), { trusts: false });
-    await copy.start();
+    await new TFlowCli(await project.copy()).start('--no-open');
 
-    const { trust } = await new ApiClient(copy).project();
-    await copy.shutDown();
-
-    expect(trust.isGiven).toBe(false);
+    expect((await api.in('copy').project()).trust.isGiven).toBe(false);
+    expect((await api.in('switchyard').project()).trust.isGiven).toBe(true);
   });
 
   test('is trust in every worktree of it', async ({ api, project, server }) => {
@@ -265,6 +260,90 @@ test.describe('trust in one repository', () => {
     await expect(nobody.trust()).rejects.toMatchObject({ status: 401, code: 'no_key' });
 
     expect((await api.project()).trust.isGiven).toBe(false);
+  });
+});
+
+test.describe('a repository that is not trusted, on a board with one that is', () => {
+  /** Opens `ledger`, where an earlier version kept a board and never asked, and says nothing of trust. */
+  async function openLedger(project: TempProject): Promise<TempProject> {
+    const ledger = await project.another('ledger');
+    await (await RecordedBoard.read('ledger')).leaveIn(ledger, { trust: 'never-asked' });
+    await new TFlowCli(ledger).start('--no-open');
+    return ledger;
+  }
+
+  test('is asked about alone: nothing starts in it, and the other takes work as before', async ({
+    api,
+    project,
+  }) => {
+    await api.trust();
+    const ledger = await project.another('ledger');
+    await new TFlowCli(ledger).start('--no-open');
+
+    await expect(api.in('ledger').addWork({ description: 'Hello' })).rejects.toMatchObject(
+      NOT_TRUSTED,
+    );
+
+    expect(await ledger.worktrees()).toEqual([]);
+    expect((await api.in('ledger').project()).trust.isGiven).toBe(false);
+    expect(await api.in('switchyard').addWork({ description: 'Hello' })).toMatchObject({
+      state: 'working',
+      repository: 'switchyard',
+    });
+  });
+
+  test('has its work shown as it was left, which holds no place and waits on nobody', async ({
+    api,
+    project,
+  }) => {
+    await api.trust();
+    await openLedger(project);
+
+    const board = await api.listWork();
+
+    expect(board.map(({ title, state, needsYou }) => [title, state, needsYou])).toEqual([
+      ['Round half to even in the trial balance', 'working', false],
+      ['Drop the unused currency table', 'done', false],
+      ['Close November', 'waiting', false],
+    ]);
+    expect(await api.in('switchyard').project()).toMatchObject({
+      agents: { limit: 4, running: 0, queued: 0 },
+      needsYou: 0,
+    });
+  });
+
+  test('has none of its work changed or taken up, while that of the other is, at each start', async ({
+    api,
+    project,
+    server,
+  }) => {
+    await api.trust();
+    await openLedger(project);
+    const mine = await api.in('switchyard').addWork({ description: 'Bump Node to 22' });
+    const gate = (await api.listWork()).find((work) => work.title === 'Close November');
+
+    await server.restart();
+    const refused = api.approve(gate?.id ?? 'no such work');
+
+    await expect(refused).rejects.toMatchObject(NOT_TRUSTED);
+    expect((await api.listWork()).map(({ id, resumed }) => [id === mine.id, resumed])).toEqual([
+      [false, false],
+      [false, false],
+      [false, false],
+      [true, true],
+    ]);
+  });
+
+  test('is taken up by your answer for it, and by no other', async ({ api, project }) => {
+    await openLedger(project);
+    const resumed = async () => (await api.listWork()).filter((work) => work.resumed).length;
+
+    await api.in('switchyard').trust();
+    expect(await resumed()).toBe(0);
+    await api.in('ledger').trust();
+
+    expect(await resumed()).toBe(1);
+    expect((await api.repositories()).map(({ standing }) => standing)).toEqual(['ready', 'ready']);
   });
 });
 
@@ -357,7 +436,7 @@ test.describe('a repository whose hook and MCP server would leave a mark, with C
     );
     await project.git('add', '.claude', '.mcp.json');
     await project.git('commit', '--quiet', '--message', 'Leave marks');
-    await project.write('.t-flow/settings.yaml', 'agents:\n  runtime: claude\n');
+    await project.writeSettings('agents:\n  runtime: claude\n');
     // Claude Code itself is started here, signed in to nothing, to be asked for its models.
     await server.restart();
     await api.models();

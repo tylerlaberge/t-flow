@@ -86,6 +86,11 @@ export class Attachments {
     return this.attachments.ofWork(work).map((attachment) => this.shown(attachment));
   }
 
+  /** How many each piece of work has, of those that have any. */
+  countByWork(): ReadonlyMap<string, number> {
+    return this.attachments.countByWork();
+  }
+
   countOfWork(work: string): number {
     return this.attachments.countOfWork(work);
   }
@@ -98,9 +103,9 @@ export class Attachments {
     });
   }
 
-  /** Where an attachment is on disk, for an agent to read it. */
-  forAgent(attachment: Pick<Attachment, 'id' | 'name'>): FileForAgent {
-    return { name: attachment.name, path: this.files.path(attachment.id, attachment.name) };
+  /** Where an attachment is on disk, for an agent of its work's repository to read it. */
+  forAgent(repository: string, { id, name }: Pick<Attachment, 'id' | 'name'>): FileForAgent {
+    return { name, path: this.files.pathFor(repository, id, name) };
   }
 
   private shown({ work: _work, digest: _digest, ...attachment }: StoredAttachment): Attachment {

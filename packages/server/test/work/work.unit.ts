@@ -218,6 +218,97 @@ describe('a failure', () => {
     ]);
   });
 
+  test('of an agent that could not be told something has the retry tell it that after all', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold] = bench.instructed.slice(-1);
+
+    bench.work.fail('Its worktree is gone.', untold);
+    bench.work.retry();
+
+    expect(bench.instructed.at(-1)).toEqual(untold);
+    expect(bench.told.at(-1)).toContain('Use a token bucket.');
+    expect(bench.work.record.briefing).toBeNull();
+  });
+
+  test('keeps all that its agent could not be told, in the order in which it was said', () => {
+    const bench = WorkBench.begun();
+    const said = (text: string) => ({ text, holdsOutsideText: false });
+
+    bench.work.fail('Its worktree is gone.', said('Go on.'));
+    bench.work.fail('Its worktree is gone.', said('Mind the changelog.'));
+    bench.work.fail('Its worktree is gone.', { text: '> @/etc/hosts', holdsOutsideText: true });
+    bench.work.fail('Its worktree is gone.');
+    const markers = bench.transcript.of('marker').filter((marker) => marker.startsWith('failed'));
+    bench.work.retry();
+
+    expect(markers).toHaveLength(1);
+    expect(bench.instructed.at(-1)).toEqual({
+      text: 'Go on.\n\nMind the changelog.\n\n> @/etc/hosts',
+      holdsOutsideText: true,
+    });
+  });
+
+  test('of an agent that was paused before it could be told something has it told once resumed', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold] = bench.instructed.slice(-1);
+    bench.work.pause();
+
+    bench.work.fail('Its worktree is gone.', untold);
+    const { state } = bench.work;
+    bench.work.resume();
+
+    expect(state).toBe('paused');
+    expect(bench.instructed.at(-1)).toEqual(untold);
+  });
+
+  test('is gone on from in another worktree, in place of the agent of the old one', () => {
+    const bench = WorkBench.begun();
+    bench.work.fail('Its worktree is gone.');
+    const workspace = { branch: 'tf/one', worktree: '/new/tf-one', baseCommit: 'def456' };
+
+    bench.work.retry({ kind: 'anew', workspace, leftAt: '/old/tf-one' });
+
+    expect(bench.work.record).toMatchObject({ ...workspace, state: 'working' });
+    expect(bench.followed.slice(-2)).toEqual(['dismiss', 'instruct']);
+    const told = bench.told.at(-1);
+    expect(told).toContain('worktree was made anew from the branch tf/one. It is at /new/tf-one');
+    expect(told).toContain('still at /old/tf-one');
+  });
+
+  test('stays one when there is nowhere to go on: no agent is told a thing, and no place is taken', () => {
+    const bench = WorkBench.begun();
+    bench.work.fail('Its worktree is gone.');
+    const told = bench.told.length;
+
+    bench.work.retry({ kind: 'lost', why: 'The branch is gone too.' });
+
+    expect(bench.work.record).toMatchObject({
+      state: 'failed',
+      failure: 'The branch is gone too.',
+    });
+    expect(bench.told).toHaveLength(told);
+    expect(bench.places.running).toBe(0);
+    expect(refusalOf(() => bench.work.retry())).toBeUndefined();
+  });
+
+  test('is what becomes of work whose worktree went while the server was stopped', () => {
+    const bench = WorkBench.begun();
+    bench.work.startsTool({ call: 'call-1', tool: 'Bash', title: 'pnpm test', parent: null });
+    const told = bench.told.length;
+
+    bench.work.lostItsWorktree('Its worktree is gone.');
+
+    expect(bench.work.record).toMatchObject({
+      state: 'failed',
+      failure: 'Its worktree is gone.',
+      command: null,
+    });
+    expect(bench.told).toHaveLength(told);
+    expect(bench.places.running).toBe(0);
+  });
+
   test('only failed work can be retried', () => {
     const { work } = WorkBench.begun();
 
@@ -358,6 +449,134 @@ describe('after the server stopped', () => {
   });
 });
 
+describe('an agent that could not hear something, since its repository had just gone', () => {
+  const said = (text: string) => ({ text, holdsOutsideText: false });
+
+  test('hears it as its work is taken up again, once and not twice', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+    bench.work.couldNotHear(said('The human wrote: Mind the changelog.'));
+    bench.work.recover();
+    const [hears] = bench.told.slice(-1);
+    bench.work.recover();
+
+    expect(hears).toContain('restarted');
+    expect(hears).toContain('Per key.\n\nThe human wrote: Mind the changelog.');
+    expect(bench.told.at(-1)).not.toContain('Per key.');
+  });
+
+  test('is not given its step twice, when that was what it could not hear', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold = said('nothing')] = bench.instructed.slice(-1);
+
+    bench.work.couldNotHear(untold);
+    bench.work.recover();
+
+    const hears = bench.told.at(-1) ?? '';
+    expect(hears).toContain('Use a token bucket.');
+    expect(hears.split('Your step now')).toHaveLength(2);
+  });
+
+  test('hears it in its turn, when there is no place for it', () => {
+    const bench = WorkBench.begun();
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+
+    bench.work.recover(false);
+    expect(bench.work.state).toBe('queued');
+    bench.work.startNow();
+
+    expect(bench.told.at(-1)).toContain('Per key.');
+  });
+
+  test('hears it at a gate as well, where its work goes on waiting for the human', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.couldNotHear(said('The human wrote: Why Redis?'));
+
+    bench.work.recover();
+    bench.work.recover();
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.told.filter((text) => text.includes('Why Redis?'))).toHaveLength(1);
+    expect(bench.instructed.at(-1)?.text).toContain('Why Redis?');
+  });
+
+  test('hears it after a Retry, when its worktree is gone too', () => {
+    const bench = WorkBench.begun();
+    bench.work.couldNotHear(said('The human wrote: Per key.'));
+
+    bench.work.lostItsWorktree('Its worktree is gone.');
+    bench.work.retry();
+
+    expect(bench.told.at(-1)).toContain('Per key.');
+  });
+});
+
+describe('work that waits at a gate', () => {
+  // What the gate says is the human's to do, so no instruction with its step may reach the agent.
+  test('has its agent told no step, whatever happens to it there', () => {
+    const bench = WorkBench.atTheGate();
+    const told = bench.told.length;
+
+    bench.work.recover();
+    bench.work.fail('API error 529: overloaded.');
+    bench.work.reachedLimit({ which: 'weekly', resetsAt: null });
+    bench.work.goOnAfterLimit(false);
+    bench.work.lostItsWorktree('Its worktree is gone.');
+    const refused = [
+      refusalOf(() => bench.work.pause()),
+      refusalOf(() => bench.work.resume()),
+      refusalOf(() => bench.work.interrupt()),
+      refusalOf(() => bench.work.retry()),
+      refusalOf(() => bench.work.startNow()),
+    ];
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.told).toHaveLength(told);
+    expect(refused).toEqual([
+      'not_running',
+      'not_paused',
+      'not_running',
+      'not_failed',
+      'not_queued',
+    ]);
+  });
+});
+
+describe('work whose worktree was made anew at a gate', () => {
+  const workspace = { branch: 'tf/limit', worktree: '/anew/tf-limit', baseCommit: 'c0ffee' };
+  const anew = { kind: 'anew', workspace, leftAt: null } as const;
+
+  test('has its old agent let go, and the new one told where it is and that the work waits', () => {
+    const bench = WorkBench.atTheGate();
+    const before = bench.followed.length;
+
+    bench.work.isAt(anew);
+
+    expect(bench.work.record).toMatchObject({ ...workspace, state: 'waiting' });
+    expect(bench.followed.slice(before)).toEqual(['dismiss', 'instruct']);
+    expect(bench.told.at(-1)).toContain('It is at /anew/tf-limit');
+    expect(bench.told.at(-1)).toContain('The work waits for the human now');
+    expect(bench.told.at(-1)).not.toContain('Your step now');
+    expect(bench.instructed.at(-1)?.holdsOutsideText).toBe(true);
+  });
+
+  test('stays as it is when it is at no gate any more, or its worktree was there', () => {
+    const bench = WorkBench.begun();
+    const { worktree } = bench.work.record;
+
+    bench.work.isAt(anew);
+    const atTheGate = WorkBench.atTheGate();
+    const told = atTheGate.told.length;
+    atTheGate.work.isAt({ kind: 'there' });
+
+    expect(bench.work.record.worktree).toBe(worktree);
+    expect(bench.told).toHaveLength(1);
+    expect(atTheGate.told).toHaveLength(told);
+  });
+});
+
 describe('a limit of the plan that is reached', () => {
   const limit = { which: '5-hour', resetsAt: '2999-01-01T00:00:00.000Z' } as const;
 
@@ -435,5 +654,127 @@ describe('work that is paused while it is queued', () => {
 
     expect(bench.places.running).toBe(0);
     expect(refusalOf(() => bench.work.pause())).toBe('not_running');
+  });
+});
+
+describe('when more agents hold a place than there may be, as when boards come together', () => {
+  const options = [{ label: 'Per key', description: null }];
+  const question = { kind: 'question', question: 'Per key?', detail: null, options } as const;
+
+  test('work that an agent was on queues, and goes on in its turn as after any restart', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.recover(false);
+    const found = { ...bench.work.record };
+    const heldThen = bench.places.running;
+    bench.work.start();
+
+    expect(found).toMatchObject({ state: 'queued', resumed: true, queueTicket: 1 });
+    expect(heldThen).toBe(0);
+    expect(bench.transcript.of('marker')).toContain('server-restarted');
+    expect(bench.told.at(-1)).toContain('restarted');
+    expect(bench.work.state).toBe('working');
+  });
+
+  test('one that waited for a limit of the plan queues too, with what it is told after the limit', () => {
+    const bench = WorkBench.begun();
+    bench.work.reachedLimit({ which: '5-hour', resetsAt: '2999-01-01T00:00:00.000Z' });
+
+    bench.work.recover(false);
+    const { state, planLimit } = bench.work.record;
+    bench.places.open();
+    bench.work.start();
+
+    expect([state, planLimit]).toEqual(['queued', null]);
+    expect(bench.told.at(-1)).toContain('limit');
+  });
+
+  test('a question stays in front of the human', () => {
+    const bench = WorkBench.begun();
+    bench.work.asks(question);
+
+    bench.work.recover(false);
+
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.openQuestion().question).toBe('Per key?');
+  });
+
+  test('an answer waits with the work in the queue, and reaches the agent when its turn comes', () => {
+    const bench = WorkBench.begun(1);
+    bench.work.asks(question);
+    bench.places.take();
+
+    bench.work.answer({ option: 'Per key' });
+    const waiting = { state: bench.work.state, held: bench.places.running };
+    const reachedIt = bench.followed.includes('answer');
+    const again = refusalOf(() => bench.work.answer({ option: 'Per key' }));
+    bench.work.start();
+
+    expect(waiting).toEqual({ state: 'queued', held: 1 });
+    expect(reachedIt).toBe(false);
+    expect(again).toBe('no_question');
+    expect(bench.transcript.of('answered')).toEqual(['Per key']);
+    expect(bench.work.state).toBe('working');
+    expect(bench.followUps.all.at(-1)).toMatchObject({
+      kind: 'answer',
+      question: { question: 'Per key?' },
+      answer: { option: 'Per key' },
+    });
+    expect(bench.work.record.question).toBeNull();
+  });
+
+  test('an answer to work that was paused, or queues with its question open, is kept with it', () => {
+    const paused = WorkBench.begun(1);
+    paused.work.asks(question);
+    paused.work.pause();
+    const queued = WorkBench.begun(1);
+    queued.work.asks(question);
+    queued.work.pause();
+    queued.places.take();
+    queued.work.resume();
+
+    for (const [bench, state] of [
+      [paused, 'paused'],
+      [queued, 'queued'],
+    ] as const) {
+      const held = bench.places.running;
+      bench.work.answer({ option: 'Per key' });
+      expect([bench.work.state, bench.places.running]).toEqual([state, held]);
+      expect(bench.followed).not.toContain('answer');
+    }
+
+    paused.work.resume();
+    expect(paused.work.state).toBe('working');
+    expect(paused.followUps.all.at(-1)).toMatchObject({ answer: { option: 'Per key' } });
+  });
+
+  test('a reply waits as well, and is read once there is a place', () => {
+    const bench = WorkBench.begun(1);
+    bench.work.agentStopped();
+    bench.places.take();
+
+    const couldRead = bench.work.canRead;
+    bench.work.hasMail();
+    const whileQueued = bench.work.state;
+    bench.places.give();
+    bench.work.start();
+
+    expect([couldRead, whileQueued]).toEqual([false, 'queued']);
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.canRead).toBe(true);
+  });
+
+  test('an agent that the human started beyond the limit keeps its place, and costs nobody theirs', () => {
+    const bench = WorkBench.begun(0);
+    bench.work.startNow();
+    bench.work.asks(question);
+
+    bench.work.answer({ option: 'Per key' });
+
+    expect(bench.work.record).toMatchObject({ state: 'working', overLimit: true });
+    expect(bench.places.areEnough).toBe(true);
+    bench.work.pause();
+    expect(bench.work.record.overLimit).toBe(false);
+    expect(bench.places.running).toBe(0);
   });
 });

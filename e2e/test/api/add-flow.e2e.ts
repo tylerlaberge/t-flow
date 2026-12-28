@@ -105,12 +105,12 @@ test.describe('describing a flow', () => {
   });
 
   test('saves nothing: a draft is not a flow yet', async ({ api, project, flowWriter }) => {
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
     await flowWriter.writes(BUG_FIX);
 
     await api.draftFlow({ description: A_BUG_FIX });
 
-    expect(await project.read('.t-flow/flows.yaml')).toBe(file);
+    expect(await project.readFlows()).toBe(file);
     expect((await api.flows()).flows.map((flow) => flow.name)).toEqual([
       'GitHub issue',
       'Quick fix',
@@ -344,14 +344,14 @@ test.describe('adding a draft', () => {
   });
 
   test('keeps every word the file had, its comments too', async ({ api, project, flowWriter }) => {
-    const before = `# Our flows. Ask Dana before changing the first.\n${await project.read('.t-flow/flows.yaml')}`;
+    const before = `# Our flows. Ask Dana before changing the first.\n${await project.readFlows()}`;
     await project.writeFlows(before);
     await flowWriter.writes(BUG_FIX);
     const draft = await api.draftFlow({ description: A_BUG_FIX });
 
     await api.addFlow(draft);
 
-    const after = await project.read('.t-flow/flows.yaml');
+    const after = await project.readFlows();
     expect(after.startsWith(before.trimEnd())).toBe(true);
     expect(after).toContain('  bug-fix:\n    name: Bug fix\n');
   });
@@ -382,7 +382,7 @@ test.describe('adding a draft', () => {
 
     const announced = await events.next((event) => event.type === 'flows');
     expect(announced.data).toMatchObject({
-      file: '.t-flow/flows.yaml',
+      file: '~/.t-flow/flows.yaml',
       problem: null,
       flows: [
         { id: 'github-issue' },
@@ -452,13 +452,13 @@ test.describe('what cannot be added', () => {
       api,
       project,
     }) => {
-      const file = await project.read('.t-flow/flows.yaml');
+      const file = await project.readFlows();
 
       const refused = api.addFlow({ yaml });
 
       await expect(refused).rejects.toMatchObject({ status: 400, code: 'invalid_input' });
       expect(await saidIn(refused)).toContain(where);
-      expect(await project.read('.t-flow/flows.yaml')).toBe(file);
+      expect(await project.readFlows()).toBe(file);
     });
   }
 
@@ -480,11 +480,11 @@ test.describe('what cannot be added', () => {
       code: 'flows_not_valid',
       message: expect.stringContaining('.t-flow/flows.yaml is not valid'),
     });
-    expect(await project.read('.t-flow/flows.yaml')).toBe(broken);
+    expect(await project.readFlows()).toBe(broken);
   });
 });
 
-test.describe('the first flow of a repository', () => {
+test.describe('the first flow of all', () => {
   test.use({ flows: null });
 
   test('makes the flows file, with how a flow is written above it', async ({
@@ -496,8 +496,8 @@ test.describe('the first flow of a repository', () => {
 
     await api.addFlow(await api.draftFlow({ description: A_BUG_FIX }));
 
-    const file = await project.read('.t-flow/flows.yaml');
-    expect(file).toMatch(/^# The flows of this repository/);
+    const file = await project.readFlows();
+    expect(file).toMatch(/^# Your flows, for every repository/);
     expect(file).toContain('#   by: agent');
     expect(file).toContain('#   by: human');
     expect(file).toContain('\nflows:\n  bug-fix:\n    name: Bug fix\n');
@@ -539,14 +539,14 @@ test.describe('in a repository that is not trusted yet', () => {
     project,
     flowWriter,
   }) => {
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
     const NOT_TRUSTED = { status: 403, code: 'not_trusted' };
 
     await expect(api.draftFlow({ description: A_BUG_FIX })).rejects.toMatchObject(NOT_TRUSTED);
     await expect(api.addFlow({ yaml: BUG_FIX })).rejects.toMatchObject(NOT_TRUSTED);
 
     expect(await flowWriter.asked()).toEqual([]);
-    expect(await project.read('.t-flow/flows.yaml')).toBe(file);
+    expect(await project.readFlows()).toBe(file);
   });
 });
 

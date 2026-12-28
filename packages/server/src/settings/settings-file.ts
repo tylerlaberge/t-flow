@@ -1,10 +1,8 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { ZodIssues } from '../errors/zod-issues.js';
-import type { TFlowFolder } from '../server/t-flow-folder.js';
+import { readThrough } from '../system/what-is-there.js';
 import type { Settings } from './settings.js';
 
 const HeavySchema = z.strictObject({
@@ -49,25 +47,30 @@ const SettingsSchema = z
   })
   .prefault({});
 
-/** `.t-flow/settings.yaml`: how many agents run, what runs as one, and where worktrees go. */
+/** Where worktrees go unless the settings say otherwise: in each repository. */
+const USUAL_WORKTREES = '.t-flow/worktrees';
+
+/** The folder a settings file is in. */
+export interface SettingsPlace {
+  /** Where the file is on disk. */
+  readonly settingsFile: string;
+  /** A file of the folder as the developer knows it: `~/.t-flow/settings.yaml`. */
+  named(file: string): string;
+}
+
+/** The developer's settings: how many agents run, what runs as one, and where worktrees go. */
 export class SettingsFile {
-  constructor(
-    private readonly folder: TFlowFolder,
-    private readonly repositoryRoot: string,
-  ) {}
+  constructor(private readonly place: SettingsPlace) {}
 
   /** The settings in force: the file's, and the default for whatever it leaves out. */
   async read(): Promise<Settings> {
-    const written = this.parsed(await this.text());
-    return {
-      agents: written.agents,
-      worktrees: {
-        directory: resolve(
-          this.repositoryRoot,
-          written.worktrees.directory ?? this.folder.worktrees,
-        ),
-      },
-    };
+    return this.saying(await this.text());
+  }
+
+  /** The settings that a file with this text in it puts in force. */
+  saying(text: string): Settings {
+    const { agents, worktrees } = this.parsed(text);
+    return { agents, worktrees: { directory: worktrees.directory ?? USUAL_WORKTREES } };
   }
 
   /** The settings as lines a developer can read: `agents.limit: 4`. */
@@ -91,15 +94,19 @@ export class SettingsFile {
   }
 
   private get name(): string {
-    return this.folder.named('settings.yaml');
+    return this.place.named('settings.yaml');
   }
 
-  /** The file's text, or nothing when there is no file: every setting has a default. */
+  /**
+   * The file's text, or nothing when there is no file: every setting has a default. One that cannot be
+   * read may hold agents back more than the defaults do, so nothing starts on those in its place.
+   */
   private async text(): Promise<string> {
     try {
-      return await readFile(this.folder.settingsFile, 'utf8');
-    } catch {
-      return '';
+      return (await readThrough(this.place.settingsFile)) ?? '';
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      throw new CannotStart(`${this.name} cannot be read: ${why}`, { cause: error });
     }
   }
 

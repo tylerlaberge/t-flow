@@ -11,6 +11,8 @@ export const FlowSchema: z.ZodType<Flow> = z.object({
   input: z.enum(['issue', 'description']).default('description'),
   // Nor does work added before a flow could name a model: it named none.
   model: z.string().nullable().default(null),
+  // And no flow could name repositories then.
+  repositories: z.array(z.string()).nullable().default(null),
   stages: z.array(
     z.object({
       id: z.string(),

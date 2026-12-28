@@ -23,7 +23,7 @@ test.describe('what a flow takes', () => {
     api,
     project,
   }) => {
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
 
     await project.writeFlows(file.replace('input: description', 'input: ticket'));
 
@@ -38,7 +38,7 @@ test.describe('what a flow takes', () => {
     project,
   }) => {
     const work = await api.addWork({ description: 'Bump Node to 22', flow: 'one-off' });
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
 
     await project.writeFlows(file.replace('input: description', 'input: issue'));
 

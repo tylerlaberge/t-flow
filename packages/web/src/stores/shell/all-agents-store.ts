@@ -2,6 +2,7 @@ import type { Work, WorkState } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { LinkStore } from '../link/link-store';
+import type { RepositoriesStore } from '../repositories/repositories-store';
 import type { WorksStore } from '../works/works-store';
 
 /** The work an agent is on, or that would get one as soon as one is free. */
@@ -12,9 +13,13 @@ const pieces = (count: number) => (count === 1 ? '1 piece of work' : `${count} p
 interface AllAgentsStores {
   works: Pick<WorksStore, 'all'>;
   link: Pick<LinkStore, 'canAct'>;
+  repositories: Pick<RepositoriesStore, 'holdOn'>;
 }
 
-/** The controls over all agents at once: pause everything that can be, resume everything paused. */
+/**
+ * The controls over all agents at once, in every repository: pause everything that can be, resume
+ * everything paused. Work on hold is left as it is.
+ */
 export class AllAgentsStore {
   /** True from the press until the server has done it. */
   private isActing = false;
@@ -54,7 +59,10 @@ export class AllAgentsStore {
   }
 
   private countIn(states: readonly WorkState[]): number {
-    return this.stores.works.all.filter((work: Work) => states.includes(work.state)).length;
+    const { works, repositories } = this.stores;
+    const isIn = (work: Work) =>
+      states.includes(work.state) && repositories.holdOn(work.repository) === null;
+    return works.all.filter(isIn).length;
   }
 
   /** The stream then says what became of each piece of work. */

@@ -58,6 +58,12 @@ export class TFlowApp {
     await this.mounted();
   }
 
+  /** Opens the board as `t-flow start` does in this repository: `ledger`. */
+  async openBoardIn(repository: string): Promise<void> {
+    await this.page.goto(`${this.server.url}/?in=${repository}`);
+    await this.mounted();
+  }
+
   async openFlows(): Promise<void> {
     await this.page.goto(`${this.server.url}/flows`);
     await this.mounted();
@@ -84,8 +90,9 @@ export class TFlowApp {
     return this.page.getByRole('link', { name: 'T-Flow 1000, the board' });
   }
 
+  /** The repository T-Flow was opened in, in the top bar. */
   get repository(): Locator {
-    return this.page.getByTitle('The repository this server was started in');
+    return this.page.getByRole('banner').getByTitle(/^The repository /);
   }
 
   viewLink(name: 'Board' | 'Flows'): Locator {
@@ -153,6 +160,26 @@ export class TFlowApp {
 
   get trustButton(): Locator {
     return this.trustQuestion.getByRole('button', { name: 'Trust this repository' });
+  }
+
+  /** Leaves the question for later, where there is a board to go to meanwhile. */
+  get trustLater(): Locator {
+    return this.trustQuestion.getByRole('button', { name: 'Not now' });
+  }
+
+  /** The answer that the repository is one of the board, come back in a new copy. */
+  get trustAsTheSame(): Locator {
+    return this.trustQuestion.getByRole('button', { name: 'Trust it, and go on with its work' });
+  }
+
+  /** The answer that it is a repository of its own. */
+  get trustAsAnother(): Locator {
+    return this.trustQuestion.getByRole('button', { name: 'Trust it as another repository' });
+  }
+
+  /** The mark in the top bar while the question is left for later. It asks again. */
+  get notTrustedYet(): Locator {
+    return this.page.getByRole('banner').getByRole('button', { name: 'Not trusted yet' });
   }
 
   /** The banner shown while the server cannot be reached. */

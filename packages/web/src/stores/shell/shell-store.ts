@@ -7,6 +7,7 @@ import { PermissionsReading } from '../project/permissions-reading';
 import type { ProjectStore } from '../project/project-store';
 import type { UsageLevel } from '../project/usage-level';
 import { dollars, tokens } from '../project/usage-reading';
+import type { HereStore } from '../repositories/here-store';
 import type { RouterStore } from '../router/router-store';
 import type { TimeStore } from '../time/time-store';
 
@@ -27,6 +28,8 @@ export interface AgentsMeter {
 
 /** What the Restored banner says, each part split where the type changes weight. */
 export interface RestoredReport {
+  /** `null`: nothing was lost. */
+  lost: { lead: string; rest: string } | null;
   resumed: { lead: string; rest: string } | null;
   gates: string | null;
   waiting: { lead: string; rest: string } | null;
@@ -35,6 +38,7 @@ export interface RestoredReport {
 interface ShellStores {
   link: Pick<LinkStore, 'isLost'>;
   project: Pick<ProjectStore, 'project'>;
+  here: Pick<HereStore, 'repository'>;
   router: Pick<RouterStore, 'route'>;
   time: Pick<TimeStore, 'now'>;
 }
@@ -64,8 +68,9 @@ export class ShellStore {
     return VERSION;
   }
 
+  /** The repository the app was opened in, by name. `null`: in none. */
   get repository(): string | null {
-    return this.stores.project.project?.repository ?? null;
+    return this.stores.here.repository?.name ?? null;
   }
 
   /** Which of the two views the top bar marks: a piece of work belongs to the board. */
@@ -137,8 +142,15 @@ export class ShellStore {
     // While the link is lost there is no server to speak of: the banner waits for the next one.
     if (!project?.restored || this.stores.link.isLost) return null;
     if (project.startedAt === this.dismissedFor) return null;
-    const { resumed, gatesOpen, waitingOnYou } = project.restored;
+    const { resumed, gatesOpen, waitingOnYou, lost = 0 } = project.restored;
     return {
+      lost:
+        lost > 0
+          ? {
+              lead: `${lost} ${lost === 1 ? 'agent' : 'agents'} cannot go on`,
+              rest: `: ${lost === 1 ? 'its worktree is' : 'their worktrees are'} gone.`,
+            }
+          : null,
       resumed:
         resumed > 0
           ? {

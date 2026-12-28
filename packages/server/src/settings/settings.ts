@@ -14,7 +14,7 @@ export interface HeavySetting {
   commands: string[];
 }
 
-/** A repository's settings, with every default filled in. */
+/** The developer's settings, with every default filled in. They hold for every repository. */
 export interface Settings {
   agents: {
     runtime: RuntimeName;
@@ -27,7 +27,10 @@ export interface Settings {
     heavy: HeavySetting | null;
   };
   worktrees: {
-    /** The folder each piece of work gets its worktree under, as a whole path. */
+    /**
+     * The folder each piece of work gets its worktree under. One that is not a whole path is seen
+     * from the top of the work's repository.
+     */
     directory: string;
   };
 }

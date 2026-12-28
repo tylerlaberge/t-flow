@@ -1,6 +1,10 @@
 import type { DescribeFlow, Flow, FlowsProblem } from '@t-flow/contract';
+import { inOneLine } from '../text/in-one-line.js';
 import { EXAMPLE_FLOW } from './example-flow.js';
 import { FLOWS_MANUAL } from './flows-manual.js';
+
+/** More than the longest name GitHub gives, of an owner and a repository together. */
+const MOST_OF_A_NAME = 140;
 
 /** An answer of Claude's that T-Flow could not run, and why. */
 export interface RefusedAnswer {
@@ -15,8 +19,10 @@ export interface RefusedAnswer {
 export class FlowRequest {
   constructor(
     private readonly described: DescribeFlow,
-    /** The flows the repository has already. */
+    /** The flows the developer has already. */
     private readonly flows: readonly Flow[],
+    /** The name of the repository the human asks from. `null`: they are in none. */
+    private readonly repository: string | null = null,
   ) {}
 
   /** The request, and what was wrong with the last answer to it, if there was one. */
@@ -26,6 +32,7 @@ export class FlowRequest {
       this.format,
       this.advice,
       this.others,
+      ...(this.repository === null ? [] : [this.whereTheyAre(this.repository)]),
       this.description,
       ...(this.described.revises ? [this.revision(this.described.revises)] : []),
       ...(refused ? [this.correction(refused)] : []),
@@ -63,6 +70,7 @@ ${this.fenced(EXAMPLE_FLOW)}`;
 - Give the flow a name of one to three words that none of the other flows has, and a description of one sentence that says which work it is for.
 - Write \`input: issue\` only for work that starts from a GitHub issue.
 - Name a model only when the description does. Never write \`default\`.
+- Name repositories only when the description does: "for this repository" is the one the person is in.
 - Quote a text that holds a colon followed by a space.`;
   }
 
@@ -72,6 +80,13 @@ ${this.fenced(EXAMPLE_FLOW)}`;
       description ? `- ${name}: ${description}` : `- ${name}`,
     );
     return `# The other flows\n\n${lines.join('\n')}`;
+  }
+
+  /** The name is the remote's, which whoever made the repository chose: it is one line, and no more. */
+  private whereTheyAre(repository: string): string {
+    return `# Where the person is
+
+The person is in the repository ${inOneLine(repository, MOST_OF_A_NAME)}.`;
   }
 
   private get description(): string {

@@ -135,12 +135,12 @@ test.describe('the stream of events', () => {
 
   test('announces a saved flows file', async ({ api, project }) => {
     const events = await api.events();
-    const renamed = (await project.read('.t-flow/flows.yaml')).replace('name: Plan', 'name: Shape');
+    const renamed = (await project.readFlows()).replace('name: Plan', 'name: Shape');
 
     await project.writeFlows(renamed);
 
     const announced = await events.next((event) => event.type === 'flows');
-    expect(announced.data).toMatchObject({ file: '.t-flow/flows.yaml', problem: null });
+    expect(announced.data).toMatchObject({ file: '~/.t-flow/flows.yaml', problem: null });
     events.close();
   });
 });

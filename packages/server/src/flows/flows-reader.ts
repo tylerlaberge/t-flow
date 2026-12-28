@@ -1,5 +1,6 @@
 import type { Flow, FlowsProblem, Stage, Step } from '@t-flow/contract';
 import { parse } from 'yaml';
+import { z } from 'zod';
 import { ZodIssues } from '../errors/zod-issues.js';
 import { freeId } from '../text/free-id.js';
 import { Slug } from '../text/slug.js';
@@ -9,9 +10,20 @@ import { NEVER_GOES_BACK, stageIdOf } from './stage-ids.js';
 /** What reading a flows file came to: its flows, or what is wrong with it. */
 export type FlowsReading = { valid: true; flows: Flow[] } | { valid: false; problem: FlowsProblem };
 
+/** The flows of a file, by the ids as they are written: a number may be one. */
+const InOrder = z.map(z.unknown(), z.unknown());
+
+/** Where in the text each flow is. An object would name those first whose ids are numbers. */
+function placesOfFlows(text: string): (id: string) => number {
+  const { data } = InOrder.safeParse(parse(text, { mapAsMap: true }));
+  const flows = InOrder.safeParse(data?.get('flows')).data ?? new Map<unknown, unknown>();
+  const ids = [...flows.keys()].map(String);
+  return (id) => ids.indexOf(id);
+}
+
 /** Reads the text of a flows file into flows, or into every problem it has, each named by where it is. */
 export class FlowsReader {
-  /** `fileName` is the file as the developer knows it: `.t-flow/flows.yaml`. */
+  /** `fileName` is the file as the developer knows it: `~/.t-flow/flows.yaml`. */
   constructor(private readonly fileName: string) {}
 
   read(text: string): FlowsReading {
@@ -27,12 +39,13 @@ export class FlowsReader {
     if (!parsed.success) {
       return this.notValid(`${this.fileName} is not valid.`, new ZodIssues(parsed.error).lines);
     }
-    const ids = Object.keys(parsed.data.flows);
-    const marked = ids.find((id) => parsed.data.flows[id]?.default === true) ?? ids[0];
-    const flows = Object.entries(parsed.data.flows).map(([id, written]) =>
-      this.flowOf(id, written, id === marked),
-    );
-    return { valid: true, flows };
+    const place = placesOfFlows(text);
+    const written = Object.entries(parsed.data.flows).sort(([a], [b]) => place(a) - place(b));
+    const marked = (written.find(([, flow]) => flow.default === true) ?? written[0])?.[0];
+    return {
+      valid: true,
+      flows: written.map(([id, flow]) => this.flowOf(id, flow, id === marked)),
+    };
   }
 
   private notValid(message: string, issues: string[]): FlowsReading {
@@ -54,6 +67,7 @@ export class FlowsReader {
       // A flow that names no input takes a description: it needs nothing but words.
       input: written.input ?? 'description',
       model: written.model ?? null,
+      repositories: written.repositories ?? null,
       stages,
     };
   }

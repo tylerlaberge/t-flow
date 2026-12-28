@@ -3,6 +3,7 @@ import type { WorkRepository } from '../board/work.repository.js';
 import type { WorkViews } from '../board/work-views.js';
 import type { News } from '../moves/news.js';
 import type { ProjectSummary } from '../project/project-summary.js';
+import type { Repositories } from '../repositories/repositories.js';
 import type { Mailbox } from '../session/mailbox.js';
 import type { EventStream } from './event-stream.js';
 
@@ -16,6 +17,7 @@ export class Announcer {
     private readonly views: WorkViews,
     private readonly mailbox: Mailbox,
     private readonly project: ProjectSummary,
+    private readonly repositories: Pick<Repositories, 'shown' | 'namedOrOnly'>,
   ) {}
 
   /** Tells what a move changed: the lines written, then each piece of work as it now stands. */
@@ -37,13 +39,30 @@ export class Announcer {
     this.projectIfChanged();
   }
 
+  /** Tells that a piece of work is in another worktree now, which no move is behind. */
+  workMoved(work: string): void {
+    this.tellWorks([work]);
+  }
+
   flowsChanged(flows: Flows): void {
     this.stream.publish({ type: 'flows', data: flows });
   }
 
+  /** Tells of every repository there is. Those of `otherwise` have their work on hold now, or no more. */
+  repositoriesChanged(otherwise: readonly string[]): void {
+    this.stream.publish({
+      type: 'repositories',
+      data: { repositories: this.repositories.shown },
+    });
+    for (const repository of otherwise) {
+      this.tellWorks(this.works.ofRepository(repository).map(({ id }) => id));
+    }
+    this.projectIfChanged();
+  }
+
   /** The project is told only when something the app's frame shows has changed. */
   projectIfChanged(): void {
-    const project = this.project.now();
+    const project = this.project.now(this.repositories.namedOrOnly(undefined));
     const told = JSON.stringify(project);
     if (told === this.lastProject) return;
     this.lastProject = told;

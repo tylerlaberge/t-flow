@@ -36,6 +36,11 @@ export interface AgentAssignment {
    * count starts again when an agent is picked up goes on from here, so that `used` stays a total.
    */
   usage: Usage;
+  /**
+   * The work itself, for an agent that was picked up and turns out to have no session to go on from. A
+   * runtime then tells it this first. It says how the work stands when it is read.
+   */
+  readonly introduction: Instruction;
   /** Left out when there is nothing to give. */
   shell?: AgentShell | undefined;
 }
@@ -186,8 +191,18 @@ export abstract class AgentListener {
    * limit has reset, and is then told so.
    */
   abstract reachedLimit(limit: ReachedLimit): Promise<void>;
-  /** The agent stopped with an error it cannot recover from. */
-  abstract failed(message: string): Promise<void>;
+  /**
+   * The agent stopped with an error it cannot recover from. `untold`: what it was to be told, when it could
+   * not even be reached.
+   */
+  abstract failed(message: string, untold?: Instruction): Promise<void>;
+  /** The agent had no session to go on from, and began a new one. It was told this first. */
+  abstract startedOver(told: string): Promise<void>;
+  /**
+   * It was not told this, since no agent runs in its repository now, and is once one does again. T-Flow
+   * itself says so, and no runtime.
+   */
+  abstract couldNotHear(untold: Instruction): Promise<void>;
   /**
    * The agent says which model it runs with, by its id: on its first turn, and whenever that
    * changes. It may be another than was asked for.
@@ -250,9 +265,10 @@ export abstract class AgentRuntime {
   abstract check(): Promise<RuntimeCheck>;
   /**
    * The models an agent can be started with, and the one it gets when the assignment names
-   * none. Both are empty when the runtime cannot say: a model can still be named.
+   * none. Both are empty when the runtime cannot say: a model can still be named. `directory`: the
+   * repository it would work in, or `null` for no one in particular.
    */
-  abstract models(): Promise<Models>;
+  abstract models(directory: string | null): Promise<Models>;
   /**
    * Tells how much is used of the limits that every agent counts against: soon after this is
    * called, and again as it moves. `null` when there are none, or the runtime cannot say. Gives

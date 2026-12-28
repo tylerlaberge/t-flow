@@ -34,23 +34,25 @@ export class SessionRoutes extends Routes {
   }
 
   register(app: FastifyInstance): void {
+    const aboutWork = { config: { about: 'work' } } as const;
+
     app.get('/api/work/:id/session', (request): Session => {
       const work = this.board.get(this.input.workId(request.params));
       return this.sessions.of(work.id, this.input.read(SessionQuery, request.query).after);
     });
 
-    app.post('/api/work/:id/messages', (request): Promise<MessageReceipt> => {
+    app.post('/api/work/:id/messages', aboutWork, (request): Promise<MessageReceipt> => {
       const message = this.input.read(MessageBody, request.body);
       return this.conversation.say(this.input.workId(request.params), message);
     });
 
-    app.delete('/api/work/:id/messages/:message', async (request, reply) => {
+    app.delete('/api/work/:id/messages/:message', aboutWork, async (request, reply) => {
       const address = this.input.read(MessageAddress, request.params);
       await this.conversation.takeBack(address.id, address.message);
       return reply.status(204).send();
     });
 
-    app.post('/api/work/:id/answer', async (request): Promise<Work> => {
+    app.post('/api/work/:id/answer', aboutWork, async (request): Promise<Work> => {
       const answer = this.input.read(AnswerBody, request.body);
       return this.views.of(
         await this.conversation.answer(this.input.workId(request.params), answer),

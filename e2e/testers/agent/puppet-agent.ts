@@ -157,6 +157,11 @@ export class PuppetAgent {
     return this.act({ act: 'fail', message });
   }
 
+  /** Finds that Claude Code does not have its session any more, and so begins a new one. */
+  startsOver(): Promise<void> {
+    return this.act({ act: 'start-over' });
+  }
+
   /**
    * Is refused by Claude because a limit of the plan is reached, which ends its turn. Claude says
    * which limit and when it resets, or neither.

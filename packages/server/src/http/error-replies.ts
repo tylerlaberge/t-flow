@@ -32,6 +32,10 @@ const STATUS: Record<ErrorCode, number> = {
   not_this_server: 403,
   no_key: 401,
   not_trusted: 403,
+  repository_needed: 400,
+  unknown_repository: 404,
+  repository_not_there: 409,
+  cannot_open: 409,
   internal_error: 500,
 };
 

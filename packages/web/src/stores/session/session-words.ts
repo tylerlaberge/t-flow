@@ -16,6 +16,7 @@ export interface TailLine {
 /** `working · Implement · 14:02`, `waiting on you · 06:12`, `asking you · 02:26`. */
 export function statusOf(reading: WorkReading): SessionStatus {
   const { work, standing } = reading;
+  if (reading.isOnHold) return { text: 'on hold', tone: '' };
   const waited = stopwatch(reading.waitedFor ?? 0);
   switch (work.state) {
     case 'working':
@@ -43,6 +44,8 @@ export function statusOf(reading: WorkReading): SessionStatus {
 
 /** Why nothing is being written at the foot of the log, or that the agent is at work. */
 export function tailOf(reading: WorkReading): TailLine | null {
+  if (reading.isOnHold)
+    return { kind: 'idle', text: 'On hold. There is no agent on this work now.' };
   switch (reading.work.state) {
     case 'working':
       return { kind: 'working', text: 'Working' };

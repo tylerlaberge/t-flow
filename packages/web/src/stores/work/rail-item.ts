@@ -53,6 +53,7 @@ export class RailItem {
   /** The second line: what waits, or the step the agent is on. */
   get sub(): string {
     const { work } = this.reading;
+    if (this.reading.isOnHold) return `On hold · ${work.step}`;
     const cycle = work.cycle > 1 ? ` · cycle ${work.cycle}` : '';
     switch (work.state) {
       case 'queued':
@@ -76,6 +77,7 @@ export class RailItem {
 
   get clock(): string {
     const { work } = this.reading;
+    if (this.reading.isOnHold) return '';
     if (work.state === 'queued') return `#${work.queuePosition ?? 1}`;
     const span = work.needsYou ? this.reading.waitedFor : this.reading.inStepFor;
     return span === null ? '' : stopwatch(span);

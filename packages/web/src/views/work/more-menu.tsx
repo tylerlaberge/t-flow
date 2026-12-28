@@ -4,7 +4,7 @@ import { useWork } from './work-context';
 
 /** The menu of what is rarely done to a piece of work: stop it and discard it. */
 export const MoreMenu = observer(function MoreMenu() {
-  const { discard, canAct } = useWork();
+  const { discard, canDiscard } = useWork();
   return (
     <div className="tf-whead__more">
       <button
@@ -27,7 +27,7 @@ export const MoreMenu = observer(function MoreMenu() {
               role="menuitem"
               // biome-ignore lint/a11y/noAutofocus: a menu that opens takes the focus to its first item.
               autoFocus
-              disabled={!canAct}
+              disabled={!canDiscard}
               onClick={discard.ask}
             >
               <Icon name="trash" />

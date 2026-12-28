@@ -8,17 +8,23 @@ import { World } from '../../fakes/world';
 
 const neverLinked: Pick<LinkStore, 'whenLinked'> = { whenLinked: () => () => undefined };
 
+const inNoRepository = { naming: null };
+
 /** The models of a small world, once the app has read them. */
 async function knownModels(): Promise<ModelsStore> {
   const { models } = new World();
-  const store = new ModelsStore({ models: async () => models }, neverLinked);
+  const store = new ModelsStore({ models: async () => models }, neverLinked, inNoRepository);
   await store.refresh();
   return store;
 }
 
 /** The models before the server has said which there are. */
 const unknownModels = () =>
-  new ModelsStore({ models: () => Promise.reject(new Error('offline')) }, neverLinked);
+  new ModelsStore(
+    { models: () => Promise.reject(new Error('offline')) },
+    neverLinked,
+    inNoRepository,
+  );
 
 const working = (model: Work['model']) => workAt({ at: 'Implement', model });
 const done = (model: Work['model']) => workAt({ state: 'done', model });

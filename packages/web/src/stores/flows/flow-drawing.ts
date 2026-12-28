@@ -56,6 +56,15 @@ export class FlowDrawing {
     return this.flow.model === null ? null : `Runs with ${this.models.nameOf(this.flow.model)}`;
   }
 
+  /** The repositories it is for, when it names any: `Only for ledger`. */
+  get onlyFor(): string | null {
+    const { repositories } = this.flow;
+    if (repositories === null) return null;
+    const last = repositories.at(-1);
+    const others = repositories.slice(0, -1).join(', ');
+    return `Only for ${others === '' ? last : `${others} and ${last}`}`;
+  }
+
   get timeline(): Timeline {
     return timelineOfFlow(this.flow);
   }

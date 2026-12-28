@@ -4,7 +4,7 @@ import { BoardSectionView } from './board-section-view';
 import { DoneSection } from './done-section';
 import { FirstRun } from './first-run';
 
-/** The board: every piece of work as a row, in three sections. The app's home. */
+/** The board: every piece of work as a row, in sections. The app's home. */
 export const BoardView = observer(function BoardView() {
   const { board } = useStores();
   return (

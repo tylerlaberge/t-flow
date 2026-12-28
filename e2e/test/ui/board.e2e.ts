@@ -46,7 +46,7 @@ test.describe('a first run, before any work', () => {
 
     await expect(app.board.defaultFlow).toContainText('GitHub issue');
     await expect(app.board.defaultFlow).toContainText('5 stages · 4 gates');
-    await expect(app.board.defaultFlow).toContainText('Flows live in .t-flow/flows.yaml');
+    await expect(app.board.defaultFlow).toContainText('Flows live in ~/.t-flow/flows.yaml');
   });
 
   test('shows the checks made at start-up', async ({ app }) => {

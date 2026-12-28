@@ -7,6 +7,8 @@ import type { WorkRecord } from './work-record.js';
 
 /** What a piece of work is when it is asked for: its words, and where they came from. */
 export interface WorkOrder {
+  /** The id of the repository it is for. */
+  repository: string;
   title: string;
   description: string;
   /** What the human added for the agent. */
@@ -37,11 +39,13 @@ export class NewWork {
       gateHandoff: null,
       question: null,
       briefing: null,
+      notice: null,
       failure: null,
       said: null,
       command: null,
       resumed: false,
       planLimit: null,
+      overLimit: false,
       queueTicket: null,
       ...workspace,
       pullRequest: null,

@@ -10,15 +10,23 @@ import type {
   Handoff,
   History,
   IssuePreview,
+  KnownRepository,
   MessageReceipt,
   Models,
   Project,
   SendMessage,
   Session,
+  TrustAnswer,
   Upload,
   Work,
 } from '@t-flow/contract';
 import type { Http } from './http';
+
+/** The address of a request that names a repository: `/api/project?in=switchyard`. */
+function about(repository: string | null, path: string): string {
+  if (repository === null) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}in=${encodeURIComponent(repository)}`;
+}
 
 /** T-Flow's HTTP API, one method per operation. A refusal is thrown as an `ApiRefusal`. */
 export class TFlowApi {
@@ -34,24 +42,44 @@ export class TFlowApi {
     return this.http.get('/api/health');
   }
 
-  // The repository and its flows
+  // The repositories, and the flows. `repository` is the id of the one that is asked about: `null` is
+  // for the only one there is, or for none in particular.
 
-  project(): Promise<Project> {
-    return this.http.get('/api/project');
+  /** Every repository on the board, whether it is there now or not. */
+  async repositories(): Promise<KnownRepository[]> {
+    const { repositories } = await this.http.get<{ repositories: KnownRepository[] }>(
+      '/api/repositories',
+    );
+    return repositories;
   }
 
-  /** Trusts the repository, so that agents may run in it. */
-  trust(): Promise<Project> {
-    return this.http.post('/api/project/trust');
+  project(repository: string | null): Promise<Project> {
+    return this.http.get(about(repository, '/api/project'));
+  }
+
+  /**
+   * Trusts the repository, so that agents may run in it. `as` says that it is this one of the board, come
+   * back in a new copy.
+   */
+  trust(repository: string | null, as: string | null = null): Promise<Project> {
+    const answer: TrustAnswer | undefined = as === null ? undefined : { as };
+    return this.http.post(about(repository, '/api/project/trust'), answer);
   }
 
   flows(): Promise<Flows> {
     return this.http.get('/api/flows');
   }
 
-  /** Has Claude write a flow from a description, which is saved nowhere. `until` ends the wait. */
-  draftFlow(described: DescribeFlow, until: AbortSignal): Promise<FlowDraft> {
-    return this.http.post('/api/flows/drafts', described, until);
+  /**
+   * Has Claude write a flow from a description, which is saved nowhere. `until` ends the wait. Claude is
+   * told which repository the app was opened in, for a flow that is to be for it alone.
+   */
+  draftFlow(
+    described: DescribeFlow,
+    until: AbortSignal,
+    repository: string | null = null,
+  ): Promise<FlowDraft> {
+    return this.http.post(about(repository, '/api/flows/drafts'), described, until);
   }
 
   /** Puts a drafted flow in the flows file. */
@@ -60,13 +88,13 @@ export class TFlowApi {
   }
 
   /** The models an agent can run with, and the one it gets when none is picked. */
-  models(): Promise<Models> {
-    return this.http.get('/api/models');
+  models(repository: string | null): Promise<Models> {
+    return this.http.get(about(repository, '/api/models'));
   }
 
   /** Looks an issue up on GitHub, by number or link, before any work is added from it. */
-  issue(reference: string): Promise<IssuePreview> {
-    return this.http.get(`/api/issue?ref=${encodeURIComponent(reference)}`);
+  issue(reference: string, repository: string | null): Promise<IssuePreview> {
+    return this.http.get(about(repository, `/api/issue?ref=${encodeURIComponent(reference)}`));
   }
 
   // Work
@@ -76,8 +104,8 @@ export class TFlowApi {
     return work;
   }
 
-  addWork(input: AddWork): Promise<Work> {
-    return this.http.post('/api/work', input);
+  addWork(input: AddWork, repository: string | null): Promise<Work> {
+    return this.http.post(about(repository, '/api/work'), input);
   }
 
   /** Stops the work's agent and discards the work, its worktree and its branch. */

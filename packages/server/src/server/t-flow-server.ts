@@ -1,9 +1,12 @@
+import { resolve } from 'node:path';
 import { KeyGuard } from '../access/key-guard.js';
+import { PassRoutes } from '../access/pass.routes.js';
 import { Passes } from '../access/passes.js';
 import type { ServerKey } from '../access/server-key.js';
 import { AgentPool } from '../agents/agent-pool.js';
 import { AgentReports, type ReportParts } from '../agents/agent-reports.js';
 import type { AgentRuntime } from '../agents/agent-runtime.js';
+import { Introductions } from '../agents/introductions.js';
 import { PuppetRoutes } from '../agents/puppet/puppet.routes.js';
 import { PuppetRuntime } from '../agents/puppet/puppet-runtime.js';
 import { AttachmentRepository } from '../attachments/attachment.repository.js';
@@ -54,6 +57,16 @@ import { ProjectSummary } from '../project/project-summary.js';
 import { StartupChecks } from '../project/startup-checks.js';
 import { Takeover } from '../project/takeover.js';
 import { UsageRepository } from '../project/usage.repository.js';
+import { Answers } from '../repositories/answers.js';
+import { BoardPermit } from '../repositories/board-permit.js';
+import { ChangeGuard } from '../repositories/change-guard.js';
+import { Offers } from '../repositories/offers.js';
+import { type Opened, Openings } from '../repositories/openings.js';
+import { RegisterRepository, type RepositoryRecord } from '../repositories/register.repository.js';
+import { Repositories } from '../repositories/repositories.js';
+import { RepositoryRoutes } from '../repositories/repository.routes.js';
+import { RepositoryOnBoard, type RepositoryTools } from '../repositories/repository-on-board.js';
+import { Workplaces } from '../repositories/workplaces.js';
 import { Conversation } from '../session/conversation.js';
 import { EntryRepository } from '../session/entry.repository.js';
 import { Mailbox } from '../session/mailbox.js';
@@ -66,22 +79,24 @@ import { MIGRATIONS } from '../store/migrations/index.js';
 import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
 import type { IdGenerator } from '../system/id-generator.js';
+import { InTurn } from '../system/in-turn.js';
 import type { Log } from '../system/log.js';
 import { Inventory } from '../trust/inventory.js';
 import { RepositoryFiles } from '../trust/repository-files.js';
-import { Trust } from '../trust/trust.js';
 import { TrustRepository } from '../trust/trust.repository.js';
 import { TrustRoutes } from '../trust/trust.routes.js';
-import { TrustQuestion } from '../trust/trust-question.js';
 import { TrustedRuntime } from '../trust/trusted-runtime.js';
+import { BoardMove } from '../upgrade/board-move.js';
+import type { FilesFromBefore } from '../upgrade/files-from-before.js';
 import { Instructions } from '../work/instructions.js';
 import { NewWork } from '../work/new-work.js';
 import { BaseBranch } from '../workspace/base-branch.js';
-import type { Repository } from '../workspace/repository.js';
+import { Repository } from '../workspace/repository.js';
+import type { Claims } from '../workspace/workspace.js';
 import { WorktreeFiles } from '../workspace/worktree-files.js';
 import { WorktreeKeeper } from '../workspace/worktree-keeper.js';
-import type { StateFolder } from './state-folder.js';
-import type { TFlowFolder } from './t-flow-folder.js';
+import type { HomeFolder } from './home-folder.js';
+import { addressOf } from './running-server.js';
 
 /** What the machine gives the server: programs to run, the time, ids, and somewhere to log. */
 export interface Machine {
@@ -91,43 +106,58 @@ export interface Machine {
   log: Log;
 }
 
-/** The repository a server serves, with its settings and its flows read and found valid. */
+/** What a server serves, with the settings and the flows read and found valid. */
 export interface Served {
-  repository: Repository;
-  folder: TFlowFolder;
-  state: StateFolder;
+  /** The developer's folder, which this server alone has. */
+  home: HomeFolder;
   /** What a caller shows to be let in. */
   key: ServerKey;
   settings: Settings;
   flows: FlowsFile;
 }
 
+/** The folder T-Flow is started in, if that is in a repository, and what was found there already. */
+export interface StartedIn {
+  directory: string;
+  files: FilesFromBefore;
+}
+
 /**
- * The T-Flow server of one repository, and the one place its parts are put together. Starting
- * it takes over what an earlier server left, and only then listens. In a repository the human does
- * not trust yet, that waits until they do.
+ * The one T-Flow server of a developer, and the one place its parts are put together. It opens the
+ * repository it is started in, takes over what an earlier server left, and only then listens. What
+ * belongs to a repository the human does not trust yet, or that is not there, waits until it can be
+ * taken up.
  */
 export class TFlowServer {
   private constructor(
     /** `http://localhost:<port>`: the app and its API. */
     readonly url: string,
-    private readonly trust: Trust,
+    /** What came of opening the repository it was started in. `null`: it was started in none. */
+    readonly opened: Opened | null,
     private readonly passes: Passes,
-    private readonly http: HttpServer,
-    private readonly agents: AgentPool,
-    private readonly flows: FlowsFile,
-    private readonly plan: PlanGauge,
-    private readonly heavy: HeavyTurns,
-    private readonly holdWatch: HoldWatch,
-    private readonly database: Database,
+    /** What is ended when the server stops, one after the other. */
+    private readonly parts: {
+      flows: FlowsFile;
+      repositories: Repositories;
+      plan: PlanGauge;
+      heavy: HeavyTurns;
+      holdWatch: HoldWatch;
+      http: HttpServer;
+      agents: AgentPool;
+      database: Database;
+    },
   ) {}
 
-  static async start(served: Served, machine: Machine, port: number): Promise<TFlowServer> {
-    const { repository, folder, state, key, settings, flows } = served;
+  static async start(
+    { home, key, settings, flows }: Served,
+    machine: Machine,
+    port: number,
+    startedIn: StartedIn | null,
+  ): Promise<TFlowServer> {
     const { commands, clock, ids, log } = machine;
-    const limit = settings.agents.limit;
+    const { limit, model, permissions } = settings.agents;
 
-    const database = new Database(state.database);
+    const database = new Database(home.database);
     database.migrate(MIGRATIONS);
     const works = new WorkRepository(database);
     const entries = new EntryRepository(database);
@@ -135,46 +165,97 @@ export class TFlowServer {
     const usage = new UsageRepository(database);
     const holds = new PlanHoldRepository(database);
     const holdWatch = new HoldWatch(clock);
-    const trust = new Trust(new TrustRepository(database), repository, clock);
 
-    const files = new FileStore(state.files);
+    const files = new FileStore(home.files, home.filesForAgents);
     const attachments = new Attachments(files, new AttachmentRepository(database), ids);
     const uploads = new Uploads(new UploadRepository(database), attachments);
     const handoffs = new Handoffs(new HandoffRepository(database), attachments, ids, clock);
     const mailbox = new Mailbox(messages, attachments);
 
-    const worktrees = new WorktreeKeeper(repository, settings.worktrees.directory);
-    const github = new GitHubCli(commands, repository.root, repository.name);
-    const issues = new Issues(github, worktrees);
-    const baseBranch = new BaseBranch(repository);
+    const github = new GitHubCli(commands, home.path);
+    const worktreesOf = (repository: Repository, claims?: Claims) =>
+      new WorktreeKeeper(
+        repository,
+        resolve(repository.root, settings.worktrees.directory),
+        claims,
+      );
+    const toolsFor = (record: RepositoryRecord): RepositoryTools => {
+      const repository = Repository.known(commands, record);
+      const worktrees = worktreesOf(repository, {
+        branches: () => works.branchesInUse(record.id),
+        worktrees: () => works.worktreesInUse(),
+      });
+      return {
+        repository,
+        worktrees,
+        issues: new Issues(github, repository, worktrees),
+        baseBranch: new BaseBranch(repository),
+        inventory: new Inventory(
+          new RepositoryFiles(repository),
+          repository.root,
+          worktrees.directory,
+        ),
+      };
+    };
+    const register = new RegisterRepository(database);
+    const boardMove = new BoardMove(home, database, files, register, commands, clock, ids, log);
+    // Before anything is read of the board: a move may have been cut off.
+    await boardMove.putRight();
+    const trusts = new TrustRepository(database);
+    const repositories = new Repositories(
+      register,
+      trusts,
+      (record) => new RepositoryOnBoard(record, toolsFor(record), toolsFor, trusts),
+      log,
+    );
+    const offers = new Offers(repositories, trusts, works);
+    const inTurn = new InTurn();
+    const answers = new Answers({
+      repositories,
+      offers,
+      trusts,
+      works,
+      database,
+      inTurn,
+      clock,
+    });
+    const changes = new ChangeGuard(repositories, works);
+    const openings = new Openings({
+      home,
+      commands,
+      repositories,
+      register,
+      trusts,
+      boardMove,
+      flows,
+      works,
+      worktreesOf,
+      offers,
+      inTurn,
+      clock,
+    });
 
     const puppets = settings.agents.runtime === 'puppet' ? new PuppetRuntime(ids) : null;
+    const filesFor = (work: string) => files.openFor(works.find(work)?.repository ?? work);
     const runtime = new TrustedRuntime(
-      puppets ?? (await TFlowServer.claude(served, machine)),
-      trust,
+      puppets ?? (await TFlowServer.claude(home, settings, machine, filesFor)),
+      new BoardPermit(repositories, works),
     );
-    const checks = new StartupChecks(runtime, github, worktrees, limit);
+    const checks = new StartupChecks(runtime, github, limit);
     const takeover = new Takeover();
     const plan = new PlanGauge();
     const heavy = new HeavyTurns(settings.agents.heavy);
     const heavyPrograms = new HeavyPrograms(settings.agents.heavy, {
-      folder: state.heavy,
-      serverFile: state.serverFile,
+      folder: home.heavy,
+      serverFile: home.serverFile,
     });
-    const inventory = new Inventory(
-      new RepositoryFiles(repository),
-      repository.root,
-      settings.worktrees.directory,
-    );
-    // The board begins once it is trusted, and what begins it is put together further down.
-    const question = new TrustQuestion(trust, inventory, () => begin());
     const project = new ProjectSummary({
-      repository,
-      baseBranch,
-      flowsFile: folder.named('flows.yaml'),
+      repositories,
+      offers,
+      flowsFile: home.named('flows.yaml'),
+      flowsPath: home.flowsFile,
       limit,
-      permissions: settings.agents.permissions,
-      question,
+      permissions,
       works,
       usage,
       plan,
@@ -184,31 +265,52 @@ export class TFlowServer {
       clock,
     });
 
-    const modelChoice = new ModelChoice(settings.agents.model);
-    const views = new WorkViews(works, handoffs, attachments, modelChoice, heavy, holds, limit);
+    const views = new WorkViews(
+      works,
+      handoffs,
+      attachments,
+      new ModelChoice(model),
+      heavy,
+      holds,
+      limit,
+      repositories,
+    );
     const stream = new EventStream(ids);
-    const announcer = new Announcer(stream, works, views, mailbox, project);
+    const announcer = new Announcer(stream, works, views, mailbox, project, repositories);
     // Agents are told what moves decide, and their reports are moves: each needs the other.
-    const agents = new AgentPool(
+    const instructions = new Instructions();
+    const introductions = new Introductions(works, attachments, instructions);
+    const workplaces = new Workplaces({
+      repositories,
+      works,
+      tell: (work) => announcer.workMoved(work),
+      log,
+    });
+    const agents = new AgentPool({
       runtime,
       works,
-      modelChoice,
-      heavyPrograms,
-      (work) => new AgentReports(work, reportParts),
+      modelChoice: new ModelChoice(model),
+      heavy: heavyPrograms,
+      workplaces,
+      introductionOf: (work) => introductions.of(work),
+      listenerOf: (work) => new AgentReports(work, reportParts),
       log,
-    );
+    });
+    const followThrough = new FollowThrough(agents, repositories, files, log);
     const moves = new Moves(
       database,
-      { works, entries, mailbox, instructions: new Instructions(), clock, ids },
+      { works, entries, mailbox, instructions, clock, ids },
       limit,
       announcer,
-      new FollowThrough(agents, worktrees, files, log),
+      followThrough,
       holds,
       holdWatch,
+      repositories,
     );
     const reportParts: ReportParts = {
       moves,
       works,
+      repositories,
       handoffs,
       attachments,
       worktreeFiles: new WorktreeFiles(),
@@ -217,37 +319,34 @@ export class TFlowServer {
       clock,
     };
 
-    const board = new Board({
-      moves,
-      works,
-      flows,
-      issues,
-      worktrees,
-      uploads,
-      attachments,
-      newWork: new NewWork(ids, clock),
-    });
+    const newWork = new NewWork(ids, clock);
+    const board = new Board({ moves, works, flows, uploads, attachments, newWork });
     const input = new Input();
+    const passes = new Passes(clock);
     const routes: ServedRoutes = {
       behindTheKey: [
-        new ProjectRoutes(project, baseBranch, question),
-        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, settings.agents.model), input),
-        new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
-        new IssueRoutes(issues, input),
+        new ProjectRoutes(project, repositories, input),
+        new TrustRoutes(repositories, answers, project, input),
+        new RepositoryRoutes(repositories, openings, flows, input),
+        new PassRoutes(passes),
+        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), repositories, input),
+        new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
+        new IssueRoutes(repositories, input),
         new WorkRoutes(
           {
             board,
             gate: new Gate(moves, handoffs),
-            controls: new AgentControls(moves),
+            controls: new AgentControls(moves, workplaces),
             handoffs,
             history: new WorkHistory(entries),
             views,
           },
+          repositories,
           input,
         ),
         new SessionRoutes(
           new Sessions(entries, mailbox),
-          new Conversation(moves, mailbox, messages, uploads, ids),
+          new Conversation(moves, mailbox, messages, uploads, ids, workplaces),
           board,
           views,
           input,
@@ -256,10 +355,8 @@ export class TFlowServer {
         new EventRoutes(stream, input),
         ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
       ],
-      beforeTheTrust: [new TrustRoutes(question, project, announcer)],
-      withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns)],
+      withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns, changes)],
     };
-    const passes = new Passes(clock);
     const errors = new ErrorReplies(log);
     const http = new HttpServer(
       routes,
@@ -267,69 +364,72 @@ export class TFlowServer {
       new WebApp(errors),
       new OwnAddress(),
       new KeyGuard(key, passes),
-      trust,
+      changes,
+      input,
     );
 
-    const begin = async () => {
-      await new Restoration(moves, works, takeover).restore();
-      holdWatch.follow(holds.find(), () => {
-        moves
-          .make((move) => move.endHold())
-          .catch((error) =>
-            log.error('The agents that waited for a limit could not go on.', error),
-          );
-      });
-    };
-
-    await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write(), question.read()]);
-    if (trust.isGiven) await begin();
+    // First of all, since it may be refused, and since the board may get what it had kept before.
+    const opened = startedIn && (await openings.open(startedIn.directory, startedIn.files));
+    const read = Promise.all(
+      repositories.all
+        .filter((repository) => repository !== opened?.repository)
+        .flatMap((repository) => [repository.checkGit(), repository.readAnew()]),
+    );
+    await Promise.all([checks.make(), heavyPrograms.write()]);
+    const restoration = new Restoration(moves, works, takeover, workplaces, log);
+    await repositories.begin({
+      toTakeUp: (ready) => restoration.toTakeUp(ready),
+      gone: async (repository) => {
+        await followThrough.letGo(works.ofRepository(repository).map(({ id }) => id));
+        // The places its agents held are free, and whoever queues for one elsewhere gets it now.
+        await moves.make(() => undefined);
+      },
+      changed: (otherwise) => announcer.repositoriesChanged(otherwise),
+    });
+    await read;
+    repositories
+      .readNames()
+      .catch((error) => log.error('What the repositories are called could not be read.', error));
+    holdWatch.follow(holds.find(), () => {
+      moves
+        .make((move) => move.endHold())
+        .catch((error) => log.error('The agents that waited for a limit could not go on.', error));
+    });
     flows.follow((reading) => announcer.flowsChanged(reading));
     plan.follow(runtime, () => announcer.projectIfChanged());
-    heavy.follow((works) => announcer.heavyMoved(works));
+    heavy.follow((moved) => announcer.heavyMoved(moved));
     const url = await http.listen(port);
-    return new TFlowServer(
-      url,
-      trust,
-      passes,
-      http,
-      agents,
-      flows,
-      plan,
-      heavy,
-      holdWatch,
-      database,
-    );
-  }
-
-  /** True until the human has said that they trust the repository: the app asks them. */
-  get asksForTrust(): boolean {
-    return !this.trust.isGiven;
+    const parts = { flows, repositories, plan, heavy, holdWatch, http, agents, database };
+    return new TFlowServer(url, opened, passes, parts);
   }
 
   /** An address that opens the app with the key, for one browser and for a short while. */
   addressForOneBrowser(): string {
-    return `${this.url}/?pass=${this.passes.issue()}`;
+    const { opened } = this;
+    return addressOf(this.url, { pass: this.passes.issue(), in: opened?.repository.id ?? null });
   }
 
   /** Stops serving, and ends every agent with the server. What they were doing is saved already. */
   async stop(): Promise<void> {
-    this.flows.close();
-    this.plan.stop();
-    this.heavy.close();
-    this.holdWatch.stop();
-    await this.http.close();
-    await this.agents.stopAll();
-    this.database.close();
+    const { flows, repositories, plan, heavy, holdWatch, http, agents, database } = this.parts;
+    flows.close();
+    repositories.stop();
+    plan.stop();
+    heavy.close();
+    holdWatch.stop();
+    await http.close();
+    await agents.stopAll();
+    database.close();
   }
 
   /** Claude's runtime is loaded only where it runs: tests with puppets never pay for it. */
-  private static async claude(served: Served, machine: Machine): Promise<AgentRuntime> {
+  private static async claude(
+    home: HomeFolder,
+    { agents: { permissions, heavy } }: Settings,
+    machine: Machine,
+    filesFor: (work: string) => string,
+  ): Promise<AgentRuntime> {
     const { ClaudeRuntime } = await import('../agents/claude/claude-runtime.js');
-    const setup = {
-      permissions: served.settings.agents.permissions,
-      readable: [served.state.files],
-      heavy: served.settings.agents.heavy,
-    };
-    return new ClaudeRuntime(setup, machine, served.repository.root);
+    return new ClaudeRuntime({ permissions, heavy }, machine, home.path, filesFor);
   }
 }

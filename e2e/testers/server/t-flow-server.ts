@@ -2,7 +2,7 @@ import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { ApiClient } from '../api/api-client.js';
-import type { TempProject } from '../project/temp-project.js';
+import type { Place } from '../project/temp-project.js';
 
 /** The command a developer runs: `t-flow start`, `t-flow status`, `t-flow stop`. */
 const cliEntry = fileURLToPath(new URL('../../../packages/server/bin/t-flow.js', import.meta.url));
@@ -18,12 +18,49 @@ export interface CommandResult {
   stderr: string;
 }
 
-/** Runs the `t-flow` command in a project and waits for it to end. */
+/** What a start came to. */
+export interface StartResult extends CommandResult {
+  /** True when it became a server, which listened. False: it said something and ended. */
+  serves: boolean;
+}
+
+/** Runs the `t-flow` command in a folder and waits for it to end. */
 export class TFlowCli {
-  constructor(private readonly project: TempProject) {}
+  constructor(private readonly place: Pick<Place, 'directory' | 'environment'>) {}
 
   run(...args: string[]): Promise<CommandResult> {
     return this.execute(process.execPath, [cliEntry, ...args]);
+  }
+
+  /**
+   * Types `t-flow start` where a server may run already, and gives what it came to. A start that
+   * points at a server ends by itself. One that becomes a server is ended as soon as it listens: a
+   * test that wants a server starts a `TFlowServer`.
+   */
+  start(...options: string[]): Promise<StartResult> {
+    const typed = ['start', '--port', '0', ...options];
+    const child = spawn(process.execPath, [cliEntry, ...typed], {
+      cwd: this.place.directory,
+      env: this.place.environment,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const result: StartResult = { exitCode: 1, stdout: '', stderr: '', serves: false };
+    const tooLong = setTimeout(() => child.kill('SIGKILL'), START_TIMEOUT_MS);
+    child.stderr.on('data', (chunk: Buffer) => {
+      result.stderr += chunk.toString();
+    });
+    child.stdout.on('data', (chunk: Buffer) => {
+      result.stdout += chunk.toString();
+      if (result.serves || !LISTENING.test(result.stdout)) return;
+      result.serves = true;
+      child.kill('SIGTERM');
+    });
+    return new Promise((resolve) => {
+      child.once('close', (exitCode) => {
+        clearTimeout(tooLong);
+        resolve({ ...result, exitCode: exitCode ?? 1 });
+      });
+    });
   }
 
   /** Types a line in a shell, as a developer does who was told what to type. */
@@ -36,7 +73,7 @@ export class TFlowCli {
       execFile(
         program,
         args,
-        { cwd: this.project.directory, env: this.project.environment, timeout: START_TIMEOUT_MS },
+        { cwd: this.place.directory, env: this.place.environment, timeout: START_TIMEOUT_MS },
         (error, stdout, stderr) => {
           const exitCode = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
           resolve({ exitCode, stdout, stderr });
@@ -58,14 +95,22 @@ export interface StartOptions {
   opensBrowser: boolean;
   /** Whether the developer trusts the repository as soon as it has started, as the app asks. */
   trusts: boolean;
+  /** The `t-flow` command that is typed: that of today, or of an earlier version. */
+  program: string;
 }
 
 /** How a test's server is started unless the test says otherwise. */
-const AS_USUAL: StartOptions = { allowBypass: false, opensBrowser: false, trusts: true };
+const AS_USUAL: StartOptions = {
+  allowBypass: false,
+  opensBrowser: false,
+  trusts: true,
+  program: cliEntry,
+};
 
 /**
- * The T-Flow server of one test, started as a developer starts it: `t-flow start` in the
- * repository. A test can stop it cleanly, or kill it as a crash or a power cut would.
+ * The T-Flow server of one test, started as a developer starts it: `t-flow start` in a
+ * repository, or in any other folder. A test can stop it cleanly, or kill it as a crash or a power
+ * cut would.
  */
 export class TFlowServer {
   private process: ChildProcess | undefined;
@@ -76,7 +121,7 @@ export class TFlowServer {
   private readonly options: StartOptions;
 
   constructor(
-    private readonly project: TempProject,
+    private readonly place: Place,
     options: Partial<StartOptions> = {},
   ) {
     this.options = { ...AS_USUAL, ...options };
@@ -88,7 +133,7 @@ export class TFlowServer {
     return this.address;
   }
 
-  /** The address that opens the app with its key: `http://localhost:<port>/?key=<key>`. */
+  /** The address that opens the app with its key, as it is printed: `http://localhost:<port>/?key=…`. */
   get urlWithKey(): string {
     if (!this.addressWithKey) throw new Error('The T-Flow server has not started.');
     return this.addressWithKey;
@@ -97,6 +142,11 @@ export class TFlowServer {
   /** The key every request to the API needs. */
   get key(): string {
     return new URL(this.urlWithKey).searchParams.get('key') ?? '';
+  }
+
+  /** The repository it was started in, as the address it printed names it. `null`: it names none. */
+  get openedIn(): string | null {
+    return new URL(this.urlWithKey).searchParams.get('in');
   }
 
   /** The cookie a browser keeps the key in, and by which every caller shows it. */
@@ -119,14 +169,15 @@ export class TFlowServer {
     const typed = ['start', '--port', port];
     if (!this.options.opensBrowser) typed.push('--no-open');
     if (this.options.allowBypass) typed.push('--allow-bypass');
-    const child = spawn(process.execPath, [cliEntry, ...typed], {
-      cwd: this.project.directory,
-      env: this.project.environment,
+    const child = spawn(process.execPath, [this.options.program, ...typed], {
+      cwd: this.place.directory,
+      env: this.place.environment,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.process = child;
     [this.address, this.addressWithKey] = await this.waitUntilListening(child);
-    if (this.options.trusts) await new ApiClient(this).trust();
+    const { id } = this.place;
+    if (this.options.trusts && id !== null) await new ApiClient(this).in(id).trust();
   }
 
   /** A clean stop: the server is asked to end, and ends. */

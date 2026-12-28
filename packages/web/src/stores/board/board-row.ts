@@ -1,5 +1,6 @@
 import type { Work } from '@t-flow/contract';
 import { type ModelNames, ModelReading } from '../models/model-reading';
+import type { Hold } from '../repositories/repositories-store';
 import { addressOfWork } from '../router/route';
 import { spell, stopwatch, timeOf, timeOfDay } from '../time/spans';
 import type { Timeline } from '../timeline/timeline';
@@ -22,6 +23,8 @@ export type RowAction =
       /** `primary` is the human's move, `plain` a quiet button, `quiet` one shown only on hover. */
       weight: 'primary' | 'plain' | 'quiet';
     }
+  /** The work waits for the human to trust its repository. */
+  | { kind: 'trust' }
   /** The quiet button shown on hover while the agent works: message it. */
   | { kind: 'message' }
   | { kind: 'none' };
@@ -29,6 +32,8 @@ export type RowAction =
 /** The live line under a row's step, and how it is toned. */
 export interface LiveLine {
   text: string;
+  /** The whole of it for a pointer resting on it, where a row may be too narrow for what matters. */
+  inFull: string | null;
   tone: '' | 'is-you' | 'is-fail' | 'is-quiet';
 }
 
@@ -47,6 +52,10 @@ export class BoardRow {
     return this.reading.work;
   }
 
+  private get hold(): Hold | null {
+    return this.reading.isOnHold ? this.reading.hold : null;
+  }
+
   get id(): string {
     return this.work.id;
   }
@@ -57,6 +66,11 @@ export class BoardRow {
 
   get href(): string {
     return addressOfWork(this.work.id);
+  }
+
+  /** The id of the repository the work is in. */
+  get repository(): string {
+    return this.work.repository;
   }
 
   get tone(): Tone {
@@ -86,18 +100,22 @@ export class BoardRow {
   }
 
   get live(): LiveLine | null {
+    if (this.hold) {
+      const { inWords } = this.hold;
+      return { text: inWords, inFull: inWords, tone: 'is-quiet' };
+    }
     const text = this.work.live;
     if (text === null) return null;
     switch (this.tone) {
       case 'fail':
-        return { text, tone: 'is-fail' };
+        return { text, inFull: null, tone: 'is-fail' };
       case 'you':
-        return { text, tone: 'is-you' };
+        return { text, inFull: null, tone: 'is-you' };
       case 'held':
-        return { text, tone: 'is-quiet' };
+        return { text, inFull: null, tone: 'is-quiet' };
       case 'agent':
       case 'done':
-        return { text, tone: '' };
+        return { text, inFull: null, tone: '' };
       default:
         return this.tone satisfies never;
     }
@@ -113,6 +131,7 @@ export class BoardRow {
 
   /** The clock at the right of a row, and the word under it. */
   get clock(): { value: string; label: string } {
+    if (this.hold) return { value: '–', label: 'on hold' };
     const waited = stopwatch(this.reading.waitedFor ?? 0);
     const inStep = stopwatch(this.reading.inStepFor ?? 0);
     switch (this.work.state) {
@@ -138,6 +157,7 @@ export class BoardRow {
 
   /** What the row's Pause button is for. `null`: there is no agent at the work, nor is one to come. */
   get pauses(): 'the agent' | 'the work' | null {
+    if (this.hold) return null;
     switch (this.work.state) {
       case 'working':
       case 'asking':
@@ -150,6 +170,7 @@ export class BoardRow {
   }
 
   get action(): RowAction {
+    if (this.hold) return { kind: this.hold.why === 'not-trusted' ? 'trust' : 'none' };
     switch (this.work.state) {
       case 'waiting':
         return this.reading.hasHandoffToJudge

@@ -25,6 +25,8 @@ export class IssueLookupStore {
   constructor(
     private readonly api: Pick<TFlowApi, 'issue'>,
     private readonly clock: Pick<Clock, 'after'>,
+    /** The id of the repository whose issue a number is, if that has to be said. */
+    private readonly repository: () => string | null,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -37,6 +39,11 @@ export class IssueLookupStore {
     this.asked += 1;
     this.isLookingUp = text.trim() !== '';
     if (this.isLookingUp) this.cancel = this.clock.after(PAUSE_BEFORE_LOOKUP, this.lookUp);
+  }
+
+  /** Looks again for what is typed: the same number is another issue in another repository. */
+  again(): void {
+    this.write(this.typed);
   }
 
   /** Forgets what was typed and found, for a form that opens afresh. */
@@ -52,7 +59,7 @@ export class IssueLookupStore {
   private lookUp = async (): Promise<void> => {
     const asked = this.asked;
     try {
-      const preview = await this.api.issue(this.typed.trim());
+      const preview = await this.api.issue(this.typed.trim(), this.repository());
       if (asked === this.asked) this.found(preview, null);
     } catch (error) {
       const problem = error instanceof ApiRefusal ? error.message : 'GitHub could not be asked.';

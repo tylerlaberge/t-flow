@@ -47,6 +47,22 @@ function repositoryOfTheRemote() {
   }
 }
 
+/** An issue asked for by its number is one of the folder's own repository, whichever that is. */
+function numberIsAll(reference) {
+  return /^#?\d+$/.test(String(reference));
+}
+
+/** The address with the repository of the folder in it. A folder without a remote changes nothing. */
+function ofThisRepository(url) {
+  try {
+    const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' });
+    const [, name] = /github\.com[:/](.+?)(\.git)?\s*$/.exec(remote) ?? [];
+    return name ? url.replace('quietloop/switchyard', name) : url;
+  } catch {
+    return url;
+  }
+}
+
 /** `412`, `#412` and `https://github.com/owner/repo/issues/412` all name issue 412. */
 function numberOf(reference) {
   const match = /(\d+)\/?$/.exec(String(reference ?? ''));
@@ -71,8 +87,10 @@ if (group === 'issue' && command === 'view') {
   const issue = state.issues.find((candidate) => candidate.number === number);
   if (!issue)
     fail(`GraphQL: Could not resolve to an Issue with the number of ${number}. (repository.issue)`);
+  const url = numberIsAll(subject(rest)) ? ofThisRepository(issue.url) : issue.url;
   print({
     ...issue,
+    url,
     labels: issue.labels.map((name) => ({ name })),
     comments: Array.from({ length: issue.comments }, (_, index) => ({ id: `comment-${index}` })),
   });

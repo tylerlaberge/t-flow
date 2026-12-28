@@ -241,6 +241,17 @@ describe('what is true of the whole app, drawn', () => {
     expect(words).toContain('2 gates are still open.');
     expect(words).toContain('1 agent waits for you: it was in the middle of a command.');
   });
+
+  test('nobody is told that nothing was lost, once a worktree is gone', async () => {
+    const world = new World();
+    world.project.restored = { resumed: 1, waitingOnYou: 0, gatesOpen: 0, lost: 2 };
+
+    const { words } = await open('/', world);
+
+    expect(words).not.toContain('Nothing was lost.');
+    expect(words).toContain('2 agents cannot go on: their worktrees are gone.');
+    expect(words).toContain('1 agent resumed from its last saved step.');
+  });
 });
 
 describe('a step that is the human’s alone, drawn', () => {

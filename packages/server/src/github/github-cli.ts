@@ -2,6 +2,7 @@ import type { IssuePreview, PullRequest } from '@t-flow/contract';
 import type { z } from 'zod';
 import { Refusal } from '../errors/refusal.js';
 import type { Commands } from '../system/commands.js';
+import type { Repository } from '../workspace/repository.js';
 import { IssueOutput, PullRequestOutput } from './gh-output.js';
 import type { IssueReference } from './issue-reference.js';
 
@@ -13,6 +14,8 @@ export type Issue = Omit<IssuePreview, 'branch'>;
 
 /** The exit code `gh` ends with when nobody is signed in. */
 const NOT_SIGNED_IN = 4;
+/** How long GitHub gets, over the network, to give what is asked. */
+const ANSWERS_WITHIN_MS = 60_000;
 const REPOSITORY_OF_ISSUE = /github\.com\/([^/]+\/[^/]+)\/issues\//;
 const NO_SUCH_ISSUE = /could not resolve to an issue|not found/i;
 
@@ -20,10 +23,8 @@ const NO_SUCH_ISSUE = /could not resolve to an issue|not found/i;
 export class GitHubCli {
   constructor(
     private readonly commands: Commands,
-    /** The repository's top folder: `gh` reads the remote of the folder it runs in. */
+    /** A folder to run `gh` in when what is asked is of no repository. */
     private readonly directory: string,
-    /** `owner/name`, to name the repository when an issue is not found in it. */
-    private readonly repositoryName: string,
   ) {}
 
   async access(): Promise<GitHubAccess> {
@@ -32,25 +33,26 @@ export class GitHubCli {
     return status.exitCode === 0 ? 'signed-in' : 'signed-out';
   }
 
-  async issue(reference: IssueReference): Promise<Issue> {
-    const viewed = await this.gh(
-      'issue',
-      'view',
-      reference.forGh,
-      '--json',
-      'number,title,body,state,url,labels,comments',
-    );
+  /** An issue of a repository, or of the one that a link names. */
+  async issue(
+    reference: IssueReference,
+    { root, name }: Pick<Repository, 'root' | 'name'>,
+  ): Promise<Issue> {
+    const repository = reference.repository ?? name;
+    const fields = 'number,title,body,state,url,labels,comments';
+    // `gh` reads the remote of the folder it runs in.
+    const viewed = await this.ghIn(root, 'issue', 'view', reference.forGh, '--json', fields);
     if (!viewed.ran) throw this.notInstalled();
     if (viewed.exitCode === NOT_SIGNED_IN || /gh auth login/.test(viewed.stderr)) {
       throw this.signedOut();
     }
-    if (viewed.exitCode !== 0) throw this.unreadable(reference, viewed.stderr);
+    if (viewed.exitCode !== 0) throw this.unreadable(reference, repository, viewed.stderr);
     const issue = this.printed(IssueOutput, viewed.stdout);
     if (!issue) {
       throw new Refusal('github_unavailable', 'gh printed an issue T-Flow could not read.');
     }
     return {
-      repository: REPOSITORY_OF_ISSUE.exec(issue.url)?.[1] ?? this.repositoryOf(reference),
+      repository: REPOSITORY_OF_ISSUE.exec(issue.url)?.[1] ?? repository,
       number: issue.number,
       title: issue.title,
       body: issue.body ?? '',
@@ -75,7 +77,11 @@ export class GitHubCli {
   }
 
   private gh(...args: string[]) {
-    return this.commands.run('gh', args, { cwd: this.directory });
+    return this.ghIn(this.directory, ...args);
+  }
+
+  private ghIn(directory: string, ...args: string[]) {
+    return this.commands.run('gh', args, { cwd: directory, within: ANSWERS_WITHIN_MS });
   }
 
   /** What `gh` printed, read as the JSON it should be. `null`: it is something else. */
@@ -106,16 +112,9 @@ export class GitHubCli {
     }
   }
 
-  private repositoryOf(reference: IssueReference): string {
-    return reference.repository ?? this.repositoryName;
-  }
-
-  private unreadable(reference: IssueReference, stderr: string): Refusal {
+  private unreadable(reference: IssueReference, repository: string, stderr: string): Refusal {
     if (NO_SUCH_ISSUE.test(stderr)) {
-      return new Refusal(
-        'issue_not_found',
-        `No issue #${reference.number} in ${this.repositoryOf(reference)}.`,
-      );
+      return new Refusal('issue_not_found', `No issue #${reference.number} in ${repository}.`);
     }
     return new Refusal('github_unavailable', `gh could not read the issue: ${stderr.trim()}`);
   }

@@ -115,8 +115,8 @@ export class WorkPage {
   }
 
   /**
-   * The value of one fact: Issue, Flow, Model, Cycle, Branch, Worktree, Pull request, Tokens, Context. The
-   * facts are a description list, so a value is the `dd` after the `dt` that names it.
+   * The value of one fact: Repository, Issue, Flow, Model, Cycle, Branch, Worktree, Pull request, Tokens,
+   * Context. The facts are a description list, so a value is the `dd` after the `dt` that names it.
    */
   fact(name: string): Locator {
     return this.details('Facts')

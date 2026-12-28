@@ -25,17 +25,21 @@ export class PuppetRoutes extends Routes {
   }
 
   register(app: FastifyInstance): void {
-    app.post('/puppet/agents/:id/acts', (request): Promise<PuppetActResult> => {
-      const work = this.board.get(this.input.workId(request.params));
-      const act = this.input.read(PuppetActSchema, request.body);
-      const puppet = this.runtime.agentOf(work.id);
-      if (!puppet) {
-        throw new Refusal('not_working', `"${work.title}" has no agent at work on it now.`);
-      }
-      return puppet.perform(act);
-    });
+    app.post(
+      '/puppet/agents/:id/acts',
+      { config: { about: 'work' } },
+      (request): Promise<PuppetActResult> => {
+        const work = this.board.get(this.input.workId(request.params));
+        const act = this.input.read(PuppetActSchema, request.body);
+        const puppet = this.runtime.agentOf(work.id);
+        if (!puppet) {
+          throw new Refusal('not_working', `"${work.title}" has no agent at work on it now.`);
+        }
+        return puppet.perform(act);
+      },
+    );
 
-    app.post('/puppet/plan', (request) => {
+    app.post('/puppet/plan', { config: { about: 'anywhere' } }, (request) => {
       this.runtime.planUses(this.input.read(PuppetPlanSchema, request.body).usage);
       return {};
     });
@@ -45,7 +49,7 @@ export class PuppetRoutes extends Routes {
       return { asked, waiting };
     });
 
-    app.post('/puppet/flow-writer/answers', (request) => {
+    app.post('/puppet/flow-writer/answers', { config: { about: 'anywhere' } }, (request) => {
       this.runtime.writer.answer(this.input.read(PuppetAnswerSchema, request.body));
       return {};
     });

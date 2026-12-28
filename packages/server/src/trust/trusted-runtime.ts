@@ -7,17 +7,25 @@ import {
   type RuntimeCheck,
   type WritingRequest,
 } from '../agents/agent-runtime.js';
-import type { Trust } from './trust.js';
+
+/** Who says whether Claude may be started. Each throws when it may not. */
+export interface Permit {
+  /** To write a text, in no repository. */
+  toWrite(): void;
+  /** To work, in this very worktree. */
+  toWorkOn(assignment: Pick<AgentAssignment, 'work' | 'worktree'>): Promise<void>;
+}
 
 /**
- * A runtime that starts no agent in a repository the human does not trust, and has nothing written
- * there. Nothing should ask it to, since nothing on the board moves before the trust: this is the
- * one door every call to Claude comes through, and it is shut whatever else goes wrong.
+ * A runtime that starts no agent in a repository the human does not trust or that is not there, and
+ * in nothing but a worktree of that repository. Nothing should ask it to, since nothing there moves
+ * on the board: this is the one door every call to Claude comes through, and it is shut whatever
+ * else goes wrong.
  */
 export class TrustedRuntime extends AgentRuntime {
   constructor(
     private readonly runtime: AgentRuntime,
-    private readonly trust: Pick<Trust, 'check'>,
+    private readonly permit: Permit,
   ) {
     super();
   }
@@ -26,8 +34,8 @@ export class TrustedRuntime extends AgentRuntime {
     return this.runtime.check();
   }
 
-  models(): Promise<Models> {
-    return this.runtime.models();
+  models(directory: string | null): Promise<Models> {
+    return this.runtime.models(directory);
   }
 
   followPlan(told: (usage: PlanUsage | null) => void): () => void {
@@ -35,12 +43,12 @@ export class TrustedRuntime extends AgentRuntime {
   }
 
   async write(request: WritingRequest, until: AbortSignal): Promise<string> {
-    this.trust.check();
+    this.permit.toWrite();
     return this.runtime.write(request, until);
   }
 
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {
-    this.trust.check();
+    await this.permit.toWorkOn(assignment);
     return this.runtime.start(assignment, listener);
   }
 
@@ -49,7 +57,7 @@ export class TrustedRuntime extends AgentRuntime {
     reference: string,
     listener: AgentListener,
   ): Promise<AgentSession> {
-    this.trust.check();
+    await this.permit.toWorkOn(assignment);
     return this.runtime.resume(assignment, reference, listener);
   }
 }

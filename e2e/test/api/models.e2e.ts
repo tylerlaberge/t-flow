@@ -172,7 +172,7 @@ test.describe('a flow that names a model', () => {
     project,
   }) => {
     const before = await works.add('Bump Node to 22', { flow: 'chore' });
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
 
     await project.writeFlows(file.replace('model: haiku', 'model: sonnet'));
 
@@ -186,7 +186,7 @@ test.describe('a flow that names a model', () => {
     api,
     project,
   }) => {
-    const file = await project.read('.t-flow/flows.yaml');
+    const file = await project.readFlows();
 
     await project.writeFlows(file.replace('model: haiku', "model: ''"));
 

@@ -28,7 +28,7 @@ const WHAT_TO_DO: Record<ApiFailure, string> = {
   overloaded: 'Claude is overloaded just now. Retry in a moment.',
   invalid_request: 'Claude refused the request as not valid.',
   model_not_found:
-    'This account cannot use the model. It was picked for this work, or it is named in the flow in .t-flow/flows.yaml or in agents.model of .t-flow/settings.yaml.',
+    'This account cannot use the model. It was picked for this work, or it is named in the flow in ~/.t-flow/flows.yaml or in agents.model of ~/.t-flow/settings.yaml.',
   server_error: 'Claude’s servers failed. Retry in a moment.',
   unknown: 'Claude’s API failed.',
   max_output_tokens:
@@ -36,6 +36,9 @@ const WHAT_TO_DO: Record<ApiFailure, string> = {
   cloud_credential_error:
     'The cloud credentials Claude Code uses are missing or have run out. Renew them, then retry.',
 };
+
+/** Whether these words of Claude Code's say that it does not have the session it was to go on from. */
+export const saysThereIsNoSession = (said: string) => /no conversation found/i.test(said);
 
 /** Says what went wrong with an agent in words a person can act on. */
 export class FailureWords {

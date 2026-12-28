@@ -14,7 +14,7 @@ export interface RailGroup {
 /** The rail beside an open piece of work: the board's bands, each work folded to two lines. */
 export class Rail {
   constructor(
-    private readonly bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'doneToday'>,
+    private readonly bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'onHold' | 'doneToday'>,
     private readonly openId: string,
   ) {}
 
@@ -23,6 +23,7 @@ export class Rail {
     const groups = [
       this.group('Needs you', true, this.bands.needsYou),
       this.group('In flight', false, this.bands.inFlight),
+      this.group('On hold', false, this.bands.onHold),
     ];
     return groups.filter((group) => group.items.length > 0);
   }

@@ -193,6 +193,20 @@
 .tf-trust code {
   color: var(--tf-fg-0);
 }
+/* What the human has to know to say whether it is one of theirs. */
+.tf-trust__known {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--tf-fg-1);
+  border: 1px solid var(--tf-line-3);
+}
+.tf-trust__known b {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
 .tf-trust__group {
   display: grid;
   gap: 8px;
@@ -344,6 +358,10 @@
 .tf-add__refusal {
   font-size: var(--tf-text-sm);
   color: var(--tf-fail);
+}
+.tf-add__lacks {
+  font-size: var(--tf-text-sm);
+  color: var(--tf-you);
 }
 .tf-composer__refusal {
   padding: 0 12px 6px;
@@ -644,6 +662,10 @@
   color: var(--tf-fg-2);
 }
 
+.tf-flow__unknown {
+  color: var(--tf-you);
+}
+
 /* A button that is off stays so under the pointer, and a box that is off looks it. */
 .tf-btn--chrome[disabled]:hover {
   color: var(--tf-fg-3);
@@ -718,4 +740,22 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: start;
+}
+/* Work on a board of several repositories: which one it is in, where that is not the one you are in. */
+.tf-row__repository {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tf-row__repository > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf-whead__hold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--tf-s-5) var(--tf-s-3);
+  color: var(--tf-fg-1);
 }

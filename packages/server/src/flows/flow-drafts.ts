@@ -22,10 +22,17 @@ export class FlowDrafts {
     private readonly model: string | null,
   ) {}
 
-  /** `until` is aborted when nobody waits for the draft any more. */
-  async write(described: DescribeFlow, until: AbortSignal): Promise<FlowDraft> {
+  /**
+   * `repository`: the name of the one the human asks from, for a flow that is to be for it alone. `null`:
+   * they are in none. `until` is aborted when nobody waits for the draft any more.
+   */
+  async write(
+    described: DescribeFlow,
+    repository: string | null,
+    until: AbortSignal,
+  ): Promise<FlowDraft> {
     const { flows } = this.flows.current();
-    const request = new FlowRequest(described, flows);
+    const request = new FlowRequest(described, flows, repository);
     let refused: RefusedAnswer | null = null;
     for (let answers = 0; answers < MOST_ANSWERS; answers += 1) {
       const answer = await this.runtime.write(

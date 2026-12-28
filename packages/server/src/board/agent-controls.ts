@@ -1,5 +1,6 @@
 import type { WorkState } from '@t-flow/contract';
 import type { Moves } from '../moves/moves.js';
+import type { Workplaces } from '../repositories/workplaces.js';
 import { CAN_BE_PAUSED } from '../work/agent-run.js';
 import type { Work } from '../work/work.js';
 import type { WorkRecord } from '../work/work-record.js';
@@ -10,7 +11,10 @@ import type { WorkRecord } from '../work/work-record.js';
  * all of them: pause and resume whatever can be.
  */
 export class AgentControls {
-  constructor(private readonly moves: Moves) {}
+  constructor(
+    private readonly moves: Moves,
+    private readonly workplaces: Pick<Workplaces, 'toTryAgain'>,
+  ) {}
 
   pause(id: string): Promise<WorkRecord> {
     return this.with(id, (work) => work.pause());
@@ -37,8 +41,10 @@ export class AgentControls {
     return this.with(id, (work) => work.interrupt());
   }
 
-  retry(id: string): Promise<WorkRecord> {
-    return this.with(id, (work) => work.retry());
+  /** The worktree of the work is made anew first, when it is gone and there is a branch to make it from. */
+  async retry(id: string): Promise<WorkRecord> {
+    const workplace = await this.workplaces.toTryAgain(id);
+    return this.with(id, (work) => work.retry(workplace));
   }
 
   startNow(id: string): Promise<WorkRecord> {

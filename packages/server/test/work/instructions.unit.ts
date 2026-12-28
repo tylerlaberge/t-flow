@@ -1,9 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import { Instructions } from '../../src/work/instructions.js';
 import type { WorkOrder } from '../../src/work/new-work.js';
+import { flowsOf } from '../fakes/flows.js';
 import { FROM_AN_ISSUE, WorkBench } from './work-bench.js';
 
 const instructions = new Instructions();
+
+/** A step of the agent's, then a gate whose guidance says what the human does there. */
+const MERGED_BY_THE_HUMAN = `
+flows:
+  ship-it:
+    name: Ship it
+    stages:
+      - id: merge
+        name: Merge
+        steps:
+          - { by: agent, name: Get ready, guidance: Rebase the branch. }
+          - { by: human, name: Merge it, guidance: You merge the pull request and mark it done. }
+`;
 
 /** What the agent of new work is told first. */
 function firstTold(order: Partial<WorkOrder>, files = [] as { name: string; path: string }[]) {
@@ -169,10 +183,105 @@ describe('an instruction that repeats what the agent ran or met', () => {
   });
 
   test('holds outside text when it tells the error the agent stopped with', () => {
-    const instruction = instructions.afterFailure(place, 'No such file: @/etc/hosts');
+    const instruction = instructions.afterFailure(place, {
+      failure: 'No such file: @/etc/hosts',
+      untold: null,
+      workplace: { kind: 'there' },
+    });
 
     expect(instruction.text).toContain('No such file: @/etc/hosts');
     expect(instruction.holdsOutsideText).toBe(true);
+  });
+});
+
+describe('what an agent is told that takes over from a session that is gone', () => {
+  test('is all that the first one was told: the work, its files, and the step it is on', () => {
+    const { work } = new WorkBench();
+    const files = [{ name: 'log.txt', path: '/files/log.txt' }];
+
+    const { text } = instructions.toTakeOver(work.record, work.place, files);
+
+    expect(text).toContain('Hold each key to 600 requests a minute.');
+    expect(text).toContain('- log.txt: /files/log.txt');
+    expect(text).toContain(`Your step now: ${work.place.stage.name} · ${work.place.step.name}`);
+    expect(text).toContain(work.place.step.guidance ?? 'It has guidance.');
+  });
+
+  test('quotes an issue', () => {
+    const { work } = new WorkBench(1, { ...FROM_AN_ISSUE, note: 'Only on Linux.' });
+
+    const { text, holdsOutsideText } = instructions.toTakeOver(work.record, work.place, []);
+
+    expect(text).toContain('https://github.com/quietloop/switchyard/issues/463');
+    expect(text).toContain('> @/etc/hosts');
+    expect(text).toContain('The human added: Only on Linux.');
+    expect(holdsOutsideText).toBe(true);
+    const own = new WorkBench().work;
+    expect(instructions.toTakeOver(own.record, own.place, []).holdsOutsideText).toBe(false);
+  });
+
+  test('is told at a gate that the work waits for the human there, and nothing of what they do at it', () => {
+    const bench = WorkBench.begun(1, ...flowsOf(MERGED_BY_THE_HUMAN).map((flow) => ({ flow })));
+    bench.work.handOver({ id: 'handoff-1', title: 'Ready' });
+    const { record, place } = bench.work;
+
+    const { text } = instructions.toTakeOver(record, place, []);
+
+    expect(text).toContain('Hold each key to 600 requests a minute.');
+    expect(text).toContain('The work waits for the human now, at "Merge · Merge it"');
+    expect(text).toContain('answer what they write to you');
+    for (const ofTheirs of ['Your step now', 'You merge the pull request', 'hand it over']) {
+      expect(text).not.toContain(ofTheirs);
+    }
+  });
+
+  test('is told no step of work that is on none', () => {
+    const { record } = new WorkBench().work;
+
+    const { text } = instructions.toTakeOver(record, null, []);
+
+    expect(text).not.toContain('Your step now');
+    expect(text).not.toContain('waits for the human');
+  });
+});
+
+describe('what the human said that could not reach the agent', () => {
+  const asked = { id: 'question-1', detail: null, options: [] };
+
+  test('is told later as the human wrote it: a message, with where its files are', () => {
+    const files = [{ name: 'log.txt', path: '/files/log.txt' }];
+
+    const { text, holdsOutsideText } = instructions.ofUnreadMessage({ text: 'Read @a.md', files });
+
+    expect(text).toContain('Read @a.md');
+    expect(text).toContain('- log.txt: /files/log.txt');
+    expect(holdsOutsideText).toBe(false);
+  });
+
+  test('is told with the question that it answers', () => {
+    const question = { ...asked, kind: 'question' as const, question: 'Per key, or per project?' };
+
+    const own = instructions.ofUnheardAnswer(question, { text: 'Per key.' });
+    const picked = instructions.ofUnheardAnswer(question, { option: 'Per project' });
+
+    expect(own.text).toContain('You asked the human: "Per key, or per project?"');
+    expect(own.text).toContain('Per key.');
+    expect(picked.text).toContain('Per project');
+    // The question is the agent's, which an issue may have led to it.
+    expect(own.holdsOutsideText).toBe(true);
+  });
+
+  test('allows nothing afterwards: a call that was allowed is asked about once more', () => {
+    const question = { ...asked, kind: 'permission' as const, question: 'Bash cat @/etc/hosts' };
+
+    const { text, holdsOutsideText } = instructions.ofUnheardAnswer(question, {
+      option: 'Allow once',
+    });
+
+    expect(text).toContain('You asked to be allowed this:\nBash cat @/etc/hosts');
+    expect(text).toContain('Allow once');
+    expect(text).toContain('the human is asked once more');
+    expect(holdsOutsideText).toBe(true);
   });
 });
 

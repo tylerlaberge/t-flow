@@ -1,4 +1,5 @@
 import type {
+  Answer,
   ContextUsage,
   Flow,
   PullRequest,
@@ -13,6 +14,8 @@ import type { Instruction, KeptQuestion } from '../agents/agent-runtime.js';
 export interface OpenQuestion extends KeptQuestion {
   /** The id of the transcript entry that shows the question. `null`: the agent simply stopped. */
   entry: string | null;
+  /** What the human answered, while the work waits for a place to go on with it. */
+  answer?: Answer | undefined;
 }
 
 /** When a step began and was completed, in the current cycle. */
@@ -24,6 +27,8 @@ export interface StepTime {
 /** Everything T-Flow keeps of one piece of work. */
 export interface WorkRecord {
   id: string;
+  /** The id of the repository it is in, for good. */
+  repository: string;
   title: string;
   description: string;
   /** What the human added for the agent when adding the work. */
@@ -41,8 +46,13 @@ export interface WorkRecord {
   /** The handoff the open gate judges, when the step before the gate was the agent's. */
   gateHandoff: string | null;
   question: OpenQuestion | null;
-  /** What its agent will be told once it has a place: set while the work waits for one. */
+  /**
+   * What its agent will be told once it has a place, while the work waits for one. Of any other work:
+   * what its agent could not be told, and is once the work is tried again, resumed or taken up.
+   */
   briefing: Instruction | null;
+  /** What changed that its agent was not told of. It hears it with the next instruction. */
+  notice: string | null;
   failure: string | null;
   /** The last thing its agent said on this step. */
   said: string | null;
@@ -55,6 +65,8 @@ export interface WorkRecord {
    * reset, or trying all the same. `null`: neither.
    */
   planLimit: 'waits' | 'tries' | null;
+  /** True while its agent holds a place that the human gave it beyond the limit. */
+  overLimit: boolean;
   /** Its place in the queue: the lowest starts first. `null`: not queued. */
   queueTicket: number | null;
   branch: string;

@@ -82,6 +82,19 @@ flows:
   });
 });
 
+describe('the flows of a file', () => {
+  test('are in the order they are written in, though the id of one is a number', () => {
+    const flow =
+      '{ name: Go, stages: [{ name: Go, steps: [{ name: Go, by: agent, guidance: Go. }] }] }';
+    const flows = flowsOf(
+      `flows:\n  quick: ${flow}\n  404: ${flow}\n  close: ${flow}\n  "7": ${flow}\n`,
+    );
+
+    expect(flows.map(({ id }) => id)).toEqual(['quick', '404', 'close', '7']);
+    expect(flows.find((one) => one.default)?.id).toBe('quick');
+  });
+});
+
 describe('a flows file with no flows', () => {
   test.each([
     ['an empty file', ''],

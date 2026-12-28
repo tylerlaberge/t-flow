@@ -1,5 +1,6 @@
 import type { Actor, QuestionKind, StepProgress, Work } from '@t-flow/contract';
 import { FlowShape, type StepInFlow } from '../flows/flow-shape';
+import type { Hold } from '../repositories/repositories-store';
 import { timeOf } from '../time/spans';
 import { STANDINGS, type Standing } from './work-standing';
 
@@ -37,6 +38,8 @@ export class WorkReading {
   constructor(
     readonly work: Work,
     readonly now: number,
+    /** What keeps anything from happening to it. `null`: nothing does. */
+    readonly hold: Hold | null = null,
   ) {
     this.shape = new FlowShape(work.flow);
   }
@@ -51,6 +54,11 @@ export class WorkReading {
 
   get isDone(): boolean {
     return this.work.state === 'done';
+  }
+
+  /** True for work that would go on, or wait on the human, if its repository let it. */
+  get isOnHold(): boolean {
+    return this.hold !== null && !this.isDone;
   }
 
   /** The step the work is at, as its flow defines it. `null` once the work is done. */
@@ -82,6 +90,7 @@ export class WorkReading {
 
   /** Whose work it is now, as a color: the agent's, the human's, failed, held back, or over. */
   get tone(): Tone {
+    if (this.isOnHold) return 'held';
     if (this.work.state === 'failed') return 'fail';
     if (this.work.state === 'done') return 'done';
     if (this.work.needsYou) return 'you';
@@ -90,6 +99,7 @@ export class WorkReading {
 
   /** The tag that says whose turn it is: Agent, You, Failed, Queued, Paused, Done. */
   get turn(): Turn {
+    if (this.isOnHold) return { label: 'On hold', tone: 'none' };
     switch (this.work.state) {
       case 'failed':
         return { label: 'Failed', tone: 'fail' };

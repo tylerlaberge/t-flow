@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Refusal } from '../errors/refusal.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import type { Repositories } from '../repositories/repositories.js';
 import type { FlowDrafts } from './flow-drafts.js';
 import type { FlowsFile } from './flows-file.js';
 import { LoneFlow } from './lone-flow.js';
@@ -29,11 +30,12 @@ const DescribeFlowBody = z.object({
 
 const AddFlowBody = z.object({ yaml: Yaml });
 
-/** `/api/flows`: the flows the repository configures, having Claude draft one, and adding it. */
+/** `/api/flows`: the flows the developer configures, having Claude draft one, and adding it. */
 export class FlowsRoutes extends Routes {
   constructor(
     private readonly flows: FlowsFile,
     private readonly drafts: FlowDrafts,
+    private readonly repositories: Pick<Repositories, 'namedOrOnly'>,
     private readonly input: Input,
   ) {
     super();
@@ -42,15 +44,23 @@ export class FlowsRoutes extends Routes {
   register(app: FastifyInstance): void {
     app.get('/api/flows', (): Flows => this.flows.current());
 
-    app.post('/api/flows/drafts', (request, reply): Promise<FlowDraft> => {
-      const { description, revises } = this.input.read(DescribeFlowBody, request.body);
-      // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
-      const gone = new AbortController();
-      reply.raw.once('close', () => gone.abort());
-      return this.drafts.write({ description, ...(revises && { revises }) }, gone.signal);
-    });
+    app.post(
+      '/api/flows/drafts',
+      { config: { about: 'anywhere' } },
+      (request, reply): Promise<FlowDraft> => {
+        const { description, revises } = this.input.read(DescribeFlowBody, request.body);
+        const asked = this.repositories.namedOrOnly(this.input.repository(request.query));
+        // Claude is told nothing that a repository says of itself before the human trusts it.
+        const repository = asked?.trust.isGiven ? asked.record.name : null;
+        // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
+        const gone = new AbortController();
+        reply.raw.once('close', () => gone.abort());
+        const described = { description, ...(revises && { revises }) };
+        return this.drafts.write(described, repository, gone.signal);
+      },
+    );
 
-    app.post('/api/flows', (request, reply): Flow => {
+    app.post('/api/flows', { config: { about: 'anywhere' } }, (request, reply): Flow => {
       const reading = LoneFlow.read(this.input.read(AddFlowBody, request.body).yaml);
       if (!reading.valid) {
         const { message, issues } = reading.problem;

@@ -31,7 +31,7 @@ const LinkLostBanner = observer(function LinkLostBanner() {
   );
 });
 
-/** Shown once the server is back with the work an earlier one left: nothing was lost. */
+/** Shown once the server is back with the work an earlier one left, and with what of it was lost. */
 const RestoredBanner = observer(function RestoredBanner() {
   const { shell } = useStores();
   const report = shell.restored;
@@ -41,7 +41,14 @@ const RestoredBanner = observer(function RestoredBanner() {
       <Icon name="save" className="tf-banner__icon" />
       <p className="tf-banner__body">
         <span className="tf-banner__title">Restored</span>
-        The server stopped and came back. Nothing was lost.
+        The server stopped and came back.{report.lost === null && ' Nothing was lost.'}
+        {report.lost && (
+          <>
+            {' '}
+            <strong className="is-you">{report.lost.lead}</strong>
+            {report.lost.rest}
+          </>
+        )}
         {report.resumed && (
           <>
             {' '}

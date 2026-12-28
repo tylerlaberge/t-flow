@@ -1,6 +1,6 @@
 import { expect, test } from '../../testers/fixtures.js';
 
-// The Flows view shows what `.t-flow/flows.yaml` configures, read only: each flow drawn as a
+// The Flows view shows what `~/.t-flow/flows.yaml` configures, read only: each flow drawn as a
 // timeline, then a table of its steps with who does each, what the agent is told, and where a
 // request for changes returns. To change a flow the developer edits the file.
 
@@ -156,16 +156,13 @@ test.describe('the flows file', () => {
 
     await app.flows.copyPath.click();
 
-    await expect.poll(() => app.clipboard()).toBe(project.path('.t-flow/flows.yaml'));
+    await expect.poll(() => app.clipboard()).toBe(project.flowsPath);
   });
 
   test('a saved change shows without a reload', async ({ app, project }) => {
     await app.openFlows();
     await expect(app.flows.names).toHaveCount(3);
-    const renamed = (await project.read('.t-flow/flows.yaml')).replace(
-      'name: Quick fix',
-      'name: Small fix',
-    );
+    const renamed = (await project.readFlows()).replace('name: Quick fix', 'name: Small fix');
 
     await project.writeFlows(renamed);
 

@@ -34,7 +34,7 @@ export class KeyGuard {
     if (new KeyCookie(port).shownIn(cookie).some((shown) => this.key.matches(shown))) return;
     throw new Refusal(
       'no_key',
-      'T-Flow answers only who has its key. Run t-flow status in the repository, and open the address it prints.',
+      'T-Flow answers only who has its key. Run t-flow status, and open the address it prints.',
     );
   }
 

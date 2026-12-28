@@ -4,7 +4,7 @@ const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 /**
  * The cookie a browser keeps the key in. Every port of `localhost` shares its cookies, so the
- * name holds the port: the servers of two repositories do not overwrite each other's.
+ * name holds the port: two servers, of two home folders, do not overwrite each other's.
  */
 export class KeyCookie {
   private readonly name: string;

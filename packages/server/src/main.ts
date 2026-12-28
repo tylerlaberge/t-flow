@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { CommandLine } from './cli/command-line.js';
 import { ProcessTerminal } from './cli/terminal.js';
 import { ChildProcessCommands } from './system/child-process-commands.js';
@@ -19,6 +20,7 @@ const commandLine = new CommandLine(
   {
     directory: process.cwd(),
     environment: process.env,
+    userHome: homedir(),
     terminal: new ProcessTerminal(),
     commands,
   },

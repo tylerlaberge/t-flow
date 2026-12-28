@@ -8,6 +8,7 @@ import type {
 } from '@t-flow/contract';
 import type {
   FileForAgent,
+  Instruction,
   QuestionDraft,
   ReachedLimit,
   Todo,
@@ -18,6 +19,7 @@ import type { Place } from '../flows/flow-course.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
 import type { IdGenerator } from '../system/id-generator.js';
+import type { Workplace } from '../workspace/workspace.js';
 import { AgentRun } from './agent-run.js';
 import { Exchange, type MessageToRead } from './exchange.js';
 import type { FollowUps } from './follow-ups.js';
@@ -135,12 +137,34 @@ export class Work {
     this.exchange.awaitsReply(INTERRUPTED);
   }
 
-  retry(): void {
-    this.run.retry();
+  /** `workplace`: where its agent can work now. */
+  retry(workplace: Workplace = { kind: 'there' }): void {
+    this.run.retry(workplace);
   }
 
-  fail(message: string): void {
-    this.run.fail(message);
+  /** Where its agent is from now on, whom the human writes to at a gate. */
+  isAt(workplace: Workplace): void {
+    this.run.isAt(workplace);
+  }
+
+  /** `untold`: what its agent was to be told, when it could not even be reached. */
+  fail(message: string, untold: Instruction | null = null): void {
+    this.run.fail(message, untold);
+  }
+
+  /** No agent runs in its repository now, so its own was not told this. It is once the work is taken up. */
+  couldNotHear(untold: Instruction): void {
+    this.run.couldNotHear(untold);
+  }
+
+  /** Its agent was at it when the server stopped, and has no worktree to go on in. */
+  lostItsWorktree(why: string): void {
+    this.run.lostItsWorktree(why);
+  }
+
+  /** Its agent goes on in a new session, and was told this to begin with. */
+  startsOver(told: string): void {
+    this.exchange.startsOver(told);
   }
 
   /** Claude refused its agent: a limit of the plan is reached. */
@@ -153,9 +177,9 @@ export class Work {
     this.run.goOnAfterLimit(sure);
   }
 
-  /** Picks the work up after the server stopped. */
-  recover(): void {
-    this.run.recover();
+  /** Picks the work up after the server stopped. `hasPlace`: whether there is one for an agent at work. */
+  recover(hasPlace = true): void {
+    this.run.recover(hasPlace);
   }
 
   /** The work leaves the board: its agent goes, with the place it held, and its worktree. */
@@ -213,6 +237,15 @@ export class Work {
 
   answer(answer: Answer): void {
     this.exchange.answer(answer);
+    this.run.hasAnAnswer();
+  }
+
+  /**
+   * There is something for its agent to read. An agent that stopped and waited for just that goes on
+   * with it, or queues for a place to do so.
+   */
+  hasMail(): void {
+    if (this.state === 'asking' && !this.canRead) this.run.queue();
   }
 
   get canRead(): boolean {
@@ -221,6 +254,7 @@ export class Work {
 
   read(message: MessageToRead): void {
     this.exchange.read(message);
+    this.run.hasAnAnswer();
     this.run.triesAgain();
   }
 

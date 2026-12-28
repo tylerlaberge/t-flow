@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import type { Machine } from '../server/t-flow-server.js';
-import { type CommandSetting, NOT_RUNNING, type Outcome } from './command.js';
+import type { CommandSetting, Outcome } from './command.js';
 import { SettingsCommand } from './settings.command.js';
 import { StartCommand } from './start.command.js';
 import { StatusCommand } from './status.command.js';
@@ -10,7 +10,8 @@ import { StopCommand } from './stop.command.js';
 
 const USAGE = `T-Flow runs several Claude Code agents through staged work, with you at every gate.
 
-Run it in a git repository:
+There is one board, for every repository you work in. Run it in a git repository to put that one
+on the board, or anywhere to see your work:
   t-flow start [--port <number>] [--no-open]   start the server, and open the app
                [--allow-bypass]                let agents run with no permission checks,
                                                when the settings say bypass
@@ -35,9 +36,7 @@ export class CommandLine {
       return await this.dispatch(command, rest);
     } catch (error) {
       if (!(error instanceof CannotStart)) throw error;
-      // Outside a repository there is no server to speak of: status and stop say just that.
-      if (command === 'status' || command === 'stop') this.setting.terminal.say(NOT_RUNNING);
-      else this.setting.terminal.complain(error.message);
+      this.setting.terminal.complain(error.message);
       return 1;
     }
   }

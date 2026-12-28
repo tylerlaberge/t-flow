@@ -30,8 +30,8 @@ function viewOf(route: Route): ReactNode {
 
 /**
  * The app: the frame that is the same on every view, the view the address names, and the dialogs.
- * A browser without the key gets none of it, and is told how to get the key. In a repository the
- * human does not trust yet, the question whether they do takes the place of every other dialog.
+ * A browser without the key gets none of it, and is told how to get the key. While the human is
+ * asked whether they trust a repository, that question takes the place of every other dialog.
  */
 export const App = observer(function App({ stores }: { stores: AppStores }) {
   if (stores.link.hasNoKey) {

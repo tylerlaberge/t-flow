@@ -6,8 +6,19 @@ import type { FlowOption } from '../../stores/add-work/flow-choice-store';
 
 /** The flows to pick from, each drawn with its own shape. One flow is no choice. */
 export const FlowPicker = observer(function FlowPicker() {
-  const { flowChoice } = useStores().addWork;
+  const { flowChoice, lacksFlow } = useStores().addWork;
   const options = flowChoice.options;
+
+  if (lacksFlow !== null) {
+    return (
+      <div className="tf-field">
+        <span className="tf-field__label">Flow</span>
+        <p className="tf-add__lacks" role="alert">
+          No flow is for {lacksFlow} yet. Add one on the Flows page, or pick another repository.
+        </p>
+      </div>
+    );
+  }
 
   if (options.length === 0) {
     return flowChoice.flow ? (
