@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -10,7 +10,13 @@ describe('T-Flow as a Claude Code plugin', () => {
 
     expect(root).not.toBeNull();
     expect(existsSync(join(root ?? '', '.claude-plugin', 'plugin.json'))).toBe(true);
-    expect(existsSync(join(root ?? '', 'skills', 'tdd', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(root ?? '', 'skills', 'flow-state', 'SKILL.md'))).toBe(true);
+  });
+
+  test('gives Claude Code one skill, the one that starts T-Flow: how tests are written is the developer’s own to say', () => {
+    const root = new PluginRoot(import.meta.dirname).find() ?? '';
+
+    expect(readdirSync(join(root, 'skills'))).toEqual(['flow-state']);
   });
 
   test('is nowhere when no folder above holds one: T-Flow installed without its repository', () => {
