@@ -1,7 +1,15 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ApiClient } from '../api/api-client.js';
-import type { Attachment, EntryOf, Link, Usage, Work } from '../api/types.js';
+import type {
+  Attachment,
+  ContextUsage,
+  EntryOf,
+  Link,
+  PlanUsage,
+  Usage,
+  Work,
+} from '../api/types.js';
 
 export interface ToolCall {
   /** The tool's name, as Claude Code names it: Bash, Read, Edit, Agent. */
@@ -143,6 +151,11 @@ export class PuppetAgent {
     return this.act({ act: 'usage', ...usage });
   }
 
+  /** Says how full its context is now. */
+  fillsContext(context: ContextUsage): Promise<void> {
+    return this.act({ act: 'context', ...context });
+  }
+
   /** Says it runs with this model from now on, as Claude Code does when it changes to another by itself. */
   runsWith(model: string): Promise<void> {
     return this.act({ act: 'run-with', model });
@@ -191,5 +204,10 @@ export class PuppetAgents {
 
   of(work: Pick<Work, 'id'>): PuppetAgent {
     return new PuppetAgent(this.api, work.id);
+  }
+
+  /** Has Claude say how much of the plan's limits is used now. `null`: there is no plan. */
+  planUses(usage: PlanUsage | null): Promise<void> {
+    return this.api.post('/puppet/plan', { usage });
   }
 }

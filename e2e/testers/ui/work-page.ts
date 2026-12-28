@@ -62,6 +62,11 @@ export class WorkPage {
     return this.header.getByRole('button', { name: 'Resume', exact: true });
   }
 
+  /** How full the agent's context is, as a meter: `ctx 23%`. */
+  get context(): Locator {
+    return this.header.getByRole('meter', { name: 'Context' });
+  }
+
   /** The menu of what is rarely done: stop and discard. */
   get more(): Locator {
     return this.header.getByRole('button', { name: /^More/ });
@@ -110,7 +115,7 @@ export class WorkPage {
   }
 
   /**
-   * The value of one fact: Issue, Flow, Model, Cycle, Branch, Worktree, Pull request, Tokens. The
+   * The value of one fact: Issue, Flow, Model, Cycle, Branch, Worktree, Pull request, Tokens, Context. The
    * facts are a description list, so a value is the `dd` after the `dt` that names it.
    */
   fact(name: string): Locator {

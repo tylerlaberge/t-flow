@@ -187,6 +187,15 @@ export interface Work {
   attachments: number;
   model: WorkModel;
   usage: Usage;
+  /** How full the agent's context is. `null` until the agent has said it. */
+  context: ContextUsage | null;
+}
+
+/** How much of what an agent can hold in mind at once is taken. */
+export interface ContextUsage {
+  tokens: number;
+  /** How many tokens fit. */
+  window: number;
 }
 
 export interface Usage {
@@ -302,10 +311,25 @@ export interface Project {
   needsYou: number;
   checks: StartupCheck[];
   usageToday: Usage;
+  /** What is used of the Claude plan's limits. `null` without a plan, as with an API key. */
+  planUsage: PlanUsage | null;
   /** When this server started. */
   startedAt: string;
   /** Set when this server took over work that an earlier one left. */
   restored: { resumed: number; waitingOnYou: number; gatesOpen: number } | null;
+}
+
+/** The limits of a Claude plan that every agent counts against. `null`: Claude does not say. */
+export interface PlanUsage {
+  fiveHour: LimitUsage | null;
+  week: LimitUsage | null;
+}
+
+export interface LimitUsage {
+  /** How much is used, from 0 to 100. */
+  percent: number;
+  /** When it starts again from nothing. */
+  resetsAt: string | null;
 }
 
 export interface Upload {

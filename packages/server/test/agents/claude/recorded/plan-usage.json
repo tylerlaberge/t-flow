@@ -1,0 +1,20 @@
+{
+  "subscription_type": "max",
+  "rate_limits_available": true,
+  "rate_limits": {
+    "five_hour": {
+      "utilization": 28,
+      "utilization_precise": 27.7,
+      "resets_at": "2026-12-28T05:40:00+00:00"
+    },
+    "seven_day": {
+      "utilization": 40,
+      "utilization_precise": 39.6,
+      "resets_at": "2026-12-29T18:00:00+00:00"
+    },
+    "seven_day_opus": null,
+    "seven_day_sonnet": null,
+    "extra_usage": { "is_enabled": false, "monthly_limit": null, "used_credits": null }
+  },
+  "behaviors": null
+}

@@ -43,6 +43,20 @@ test.describe('a real agent', () => {
     expect((await api.work(work.id)).usage.inputTokens).toBeGreaterThan(0);
   });
 
+  test('says how full its context is, and how much of the Claude plan is used', async ({ api }) => {
+    const work = await api.addWork({ description: 'Write a greeting' });
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    const { context } = await api.work(work.id);
+    const { planUsage } = await api.project();
+
+    expect(context?.tokens).toBeGreaterThan(0);
+    expect(context?.window).toBeGreaterThanOrEqual(200_000);
+    // Without a plan, on an API key, there are no limits to read: this test needs a plan.
+    expect(planUsage?.fiveHour?.percent).toBeGreaterThanOrEqual(0);
+    expect(planUsage?.week?.percent).toBeGreaterThanOrEqual(0);
+  });
+
   test('is told the human’s note when a gate is approved, and acts on it', async ({
     api,
     works,

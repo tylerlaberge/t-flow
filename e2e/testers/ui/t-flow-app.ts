@@ -90,6 +90,11 @@ export class TFlowApp {
     return this.page.getByRole('contentinfo');
   }
 
+  /** How much of one of the Claude plan's limits is used, as a meter in the status bar. */
+  limit(name: '5-hour limit' | 'Weekly limit'): Locator {
+    return this.statusBar.getByRole('meter', { name });
+  }
+
   /** The banner shown while the server cannot be reached. */
   get linkLost(): Locator {
     return this.page.getByRole('alert').filter({ hasText: 'Link lost' });

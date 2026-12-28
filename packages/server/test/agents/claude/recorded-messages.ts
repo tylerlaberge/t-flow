@@ -17,6 +17,20 @@ export function offeredModels(): ModelInfo[] {
   return JSON.parse(readFileSync(join(folder, 'models.json'), 'utf8'));
 }
 
+/** One limit of a plan, as Claude Code tells it. */
+interface ToldLimit {
+  utilization: number | null;
+  resets_at: string | null;
+}
+
+/** How much of a plan's limits is used, in the shape Claude Code answers it. */
+export function planUsageAnswer(): {
+  rate_limits_available: boolean;
+  rate_limits: { five_hour: ToldLimit; seven_day: ToldLimit };
+} {
+  return JSON.parse(readFileSync(join(folder, 'plan-usage.json'), 'utf8'));
+}
+
 /** A shorter exchange written by hand, in the shape Claude Code sends it, by its name. */
 export function recorded(
   name: 'edit' | 'failedCommand' | 'subagent' | 'todos' | 'notSignedIn',
