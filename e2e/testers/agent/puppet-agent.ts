@@ -44,6 +44,12 @@ export interface Todo {
   state: 'done' | 'current' | 'pending';
 }
 
+/** A limit of the Claude plan that lets no agent go on before it resets. */
+export interface ReachedLimit {
+  which: '5-hour' | 'weekly';
+  resetsAt: string;
+}
+
 /** A tool call the agent has started and not finished. */
 export class RunningTool {
   constructor(
@@ -149,6 +155,14 @@ export class PuppetAgent {
   /** Stops with an error it cannot recover from. */
   fails(message: string): Promise<void> {
     return this.act({ act: 'fail', message });
+  }
+
+  /**
+   * Is refused by Claude because a limit of the plan is reached, which ends its turn. Claude says
+   * which limit and when it resets, or neither.
+   */
+  reachesLimit(limit: ReachedLimit | null): Promise<void> {
+    return this.act({ act: 'reach-limit', limit });
   }
 
   /** Reports what its work has cost so far. */

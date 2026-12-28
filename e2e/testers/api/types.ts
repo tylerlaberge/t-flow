@@ -259,6 +259,8 @@ export type Marker =
   | 'resumed'
   | 'interrupted'
   | 'server-restarted'
+  | 'limit-reached'
+  | 'limit-reset'
   | 'failed'
   | 'retried'
   | 'done';
