@@ -261,3 +261,36 @@ test.describe('a real agent that finishes the last step', () => {
     await expect.poll(() => project.worktrees()).toEqual([]);
   });
 });
+
+test.describe('a real Claude, asked for a flow', () => {
+  test('writes one that T-Flow can run, from a description in three sentences', async ({ api }) => {
+    test.setTimeout(SLOW.timeout);
+
+    const draft = await api.draftFlow({
+      description:
+        'A bug fix. The agent reproduces the bug in a failing test, then fixes it. I look the fix over, and when I ask for changes the agent fixes it again.',
+    });
+
+    const steps = draft.flow.stages.flatMap((stage) => stage.steps);
+    expect(steps.filter((step) => step.by === 'agent').length).toBeGreaterThanOrEqual(2);
+    expect(steps.at(-1)?.by).toBe('human');
+    expect(steps.every((step) => step.by === 'human' || step.guidance.length > 0)).toBe(true);
+  });
+
+  test('and what it wrote is added to the flows file, where work can follow it', async ({
+    api,
+  }) => {
+    test.setTimeout(SLOW.timeout);
+    const draft = await api.draftFlow({
+      description:
+        'A one-off task I describe in words. The agent does it and I confirm the result.',
+    });
+
+    const added = await api.addFlow(draft);
+
+    const { flows, problem } = await api.flows();
+    expect(problem).toBeNull();
+    expect(flows.map((flow) => flow.id)).toContain(added.id);
+    expect(added.input).toBe('description');
+  });
+});

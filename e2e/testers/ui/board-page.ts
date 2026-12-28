@@ -82,6 +82,17 @@ export class BoardPage {
     return this.section('Done today').getByRole('button', { name: /Done today/ });
   }
 
+  // A repository with no flows yet
+
+  get noFlowsHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'No flows yet.' });
+  }
+
+  /** The button of the empty board that opens the Add a flow form. */
+  get emptyAddFlow(): Locator {
+    return this.page.getByRole('main').getByRole('button', { name: 'Add a flow' });
+  }
+
   // The first run, before any work
 
   get emptyHeading(): Locator {

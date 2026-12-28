@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
 import { PuppetAgents } from './agent/puppet-agent.js';
+import { PuppetFlowWriter } from './agent/puppet-flow-writer.js';
 import { ApiClient } from './api/api-client.js';
 import { WorkDriver } from './flow/work-driver.js';
 import type { SlowChecks } from './project/slow-checks.js';
@@ -18,7 +19,7 @@ import { TFlowApp } from './ui/t-flow-app.js';
 
 /** What a test may set with `test.use({ ... })` before its project is made. */
 export interface Options {
-  /** The file of `fixtures/flows` the project starts with. `null`: T-Flow has never run here. */
+  /** The file of `fixtures/flows` the project starts with. `null`: it has no flows file. */
   flows: string | null;
   /**
    * What the default flow of that file takes. The fixtures' flows name no input, so they take
@@ -60,6 +61,8 @@ export interface Testers {
   api: ApiClient;
   /** The agents, with the test holding their strings. */
   agents: PuppetAgents;
+  /** Claude as the writer of flows, with the test saying what it writes. */
+  flowWriter: PuppetFlowWriter;
   /** Adds work and walks it to where a test begins. */
   works: WorkDriver;
   /** The slow checks that agents run, with the test holding each open. */
@@ -150,6 +153,10 @@ export const test = base.extend<Testers & Options>({
 
   agents: async ({ api }, use) => {
     await use(new PuppetAgents(api));
+  },
+
+  flowWriter: async ({ api }, use) => {
+    await use(new PuppetFlowWriter(api));
   },
 
   works: async ({ api, agents }, use) => {
