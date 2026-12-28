@@ -1,4 +1,5 @@
 import { rm } from 'node:fs/promises';
+import { ApiClient } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
 import type { TempProject } from '../../testers/project/temp-project.js';
 
@@ -103,5 +104,19 @@ test.describe('a partial clone of your own, which has git fetch what it lacks', 
 
     expect(work.state).toBe('working');
     expect(await project.gitIn(work, 'status', '--porcelain')).toBe('');
+  });
+});
+
+test.describe('with Claude Code, which T-Flow starts there to ask who is signed in', () => {
+  test('none is run either', async ({ project, idleServer }) => {
+    await setTraps(project);
+    await project.write('.t-flow/settings.yaml', 'agents:\n  runtime: claude\n');
+
+    // Claude Code itself is started here, signed in to nothing, before the server listens.
+    await idleServer.start();
+    const { models } = await new ApiClient(idleServer).models();
+
+    expect(models.length).toBeGreaterThan(0);
+    expect(await sprung(project)).toEqual([]);
   });
 });

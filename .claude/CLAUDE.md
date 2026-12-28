@@ -196,6 +196,8 @@ claude plugin validate .
 
 15. **Nothing of an agent runs before the trust.** No agent starts, no setting or server of the
     repository is loaded, and nothing on the board changes, until the human trusts the repository.
+    git is asked things before that, and its config is the repository's: `Git` fetches nothing, and
+    only `thatFetches`, which makes worktrees, may.
     A route that changes something is refused by its method, so a `GET` must only read. It is one
     question for a repository: it is not asked again when the repository's files change, and the
     README says so.
