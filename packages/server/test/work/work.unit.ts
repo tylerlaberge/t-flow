@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Refusal } from '../../src/errors/refusal.js';
-import { WorkBench } from './work-bench.js';
+import { FROM_AN_ISSUE, WorkBench } from './work-bench.js';
 
 /** The code of the refusal that `act` is met with. */
 function refusalOf(act: () => void): string | undefined {
@@ -35,6 +35,28 @@ describe('new work', () => {
     expect(whileQueued).toEqual({ state: 'queued', told: [] });
     expect(bench.work.state).toBe('working');
     expect(bench.told[0]).toContain('Build · Write it');
+  });
+});
+
+describe('work from an issue', () => {
+  test('has its agent told that the first instruction holds outside text, and no later one', () => {
+    const bench = WorkBench.begun(1, FROM_AN_ISSUE);
+
+    bench.work.handOver({ id: 'handoff-1', title: 'Written' });
+
+    expect(bench.instructed.map((instruction) => instruction.holdsOutsideText)).toEqual([
+      true,
+      false,
+    ]);
+    expect(bench.instructed.map((instruction) => instruction.text)).toEqual(bench.told);
+  });
+
+  test('that queues still knows it when its agent starts', () => {
+    const bench = WorkBench.begun(0, FROM_AN_ISSUE);
+
+    bench.work.start();
+
+    expect(bench.instructed).toMatchObject([{ holdsOutsideText: true }]);
   });
 });
 
