@@ -40,6 +40,16 @@
       "labels": [],
       "comments": 0,
       "createdAt": "2026-12-27T08:30:00Z"
+    },
+    {
+      "number": 464,
+      "title": "The delivery worker dies on an empty body",
+      "body": "It stops with this: ![the stack trace](https://pictures.example/trace.png?reader=1)",
+      "state": "OPEN",
+      "url": "https://github.com/quietloop/switchyard/issues/464",
+      "labels": [],
+      "comments": 0,
+      "createdAt": "2026-12-27T09:10:00Z"
     }
   ]
 }

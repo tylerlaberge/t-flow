@@ -31,9 +31,11 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/events.e2e.ts` | The stream that keeps the app live |
 | `test/api/usage.e2e.ts` | What is used of the Claude plan's limits, and how full an agent's context is |
 | `test/api/project.e2e.ts` | The repository, its settings and the checks at start-up |
+| `test/api/response-headers.e2e.ts` | What every answer tells the browser may be done with it |
 
 The UI tests say what the developer sees and does, in the words of the approved design
-(`design/mockup`). Start with `board`, `timeline` and `gates`.
+(`design/mockup`). Start with `board`, `timeline` and `gates`. Each of them also fails when the
+app needs something that its own Content-Security-Policy forbids.
 
 `test/live` runs a real Claude agent. It is small, slow, and off unless asked for.
 
