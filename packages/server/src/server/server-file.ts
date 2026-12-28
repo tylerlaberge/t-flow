@@ -7,7 +7,10 @@ import type { Repository } from '../workspace/repository.js';
 import { StateFolder } from './state-folder.js';
 
 const RunningServer = z.object({ pid: z.number().int().positive(), url: z.url() });
-const ProjectAnswer = z.object({ directory: z.string() });
+const ProjectAnswer = z.object({
+  directory: z.string(),
+  checks: z.array(z.object({ ok: z.boolean(), text: z.string() })),
+});
 
 /** The server of a repository: its process, and the address it serves. */
 type RunningServer = z.output<typeof RunningServer>;
@@ -22,6 +25,8 @@ export interface ServerNote extends RunningServer {
 export interface FoundServer extends RunningServer {
   /** The address that opens the app with its key. `null`: an earlier version runs, without one. */
   openAt: string | null;
+  /** What it found wrong as it started, each with how to put it right. */
+  failedChecks: string[];
 }
 
 /** How long a server that is said to run gets to answer for itself. */
@@ -58,8 +63,15 @@ export class ServerFile {
     const noted = await this.noted();
     if (!noted || !this.isAlive(noted.pid)) return null;
     const key = await this.keyFile.read();
-    if (!(await this.answersForThisRepository(noted.url, key))) return null;
-    return { ...noted, openAt: key?.addressOn(noted.url) ?? null };
+    const project = await this.projectAt(noted.url, key);
+    // A process id is used again in time, and a copy of the repository has a copy of the note: the
+    // process must also be a T-Flow of this repository.
+    if (!project || !(await this.repository.isCheckedOutIn(project.directory))) return null;
+    return {
+      ...noted,
+      openAt: key?.addressOn(noted.url) ?? null,
+      failedChecks: project.checks.filter((check) => !check.ok).map((check) => check.text),
+    };
   }
 
   /** True while a process with this id exists. */
@@ -81,21 +93,20 @@ export class ServerFile {
     }
   }
 
-  /**
-   * A process id is used again in time, and a copy of the repository has a copy of the note: the
-   * process must also be a T-Flow of this repository.
-   */
-  private async answersForThisRepository(url: string, key: ServerKey | null): Promise<boolean> {
+  /** The project as the server at this address tells it. `null`: none answers there. */
+  private async projectAt(
+    url: string,
+    key: ServerKey | null,
+  ): Promise<z.output<typeof ProjectAnswer> | null> {
     try {
       const cookie = new KeyCookie(Number(new URL(url).port));
       const answer = await fetch(new URL('/api/project', url), {
         headers: key ? { cookie: cookie.showing(key) } : {},
         signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
       });
-      const project = ProjectAnswer.safeParse(await answer.json());
-      return project.success && (await this.repository.isCheckedOutIn(project.data.directory));
+      return ProjectAnswer.safeParse(await answer.json()).data ?? null;
     } catch {
-      return false;
+      return null;
     }
   }
 }

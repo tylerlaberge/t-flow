@@ -228,11 +228,10 @@ link: it would write wherever the link leads.
 ### The key
 
 T-Flow runs commands and takes your word at every gate, so it answers only a browser that has the
-repository's key. `t-flow start` makes the key once, and opens the app with it: the address it
-prints on its second line, `http://localhost:4317/?key=…`. The browser keeps the key from then on,
-and the address goes on without it. In another browser, or when a page says that it has no key, open
-the address that `t-flow status` prints. Do not share that address: whoever opens it on this machine
-acts as you.
+repository's key. `t-flow start` makes the key once, and gives it to the browser it opens, which
+keeps it from then on. In another browser, or when a page says that it has no key, open the address
+with the key that `t-flow start` and `t-flow status` print: `http://localhost:4317/?key=…`. Do not
+share that address: whoever opens it on this machine acts as you.
 
 What the key does: another user of the machine, or a program that happens to find the port, gets
 nothing from T-Flow. An agent is not given the key, so it cannot approve its own work or allow its
@@ -268,7 +267,8 @@ The plugin runs these for you, and you can run them yourself in a repository:
 t-flow start [--port <number>] [--no-open]   start the server, and open the app
              [--allow-bypass]                let agents run with no permission checks,
                                              when the settings say bypass
-t-flow status                                say where the server is, and the address with its key
+t-flow status                                say where the server is, the address with its key,
+                                             and which checks failed when it started
 t-flow stop                                  stop the server
 t-flow settings                              print the settings in force
 ```

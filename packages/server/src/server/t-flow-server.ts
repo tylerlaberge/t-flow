@@ -1,4 +1,5 @@
 import { KeyGuard } from '../access/key-guard.js';
+import { Passes } from '../access/passes.js';
 import type { ServerKey } from '../access/server-key.js';
 import { AgentPool } from '../agents/agent-pool.js';
 import { AgentReports, type ReportParts } from '../agents/agent-reports.js';
@@ -101,6 +102,7 @@ export class TFlowServer {
   private constructor(
     /** `http://localhost:<port>`: the app and its API. */
     readonly url: string,
+    private readonly passes: Passes,
     private readonly http: HttpServer,
     private readonly agents: AgentPool,
     private readonly flows: FlowsFile,
@@ -234,13 +236,14 @@ export class TFlowServer {
       ],
       withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns)],
     };
+    const passes = new Passes(clock);
     const errors = new ErrorReplies(log);
     const http = new HttpServer(
       routes,
       errors,
       new WebApp(errors),
       new OwnAddress(),
-      new KeyGuard(key),
+      new KeyGuard(key, passes),
     );
 
     await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write()]);
@@ -254,7 +257,12 @@ export class TFlowServer {
     plan.follow(runtime, () => announcer.projectIfChanged());
     heavy.follow((works) => announcer.heavyMoved(works));
     const url = await http.listen(port);
-    return new TFlowServer(url, http, agents, flows, plan, heavy, holdWatch, database);
+    return new TFlowServer(url, passes, http, agents, flows, plan, heavy, holdWatch, database);
+  }
+
+  /** An address that opens the app with the key, for one browser and for a short while. */
+  addressForOneBrowser(): string {
+    return `${this.url}/?pass=${this.passes.issue()}`;
   }
 
   /** Stops serving, and ends every agent with the server. What they were doing is saved already. */

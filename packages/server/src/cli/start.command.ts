@@ -80,9 +80,10 @@ export class StartCommand {
     const warning = consent.warning(settings);
     if (warning) terminal.say(warning);
     terminal.say(`T-Flow is listening at ${server.url}`);
-    const address = key.addressOn(server.url);
-    terminal.say(openAt(address));
-    if (options.open) await new Browser(commands, repository.root).open(address);
+    terminal.say(openAt(key.addressOn(server.url)));
+    if (options.open) {
+      await new Browser(commands, repository.root).open(server.addressForOneBrowser());
+    }
     return 'serving';
   }
 

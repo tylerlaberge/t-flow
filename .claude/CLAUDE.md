@@ -74,10 +74,12 @@ its tool and input (`identityOf`), which T-Flow keeps with the question as its `
 with. The server fills them and the app reads them.
 
 **Only who has the key is answered.** Each repository has a `ServerKey`, made once and kept in the
-state folder. The address that `start` opens and `status` prints carries it to the browser, which
-keeps it in a cookie named for the port, and every route of the API asks for it. No agent is given
-it, so that an agent cannot take the human's place at a gate. A heavy command runs in an agent's
-shell and asks for its turn with a key of its own, `forTurns`, which opens that one route.
+state folder. The address that `start` and `status` print carries it to a browser, which keeps it in
+a cookie named for the port, and every route of the API asks for it. The browser that `start` opens
+is given one of the `Passes` instead, good once and for two minutes, since anyone can read the
+arguments of a running program. No agent is given the key, so that an agent cannot take the human's
+place at a gate. A heavy command runs in an agent's shell and asks for its turn with a key of its
+own, `forTurns`, which opens that one route.
 
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
