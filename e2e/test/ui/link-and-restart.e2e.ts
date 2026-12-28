@@ -62,10 +62,15 @@ test.describe('when the server is back', () => {
 
   test('Retry now links up without waiting', async ({ app, works, server }) => {
     await works.addAt('Approve the plan');
+    // The app tries again by itself every second or two. Its clock stands still from here on, so that
+    // never comes: what links it up is the button.
+    await app.page.clock.install();
     await app.openBoard();
+    await app.page.clock.pauseAt(new Date(Date.now() + 60_000));
     await server.stop();
     await expect(app.linkLost).toBeVisible();
     await server.start();
+    await expect(app.linkLost).toBeVisible();
 
     await app.linkLost.getByRole('button', { name: 'Retry now' }).click();
 
