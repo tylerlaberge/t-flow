@@ -1,3 +1,4 @@
+import type { WorkState } from '@t-flow/contract';
 import type { Instruction, ReachedLimit } from '../agents/agent-runtime.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
@@ -8,6 +9,9 @@ import type { Standing } from './standing.js';
 
 const NOT_ANSWERED =
   'Claude’s usage limit is reached, so your message was not answered. Send it again once the limit has reset.';
+
+/** The states in which there is an agent to pause, or work that would soon have one. */
+export const CAN_BE_PAUSED: WorkState[] = ['working', 'asking', 'queued'];
 
 /**
  * The agent's hold on a piece of work: when it starts, waits in the queue, is paused, fails,
@@ -58,13 +62,14 @@ export class AgentRun {
     this.start();
   }
 
+  /** Holds the work back until it is resumed, whether its agent is at it or it waits for one. */
   pause(): void {
     this.standing.mustBe(
-      ['working', 'asking'],
+      CAN_BE_PAUSED,
       'not_running',
-      'Only work whose agent is running can be paused.',
+      'Only work that an agent is on, or that waits for one, can be paused.',
     );
-    this.cutOff();
+    if (!this.standing.is('queued')) this.cutOff();
     this.transcript.marker('paused');
     this.standing.become('paused');
   }
@@ -84,6 +89,9 @@ export class AgentRun {
       this.record.command = null;
       this.record.resumed = true;
       this.takeUp(briefing);
+    } else if (this.record.briefing !== null) {
+      // It was queued when it was paused: its agent has yet to hear what it waited to be told.
+      this.takeUp(this.record.briefing);
     } else {
       this.takeUp(this.record.question ? null : this.instructions.afterPause(place));
     }

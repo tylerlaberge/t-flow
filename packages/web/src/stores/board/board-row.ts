@@ -22,8 +22,8 @@ export type RowAction =
       /** `primary` is the human's move, `plain` a quiet button, `quiet` one shown only on hover. */
       weight: 'primary' | 'plain' | 'quiet';
     }
-  /** The quiet pair shown on hover while the agent works: pause it, message it. */
-  | { kind: 'quick' }
+  /** The quiet button shown on hover while the agent works: message it. */
+  | { kind: 'message' }
   | { kind: 'none' };
 
 /** The live line under a row's step, and how it is toned. */
@@ -136,6 +136,19 @@ export class BoardRow {
     }
   }
 
+  /** What the row's Pause button is for. `null`: there is no agent at the work, nor is one to come. */
+  get pauses(): 'the agent' | 'the work' | null {
+    switch (this.work.state) {
+      case 'working':
+      case 'asking':
+        return 'the agent';
+      case 'queued':
+        return 'the work';
+      default:
+        return null;
+    }
+  }
+
   get action(): RowAction {
     switch (this.work.state) {
       case 'waiting':
@@ -153,7 +166,7 @@ export class BoardRow {
       case 'queued':
         return { kind: 'deed', label: 'Start now', deed: 'start-now', icon: null, weight: 'quiet' };
       case 'working':
-        return { kind: 'quick' };
+        return { kind: 'message' };
       case 'done':
         return { kind: 'none' };
       default:
