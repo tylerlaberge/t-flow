@@ -89,3 +89,15 @@ flows:
           - by: human
             name: Check the proof
             guidance: You check the attachment.
+
+  finish:
+    name: Finish
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Say hello
+            guidance: |
+              Do nothing at all: read no file and run no command. Hand the step over at once with the
+              title "said hello".

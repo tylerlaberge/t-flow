@@ -246,3 +246,18 @@ test.describe('a real agent, in auto mode', () => {
     expect(await works.file(work, 'color.txt')).toContain('Blue');
   });
 });
+
+test.describe('a real agent that finishes the last step', () => {
+  test.use({ agentLimit: 1 });
+
+  test('makes room for the next one, and its worktree is taken back', async ({ api, project }) => {
+    const first = await api.addWork({ description: 'Say hello', flow: 'finish' });
+    const second = await api.addWork({ description: 'Say hello again', flow: 'finish' });
+
+    for (const { id } of [first, second]) {
+      await expect.poll(async () => (await api.work(id)).state, SLOW).toBe('done');
+    }
+
+    await expect.poll(() => project.worktrees()).toEqual([]);
+  });
+});
