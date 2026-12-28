@@ -179,6 +179,12 @@ export class WorkRepository {
     return this.read("WHERE state <> 'done' ORDER BY seq");
   }
 
+  /** The work in any of these states, oldest first. */
+  inStates(states: readonly WorkState[]): WorkRecord[] {
+    const marks = states.map(() => '?').join(', ');
+    return this.read(`WHERE state IN (${marks}) ORDER BY seq`, ...states);
+  }
+
   /** The work that waits for a free agent, in the order it starts. */
   queue(): WorkRecord[] {
     return this.read("WHERE state = 'queued' ORDER BY queue_ticket");

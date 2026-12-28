@@ -89,6 +89,30 @@
   border-color: rgb(26 19 0 / 0.3);
   color: inherit;
 }
+/* Pause all and Resume all. Where the bar is short of room their words go, but not from the names
+   they are read out by: with both of them there first, and then with either. */
+.tf-allagents {
+  display: inline-flex;
+  gap: 6px;
+}
+@media (max-width: 1359px) {
+  .tf-allagents.is-both .tf-allagents__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 1199px) {
+  .tf-allagents .tf-allagents__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .tf-attn-pop__notify {
   display: flex;
   align-items: center;

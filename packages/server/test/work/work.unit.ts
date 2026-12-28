@@ -402,3 +402,38 @@ describe('a limit of the plan that is reached', () => {
     expect(bench.places.hold).not.toBeNull();
   });
 });
+
+describe('work that is paused while it is queued', () => {
+  test('is told what it waited to be told once it is resumed, and nothing of the pause', () => {
+    const bench = WorkBench.begun(0);
+
+    bench.work.pause();
+    const whilePaused = bench.work.state;
+    bench.work.resume();
+    bench.work.start();
+
+    expect(whilePaused).toBe('paused');
+    expect(bench.told).toHaveLength(1);
+    expect(bench.told[0]).toContain('Build · Write it');
+  });
+
+  test('goes to the back of the queue when it is resumed and no place is free', () => {
+    const bench = WorkBench.begun(0);
+    const ticket = bench.work.record.queueTicket ?? 0;
+
+    bench.work.pause();
+    bench.work.resume();
+
+    expect(bench.work.state).toBe('queued');
+    expect(bench.work.record.queueTicket).toBeGreaterThan(ticket);
+  });
+
+  test('has no agent to interrupt, and holds no place to give up', () => {
+    const bench = WorkBench.begun(0);
+
+    bench.work.pause();
+
+    expect(bench.places.running).toBe(0);
+    expect(refusalOf(() => bench.work.pause())).toBe('not_running');
+  });
+});

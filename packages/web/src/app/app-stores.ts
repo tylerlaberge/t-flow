@@ -12,6 +12,7 @@ import { LinkStore } from '../stores/link/link-store';
 import { ModelsStore } from '../stores/models/models-store';
 import { ProjectStore } from '../stores/project/project-store';
 import { RouterStore } from '../stores/router/router-store';
+import { AllAgentsStore } from '../stores/shell/all-agents-store';
 import { ShellStore } from '../stores/shell/shell-store';
 import { ShortcutsStore } from '../stores/shell/shortcuts-store';
 import { TimeStore } from '../stores/time/time-store';
@@ -38,6 +39,7 @@ export class AppStores {
   readonly bands: BandsStore;
   readonly attention: AttentionStore;
   readonly shell: ShellStore;
+  readonly allAgents: AllAgentsStore;
   readonly board: BoardStore;
   readonly firstRun: FirstRunStore;
   readonly flowsView: FlowsViewStore;
@@ -64,6 +66,7 @@ export class AppStores {
     this.bands = new BandsStore(this.works, this.time);
     this.attention = new AttentionStore(this.bands, this.router, notifier);
     this.shell = new ShellStore(memory, this);
+    this.allAgents = new AllAgentsStore(api, this);
     this.board = new BoardStore(api, this);
     this.firstRun = new FirstRunStore(this);
     this.flowsView = new FlowsViewStore(clipboard, this);

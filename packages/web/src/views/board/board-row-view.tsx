@@ -6,7 +6,7 @@ import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import { TurnTag } from '../../components/turn/turn-tag';
 import type { BoardRow } from '../../stores/board/board-row';
-import { RowActionView } from './row-action-view';
+import { RowActionView, RowPauseView } from './row-action-view';
 import { useCursorFocus } from './use-cursor-focus';
 import { useStacking } from './use-stacking';
 
@@ -67,6 +67,7 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
       </div>
       <div className="tf-row__act">
         <RowActionView row={row} />
+        <RowPauseView row={row} />
       </div>
     </article>
   );
