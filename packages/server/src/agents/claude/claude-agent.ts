@@ -1,4 +1,4 @@
-import type { Answer, Question, Usage } from '@t-flow/contract';
+import type { Answer, Usage } from '@t-flow/contract';
 import { Refusal } from '../../errors/refusal.js';
 import type { Clock } from '../../system/clock.js';
 import type { IdGenerator } from '../../system/id-generator.js';
@@ -8,6 +8,7 @@ import {
   type AgentListener,
   AgentSession,
   type Instruction,
+  type KeptQuestion,
   type MessageForAgent,
 } from '../agent-runtime.js';
 import type { AgentReport } from './agent-report.js';
@@ -120,7 +121,7 @@ export class ClaudeAgent extends AgentSession {
    * Gives the human's answer to the call that waits for it. After a restart, or once the wait
    * was cut short, no call waits any more: the agent is then told the question and its answer.
    */
-  async answer(question: Question, answer: Answer): Promise<void> {
+  async answer(question: KeptQuestion, answer: Answer): Promise<void> {
     if (this.permissions.answer(question, answer)) return;
     this.say(this.words.ofLateAnswer(question, answer, this.permissions.allows(answer)), 'typed');
   }

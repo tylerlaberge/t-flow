@@ -184,6 +184,11 @@ t-flow start --allow-bypass
 
 The flag changes nothing when the file says anything else.
 
+A request for permission shows the whole of what it would allow: the command as it is written, or
+the file with the text that would go into it, and why Claude Code asks. A character that would hide
+or reorder text is shown by its code point, as `U+202E`. **Allow once** allows that call and no
+other, also when T-Flow was restarted before you answered.
+
 ### Heavy commands
 
 Agents themselves cost the machine little. What fills it are the builds and the test suites they

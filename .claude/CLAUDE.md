@@ -64,6 +64,12 @@ travels through the queue and the port. The Claude runtime sends such a message 
 `/name` would count as the human's. Anything else that brings outside text to an agent does the
 same. What the human types is never marked.
 
+**A permission shows the whole call.** `ToolInputs` reads a known tool by its own fields and any
+other by its whole input, and what the words do not tell goes in the `rest` of its `AskedCall`:
+nothing of a call may be left out, only a long text cut with its count. The app draws all of it
+with `PlainText`, where no character can hide. An allowance is for one call, known by a hash of
+its tool and input (`identityOf`), which T-Flow keeps with the question as its `reference`.
+
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
 

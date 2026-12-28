@@ -128,6 +128,7 @@ export class PuppetAgent extends AgentSession {
             question: `${act.tool} ${act.title}`,
             detail: null,
             options: this.optionsOf(act.options),
+            call: act.call,
           }),
         );
         return {};

@@ -88,7 +88,8 @@ export class WorkViews {
     };
   }
 
-  private asked({ entry: _entry, ...question }: OpenQuestion): Question {
+  /** The question without what T-Flow and the runtime keep of it for themselves. */
+  private asked({ entry: _entry, reference: _reference, ...question }: OpenQuestion): Question {
     return question;
   }
 

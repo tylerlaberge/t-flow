@@ -1,5 +1,6 @@
 import type {
   Answer,
+  AskedCall,
   Attachment,
   ContextUsage,
   Link,
@@ -117,6 +118,18 @@ export interface QuestionDraft {
   question: string;
   detail: string | null;
   options: QuestionOption[];
+  /** For a permission: the rest of the call that would be allowed. */
+  call?: AskedCall | undefined;
+  /**
+   * What the runtime needs to know its question by when the answer comes to a later server.
+   * T-Flow keeps it with the question, gives it back with the answer, and shows it to nobody.
+   */
+  reference?: string | undefined;
+}
+
+/** A question as T-Flow kept it, with the reference its runtime gave it. */
+export interface KeptQuestion extends Question {
+  reference?: string | undefined;
 }
 
 /** A limit of the human's plan that is reached, as far as the runtime can say. */
@@ -213,7 +226,7 @@ export abstract class AgentSession {
    * restart the agent no longer waits on it in memory: the runtime then tells it the question
    * and the answer anew.
    */
-  abstract answer(question: Question, answer: Answer): Promise<void>;
+  abstract answer(question: KeptQuestion, answer: Answer): Promise<void>;
   /** Stops what the agent is doing now. It stays, to be told more. */
   abstract interrupt(): Promise<void>;
   /**

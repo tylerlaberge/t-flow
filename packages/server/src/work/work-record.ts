@@ -2,16 +2,15 @@ import type {
   ContextUsage,
   Flow,
   PullRequest,
-  Question,
   SentBack,
   Usage,
   WorkSource,
   WorkState,
 } from '@t-flow/contract';
-import type { Instruction } from '../agents/agent-runtime.js';
+import type { Instruction, KeptQuestion } from '../agents/agent-runtime.js';
 
 /** The question a piece of work waits on, and the line of its transcript that asks it, if one does. */
-export interface OpenQuestion extends Question {
+export interface OpenQuestion extends KeptQuestion {
   /** The id of the transcript entry that shows the question. `null`: the agent simply stopped. */
   entry: string | null;
 }

@@ -64,8 +64,9 @@ export class Exchange {
       'not_working',
       'An agent can only ask while it is working on a step.',
     );
-    const question: Question = { id: this.ids.next(), ...draft };
-    this.record.question = { ...question, entry: this.transcript.question(question) };
+    const { reference, ...asked } = draft;
+    const question: Question = { id: this.ids.next(), ...asked };
+    this.record.question = { ...question, reference, entry: this.transcript.question(question) };
     this.standing.become('asking');
     return question;
   }

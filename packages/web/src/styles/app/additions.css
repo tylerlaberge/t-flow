@@ -465,6 +465,53 @@
   font-size: var(--tf-text-sm);
   color: var(--tf-fg-2);
 }
+/* What a permission would allow is drawn as it is written: a line that ran into the one before,
+   or a character with no look of its own, could pass for something else. */
+.tf-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.tf-plain__escape {
+  padding: 0 3px;
+  color: var(--tf-fail);
+  border: 1px solid currentColor;
+}
+.tf-asked {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+.tf-asked__text {
+  padding: 8px 10px;
+  font: 400 var(--tf-text-sm) / var(--tf-leading-code) var(--tf-font-mono);
+  color: var(--tf-fg-0);
+  background: var(--tf-bg-0);
+  border: 1px solid var(--tf-line-2);
+}
+/* The text of a file scrolls under a label that says how long it is. Everything else is drawn out,
+   so that nothing of a call is out of sight without a word. */
+.tf-asked__text.is-add,
+.tf-asked__text.is-del {
+  max-height: 200px;
+  overflow: auto;
+}
+.tf-asked__text.is-add {
+  border-left: 3px solid var(--tf-ok);
+}
+.tf-asked__text.is-del {
+  border-left: 3px solid var(--tf-fail);
+}
+.tf-asked__note,
+.tf-asked__why {
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-1);
+}
+.tf-ask.is-answered .tf-asked,
+.tf-ask.is-answered .tf-asked__why {
+  margin-top: 8px;
+}
 .tf-handoff__note {
   padding: 7px 10px;
   font-size: var(--tf-text-md);

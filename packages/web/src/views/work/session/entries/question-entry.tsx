@@ -4,8 +4,10 @@ import { Fold } from '../../../../components/fold/fold';
 import { Icon } from '../../../../components/icon/icon';
 import { Markdown } from '../../../../components/markdown/markdown';
 import { StepNode } from '../../../../components/node/step-node';
+import { PlainText } from '../../../../components/plain-text/plain-text';
 import { timeOf, timeOfDay } from '../../../../stores/time/spans';
 import { useWork } from '../../work-context';
+import { AskedCallView } from './asked-call-view';
 
 type QuestionEntryProps = { entry: EntryOf<'question'> };
 
@@ -38,7 +40,10 @@ const OpenQuestion = observer(function OpenQuestion({ entry }: QuestionEntryProp
       {isPermission ? (
         <>
           <p className="tf-ask__title">Let the agent run this?</p>
-          <p className="tf-ask__cmd">{question.question}</p>
+          <p className="tf-ask__cmd">
+            <PlainText text={question.question} />
+          </p>
+          {question.call && <AskedCallView call={question.call} />}
         </>
       ) : (
         <p className="tf-ask__title">{question.question}</p>
@@ -98,7 +103,10 @@ const Answered = observer(function Answered({ entry }: QuestionEntryProps) {
         </>
       }
     >
-      <p className="tf-ask__title">{question.question}</p>
+      <p className="tf-ask__title">
+        <PlainText text={question.question} />
+      </p>
+      {question.call && <AskedCallView call={question.call} />}
       {question.detail && <p className="tf-ask__detail">{question.detail}</p>}
     </Fold>
   );

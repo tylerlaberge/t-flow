@@ -13,7 +13,14 @@ export type { Attachment, Upload } from './work/attachment.js';
 export type { Decision, Handoff, Link } from './work/handoff.js';
 export type { HeavyCommand, HeavyCount } from './work/heavy-command.js';
 export type { History, HistoryCycle, HistoryEvent } from './work/history.js';
-export type { Answer, Question, QuestionKind, QuestionOption } from './work/question.js';
+export type {
+  Answer,
+  AskedCall,
+  Excerpt,
+  Question,
+  QuestionKind,
+  QuestionOption,
+} from './work/question.js';
 export type {
   ContextUsage,
   PullRequest,

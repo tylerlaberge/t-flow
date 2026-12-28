@@ -1,4 +1,4 @@
-import type { Entry, Question } from '@t-flow/contract';
+import type { AskedCall, Entry, Excerpt, Question } from '@t-flow/contract';
 import { z } from 'zod';
 import { AttachmentSchema } from '../attachments/attachment.schema.js';
 
@@ -17,12 +17,24 @@ export type UnnumberedEntry = Entry extends infer Line
     : never
   : never;
 
+const ExcerptSchema: z.ZodType<Excerpt> = z.object({ text: z.string(), more: z.number() });
+
+export const AskedCallSchema: z.ZodType<AskedCall> = z.object({
+  removes: ExcerptSchema.nullable(),
+  adds: ExcerptSchema.nullable(),
+  rest: z.string().nullable(),
+  reason: z.string().nullable(),
+  blockedPath: z.string().nullable(),
+});
+
 export const QuestionSchema: z.ZodType<Question> = z.object({
   id: z.string(),
   kind: z.enum(['question', 'permission', 'reply']),
   question: z.string(),
   detail: z.string().nullable(),
   options: z.array(z.object({ label: z.string(), description: z.string().nullable() })),
+  // A question that was kept before permissions told the rest of their call has none.
+  call: AskedCallSchema.optional(),
 });
 
 /** The body of a line as it is stored, told apart by its kind. */

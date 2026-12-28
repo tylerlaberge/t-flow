@@ -21,7 +21,7 @@ export class WordsForAgent {
     }
     const asked = `You asked to be allowed this, and were stopped before the answer came:\n${question.question}`;
     return allowed
-      ? `${asked}\nThe human allows it once. Do it now if it is still needed, and go on with your step.`
+      ? `${asked}\nThe human allows it once. If it is still needed, make the very same call again, with nothing in it changed: any other is asked about anew. Then go on with your step.`
       : `${asked}\nThe human does not allow it. They said: ${words}\nGo on with your step without it.`;
   }
 }

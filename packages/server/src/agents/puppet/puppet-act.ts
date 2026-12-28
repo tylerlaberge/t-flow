@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AskedCallSchema } from '../../session/entry.schema.js';
 
 const Words = z.string().trim().min(1);
 
@@ -57,6 +58,8 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     tool: Words,
     title: z.string(),
     options: z.array(z.string()).optional(),
+    /** The rest of the call, as the Claude runtime would tell it. */
+    call: AskedCallSchema.optional(),
   }),
   z.object({ act: z.literal('run-with'), model: Words }),
   /** Really run a command, in a shell like the one Claude has. */

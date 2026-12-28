@@ -34,7 +34,7 @@ export const SentBackSchema: z.ZodType<SentBack> = z.object({
 
 export const OpenQuestionSchema: z.ZodType<OpenQuestion> = z.intersection(
   QuestionSchema,
-  z.object({ entry: z.string().nullable() }),
+  z.object({ reference: z.string().optional(), entry: z.string().nullable() }),
 );
 
 export const StepTimesSchema: z.ZodType<(StepTime | null)[]> = z.array(
