@@ -16,7 +16,7 @@ const NOT_RUN = 75;
 const TRIES = 20;
 const TRY_AGAIN_MS = 250;
 
-const Note = z.object({ url: z.url() });
+const Note = z.object({ url: z.url(), turnKey: z.string() });
 
 const [program = '', name = '', ...args] = process.argv.slice(2);
 const command = [name, ...args].join(' ');
@@ -33,22 +33,26 @@ async function turnComes(): Promise<boolean> {
 
 /** Asks once, on a connection that stays open until this process ends. */
 async function ask(): Promise<'comes' | 'over' | 'no answer'> {
-  let url: string;
+  let note: z.output<typeof Note>;
   try {
     const file = process.env[SERVER_FILE] ?? '';
-    url = Note.parse(JSON.parse(await readFile(file, 'utf8'))).url;
+    note = Note.parse(JSON.parse(await readFile(file, 'utf8')));
   } catch {
     return 'no answer';
   }
   return new Promise((resolve) => {
-    const asked = request(new URL('/api/heavy-commands', url), {
+    const asked = request(new URL('/api/heavy-commands', note.url), {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${note.turnKey}` },
       agent: false,
     });
     // Heard for as long as the connection is open: once the command runs, T-Flow may go.
     asked.on('error', () => resolve('no answer'));
     asked.once('response', (response) => {
+      if (response.statusCode !== 200) {
+        response.resume();
+        return resolve('no answer');
+      }
       const over = () => resolve('over');
       response.on('error', over).once('close', over);
       const lines = createInterface({ input: response });

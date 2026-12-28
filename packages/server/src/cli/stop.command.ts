@@ -1,6 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ServerFile } from '../server/server-file.js';
-import { TFlowFolder } from '../server/t-flow-folder.js';
 import { Repository } from '../workspace/repository.js';
 import { type CommandSetting, NOT_RUNNING, type Outcome } from './command.js';
 
@@ -15,8 +14,7 @@ export class StopCommand {
   async run(): Promise<Outcome> {
     const { directory, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
-    const folder = new TFlowFolder(repository.root);
-    const serverFile = new ServerFile(folder.serverFile, repository.root);
+    const serverFile = new ServerFile(repository);
     const running = await serverFile.running();
     if (!running) {
       terminal.say(NOT_RUNNING);

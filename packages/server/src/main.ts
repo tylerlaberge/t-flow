@@ -16,7 +16,12 @@ process.on('unhandledRejection', (reason) =>
 
 const commands = new ChildProcessCommands();
 const commandLine = new CommandLine(
-  { directory: process.cwd(), terminal: new ProcessTerminal(), commands },
+  {
+    directory: process.cwd(),
+    environment: process.env,
+    terminal: new ProcessTerminal(),
+    commands,
+  },
   { commands, clock: new SystemClock(), ids: new RandomIds(), log },
 );
 

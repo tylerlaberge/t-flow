@@ -1,12 +1,14 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { ApiClient } from '../api/api-client.js';
 import type { TempProject } from '../project/temp-project.js';
 
 /** The command a developer runs: `t-flow start`, `t-flow status`, `t-flow stop`. */
 const cliEntry = fileURLToPath(new URL('../../../packages/server/bin/t-flow.js', import.meta.url));
 
-const LISTENING = /listening at (http:\/\/\S+)/;
+/** What `start` prints once it serves: where, and the address that opens the app, key and all. */
+const LISTENING = /listening at (http:\/\/\S+)\n.*(http:\/\/\S+\?key=\S+)\n/;
 const START_TIMEOUT_MS = 15_000;
 const STOP_TIMEOUT_MS = 5_000;
 
@@ -21,10 +23,19 @@ export class TFlowCli {
   constructor(private readonly project: TempProject) {}
 
   run(...args: string[]): Promise<CommandResult> {
+    return this.execute(process.execPath, [cliEntry, ...args]);
+  }
+
+  /** Types a line in a shell, as a developer does who was told what to type. */
+  type(line: string): Promise<CommandResult> {
+    return this.execute('/bin/sh', ['-c', line]);
+  }
+
+  private execute(program: string, args: string[]): Promise<CommandResult> {
     return new Promise((resolve) => {
       execFile(
-        process.execPath,
-        [cliEntry, ...args],
+        program,
+        args,
         { cwd: this.project.directory, env: this.project.environment, timeout: START_TIMEOUT_MS },
         (error, stdout, stderr) => {
           const exitCode = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
@@ -35,6 +46,23 @@ export class TFlowCli {
   }
 }
 
+export interface Cookie {
+  name: string;
+  value: string;
+}
+
+export interface StartOptions {
+  /** Whether `--allow-bypass` is typed at each start: the developer's own word for `bypass`. */
+  allowBypass: boolean;
+  /** Whether it opens the browser, as it does unless `--no-open` is typed. */
+  opensBrowser: boolean;
+  /** Whether the developer trusts the repository as soon as it has started, as the app asks. */
+  trusts: boolean;
+}
+
+/** How a test's server is started unless the test says otherwise. */
+const AS_USUAL: StartOptions = { allowBypass: false, opensBrowser: false, trusts: true };
+
 /**
  * The T-Flow server of one test, started as a developer starts it: `t-flow start` in the
  * repository. A test can stop it cleanly, or kill it as a crash or a power cut would.
@@ -42,14 +70,38 @@ export class TFlowCli {
 export class TFlowServer {
   private process: ChildProcess | undefined;
   private address: string | undefined;
+  private addressWithKey: string | undefined;
   private log = '';
 
-  constructor(private readonly project: TempProject) {}
+  private readonly options: StartOptions;
+
+  constructor(
+    private readonly project: TempProject,
+    options: Partial<StartOptions> = {},
+  ) {
+    this.options = { ...AS_USUAL, ...options };
+  }
 
   /** `http://localhost:<port>`: the app and its API. */
   get url(): string {
     if (!this.address) throw new Error('The T-Flow server has not started.');
     return this.address;
+  }
+
+  /** The address that opens the app with its key: `http://localhost:<port>/?key=<key>`. */
+  get urlWithKey(): string {
+    if (!this.addressWithKey) throw new Error('The T-Flow server has not started.');
+    return this.addressWithKey;
+  }
+
+  /** The key every request to the API needs. */
+  get key(): string {
+    return new URL(this.urlWithKey).searchParams.get('key') ?? '';
+  }
+
+  /** The cookie a browser keeps the key in, and by which every caller shows it. */
+  get cookie(): Cookie {
+    return { name: `t-flow-key-${new URL(this.url).port}`, value: this.key };
   }
 
   /** Everything the server has printed. */
@@ -64,13 +116,17 @@ export class TFlowServer {
   /** Starts on any free port the first time, and on the same one after that, as a developer's would. */
   async start(): Promise<void> {
     const port = this.address ? new URL(this.address).port : '0';
-    const child = spawn(process.execPath, [cliEntry, 'start', '--port', port, '--no-open'], {
+    const typed = ['start', '--port', port];
+    if (!this.options.opensBrowser) typed.push('--no-open');
+    if (this.options.allowBypass) typed.push('--allow-bypass');
+    const child = spawn(process.execPath, [cliEntry, ...typed], {
       cwd: this.project.directory,
       env: this.project.environment,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.process = child;
-    this.address = await this.waitUntilListening(child);
+    [this.address, this.addressWithKey] = await this.waitUntilListening(child);
+    if (this.options.trusts) await new ApiClient(this).trust();
   }
 
   /** A clean stop: the server is asked to end, and ends. */
@@ -110,7 +166,7 @@ export class TFlowServer {
     await once(child, 'exit');
   }
 
-  private waitUntilListening(child: ChildProcess): Promise<string> {
+  private waitUntilListening(child: ChildProcess): Promise<[url: string, withKey: string]> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         child.kill('SIGKILL');
@@ -121,9 +177,9 @@ export class TFlowServer {
         this.log += chunk.toString();
         printed += chunk.toString();
         const match = LISTENING.exec(printed);
-        if (!match?.[1]) return;
+        if (!match?.[1] || !match[2]) return;
         clearTimeout(timer);
-        resolve(match[1]);
+        resolve([match[1], match[2]]);
       };
       child.stdout?.on('data', read);
       child.stderr?.on('data', read);

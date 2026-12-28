@@ -12,7 +12,10 @@ const USAGE = `T-Flow runs several Claude Code agents through staged work, with 
 
 Run it in a git repository:
   t-flow start [--port <number>] [--no-open]   start the server, and open the app
-  t-flow status                                say where the server is
+               [--allow-bypass]                let agents run with no permission checks,
+                                               when the settings say bypass
+  t-flow status                                say where the server is, the address with its key,
+                                               and which checks failed when it started
   t-flow stop                                  stop the server
   t-flow settings                              print the settings in force`;
 
@@ -64,12 +67,17 @@ export class CommandLine {
     try {
       const { values } = parseArgs({
         args,
-        options: { port: { type: 'string' }, open: { type: 'boolean', default: true } },
+        options: {
+          port: { type: 'string' },
+          open: { type: 'boolean', default: true },
+          'allow-bypass': { type: 'boolean', default: false },
+        },
         allowNegative: true,
       });
       return {
         port: values.port === undefined ? null : Port.parse(values.port),
         open: values.open,
+        allowsBypass: values['allow-bypass'],
       };
     } catch (error) {
       const why = error instanceof z.ZodError ? error.issues[0]?.message : String(error);

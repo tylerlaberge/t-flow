@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Work } from '../api/types.js';
+import type { TFlowServer } from '../server/t-flow-server.js';
 import { AddWorkDialog } from './add-work-dialog.js';
 import { BoardPage } from './board-page.js';
 import { FlowsPage } from './flows-page.js';
@@ -17,7 +18,7 @@ export class TFlowApp {
 
   constructor(
     readonly page: Page,
-    private readonly server: { readonly url: string },
+    private readonly server: Pick<TFlowServer, 'url' | 'urlWithKey' | 'cookie'>,
   ) {
     this.board = new BoardPage(page);
     this.work = new WorkPage(page);
@@ -25,7 +26,29 @@ export class TFlowApp {
     this.addWork = new AddWorkDialog(page);
   }
 
+  /** Gives the browser the key, as the address that `t-flow start` opens does. */
+  async takeKey(): Promise<void> {
+    const { url, cookie } = this.server;
+    await this.page.context().addCookies([{ ...cookie, url, httpOnly: true, sameSite: 'Strict' }]);
+  }
+
+  /** Makes it a browser that never opened the address with the key. */
+  async loseKey(): Promise<void> {
+    await this.page.context().clearCookies();
+  }
+
   // Getting somewhere
+
+  /** Opens the address that `t-flow start` opens and prints. */
+  async openWithKey(): Promise<void> {
+    await this.page.goto(this.server.urlWithKey);
+    await this.mounted();
+  }
+
+  /** Opens an address of the app's, whatever the page may show there. */
+  async visit(path: string): Promise<void> {
+    await this.page.goto(`${this.server.url}${path}`);
+  }
 
   async openBoard(): Promise<void> {
     await this.page.goto(`${this.server.url}/`);
@@ -98,6 +121,25 @@ export class TFlowApp {
   /** How many heavy commands run and wait, in the status bar: `heavy 1/2 · 1 waiting`. */
   get heavyCommands(): Locator {
     return this.statusBar.getByRole('status', { name: 'Heavy commands' });
+  }
+
+  /** What agents may do without asking, in the status bar: `permissions auto`. */
+  get permissions(): Locator {
+    return this.statusBar.getByRole('status', { name: 'Permissions' });
+  }
+
+  /** The page shown in place of the app, in a browser that does not have the key. */
+  get noKey(): Locator {
+    return this.page.getByRole('main').filter({ hasText: 'This page has no key' });
+  }
+
+  /** The question asked before anything else in a repository the human has not trusted yet. */
+  get trustQuestion(): Locator {
+    return this.page.getByRole('dialog', { name: 'Do you trust this repository?' });
+  }
+
+  get trustButton(): Locator {
+    return this.trustQuestion.getByRole('button', { name: 'Trust this repository' });
   }
 
   /** The banner shown while the server cannot be reached. */

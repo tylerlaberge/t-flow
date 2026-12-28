@@ -21,6 +21,8 @@ export type ErrorCode =
   | 'outside_worktree'
   | 'file_not_found'
   | 'not_this_server'
+  | 'no_key'
+  | 'not_trusted'
   | 'internal_error';
 
 /** The body of every refusal. */

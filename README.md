@@ -26,7 +26,7 @@ minute. Say "exit flow state" to stop it.
 
 It needs:
 
-- **Node 24** or later, and **git**.
+- **Node 24** or later, and **git** 2.31 or later.
 - **A sign-in to Claude.** Agents use the one Claude Code has on this machine, so on a Claude plan
   they count against that plan's usage limits. Or set `ANTHROPIC_API_KEY` in the environment T-Flow
   is started in, and the API account of that key is billed. Agents run
@@ -42,6 +42,15 @@ own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own an
 starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
 change it); the rest queue.
 
+**An issue is quoted to the agent**, since anyone can write one on a public repository. Every line
+of it is marked as its author's, and the agent is told that it describes the work and is not a
+message from you. The message that carries it, with your note and the guidance of the first step,
+is delivered as plain text: an `@file` in it attaches nothing, and a `/command` runs nothing. This
+holds for that one message, and not for what you tell the agent later.
+
+**A picture in what an agent or an issue writes is shown as a link**, so that nothing is fetched
+from another site until you click. Files attached to the work are shown in place.
+
 **An agent's step** ends when the agent hands its work over: a title, a summary, links and
 attachments, such as a recording of the feature working. If the next step is yours, the work stops
 there. That is a gate.
@@ -53,10 +62,27 @@ why.
 **At any time** you can message an agent, answer its questions and its requests for permission,
 interrupt it, pause it and resume it.
 
-**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository.
-Stop T-Flow, or lose power, and the next start puts every piece of work back where it was: gates
-stay open, agents go on with their steps, and an agent that was in the middle of a command asks
-before it runs it again.
+**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository's git
+folder. Stop T-Flow, or lose power, and the next start puts every piece of work back where it was:
+gates stay open, agents go on with their steps, and an agent that was in the middle of a command
+asks before it runs it again.
+
+## Trusting a repository
+
+The first time you open a repository, T-Flow asks whether you trust it. Until you say so, no agent
+starts and nothing on the board changes: you can only look.
+
+An agent works in a repository as Claude Code would. It runs the hooks of `.claude/settings.json`,
+starts the servers of `.mcp.json`, and follows the repository's `CLAUDE.md` and skills. T-Flow's own
+files there tell it what to do as well: the flows and the settings in `.t-flow`. All of it acts with
+your rights on this machine, and if you cloned the repository, somebody else wrote it. So the
+question names each hook and each server with its command, what else the repository sets of Claude
+Code, and what T-Flow's settings there let agents do. Nothing of it has run yet. If you do not trust
+it, stop T-Flow with `t-flow stop`.
+
+T-Flow asks once for a repository and all of its worktrees. **It does not ask again when these files
+change later**, as after a pull or on another branch: look at such a change as you would at any code
+you are about to run. A clone is asked about anew, and so is a repository you copied or moved.
 
 ## Flows
 
@@ -160,9 +186,25 @@ worktrees:
 | `auto`         | Whatever Claude Code's auto mode finds safe. It asks you only what it cannot decide |
 | `accept-edits` | Edits to files of its own worktree. Every command that changes something asks  |
 | `ask`          | Nothing that changes something                                                 |
-| `bypass`       | Everything, with no check at all                                               |
+| `bypass`       | Everything, with no check at all. It needs your word at each start: see below  |
 
-Whatever the setting, an agent's own questions to you still reach you.
+Whatever the setting, an agent's own questions to you still reach you. The bar along the bottom
+of the app shows the setting in force, as `permissions auto`, and shows `bypass` in amber.
+
+The settings file comes with the repository, so `bypass` in it may be the choice of whoever wrote
+it, and not yours. With `bypass` in the file, `t-flow start` refuses to start and says why. If you
+mean it, say so yourself, each time you start:
+
+```
+t-flow start --allow-bypass
+```
+
+The flag changes nothing when the file says anything else.
+
+A request for permission shows the whole of what it would allow: the command as it is written, or
+the file with the text that would go into it, and why Claude Code asks. A character that would hide
+or reorder text is shown by its code point, as `U+202E`. **Allow once** allows that call and no
+other, also when T-Flow was restarted before you answered.
 
 ### Heavy commands
 
@@ -183,8 +225,56 @@ side by side.
 The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
 work whose agent waits says so.
 
-T-Flow keeps its own state in `.t-flow/state`, which git ignores. Commit `flows.yaml` and
-`settings.yaml` to share them with your team.
+Commit `flows.yaml` and `settings.yaml` to share them with your team.
+
+## Where it keeps things
+
+| Path                | What it holds                                                                 |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `.t-flow/`          | Your flows and your settings. Commit them                                     |
+| `.t-flow/worktrees` | The agents' worktrees, unless your settings name another folder. Git ignores it |
+| `.git/t-flow/`      | The board: a SQLite database with every transcript, the attached files, the key |
+
+The board is in the git folder so that nobody else can bring one: no commit, clone or checkout
+holds it. It is one board for all worktrees of the repository, and no other user of the machine can
+read it.
+
+T-Flow does not start when `.t-flow`, or a file or folder in it that T-Flow writes, is a symbolic
+link: it would write wherever the link leads.
+
+### The key
+
+T-Flow runs commands and takes your word at every gate, so it answers only a browser that has the
+repository's key. `t-flow start` makes the key once, and gives it to the browser it opens, which
+keeps it from then on. In another browser, or when a page says that it has no key, open the address
+with the key that `t-flow start` and `t-flow status` print: `http://localhost:4317/?key=…`. Do not
+share that address: whoever opens it on this machine acts as you.
+
+What the key does: another user of the machine, or a program that happens to find the port, gets
+nothing from T-Flow. An agent is not given the key, so it cannot approve its own work or allow its
+own command by a request to T-Flow.
+
+What it does not do: hide itself from a program that runs as you and goes looking. The key is in
+`.git/t-flow/key`, which you can read, and so can what you run, agents included. And a browser sends
+the cookies of `localhost` to every server on it that you open, whatever its port, so a server that
+is not yours could read the key from the request.
+
+To get a new key, and shut out every browser that has the old one: stop T-Flow, delete
+`.git/t-flow/key`, and start it.
+
+### If you ran an earlier version
+
+T-Flow used to keep the board in `.t-flow/state`. It does not read that folder any more, since one
+may come with a repository. While you have no board in the git folder, `t-flow start` refuses to
+start and prints the command that moves yours there. By hand, from the top of the repository:
+
+1. Stop the earlier T-Flow, if it still runs: `kill` the process whose pid is in
+   `.t-flow/state/server.json`.
+2. Move the board, if it is your own: `mv .t-flow/state "$(git rev-parse --git-common-dir)/t-flow"`.
+3. Start T-Flow. Everything is where it was.
+
+If `.t-flow/state` was committed with the repository, it is not yours to trust: `t-flow start` says
+so, and how to remove it.
 
 ## The command
 
@@ -192,7 +282,10 @@ The plugin runs these for you, and you can run them yourself in a repository:
 
 ```
 t-flow start [--port <number>] [--no-open]   start the server, and open the app
-t-flow status                                say where the server is
+             [--allow-bypass]                let agents run with no permission checks,
+                                             when the settings say bypass
+t-flow status                                say where the server is, the address with its key,
+                                             and which checks failed when it started
 t-flow stop                                  stop the server
 t-flow settings                              print the settings in force
 ```

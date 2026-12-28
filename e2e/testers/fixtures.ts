@@ -35,8 +35,16 @@ export interface Options {
   github: GitHubState;
   /** Puppet agents, which a test drives, everywhere but in the live tests. */
   agentRuntime: AgentRuntime;
-  /** What a real agent may do without asking. */
+  /** Whether the server's environment lets puppets in: `T_FLOW_PUPPET=1`. */
+  puppetsLetIn: boolean;
+  /** What a real agent may do without asking, as the settings file says it. */
   agentPermissions: AgentPermissions;
+  /** Whether the server is started with `--allow-bypass`. */
+  allowBypass: boolean;
+  /** Whether the server opens the browser when it starts. The browser only notes what it was given. */
+  opensBrowser: boolean;
+  /** Whether the repository is trusted once the server has started. False: the app still asks. */
+  trusted: boolean;
 }
 
 export interface Testers {
@@ -86,7 +94,11 @@ export const test = base.extend<Testers & Options>({
   heavy: [null, { option: true }],
   github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
+  puppetsLetIn: [true, { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
+  allowBypass: [false, { option: true }],
+  opensBrowser: [false, { option: true }],
+  trusted: [true, { option: true }],
 
   project: async (
     {
@@ -97,6 +109,7 @@ export const test = base.extend<Testers & Options>({
       heavy,
       github,
       agentRuntime,
+      puppetsLetIn,
       agentPermissions,
     },
     use,
@@ -109,6 +122,7 @@ export const test = base.extend<Testers & Options>({
       heavy,
       github,
       runtime: agentRuntime,
+      puppetsLetIn,
       permissions: agentPermissions,
     });
     await use(project);
@@ -119,8 +133,8 @@ export const test = base.extend<Testers & Options>({
     await use(new TFlowCli(project));
   },
 
-  idleServer: async ({ project }, use) => {
-    const server = new TFlowServer(project);
+  idleServer: async ({ project, allowBypass, opensBrowser, trusted }, use) => {
+    const server = new TFlowServer(project, { allowBypass, opensBrowser, trusts: trusted });
     await use(server);
     await server.shutDown();
   },
@@ -153,7 +167,14 @@ export const test = base.extend<Testers & Options>({
   },
 
   app: async ({ page, server }, use) => {
-    await use(new TFlowApp(page, server));
+    const stopped: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) stopped.push(message.text());
+    });
+    const app = new TFlowApp(page, server);
+    await app.takeKey();
+    await use(app);
+    expect(stopped, 'the page needs what its own policy forbids').toEqual([]);
   },
 });
 

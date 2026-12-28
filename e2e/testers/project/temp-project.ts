@@ -3,15 +3,21 @@ import {
   access,
   chmod,
   copyFile,
+  cp,
+  lstat,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   realpath,
+  rename,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SlowChecks } from './slow-checks.js';
@@ -55,6 +61,8 @@ export interface ProjectOptions {
   /** Whether the GitHub CLI is there for the server, and signed in. */
   github: GitHubState;
   runtime: AgentRuntime;
+  /** Whether the server's environment lets puppets run as agents, as only T-Flow's own tests do. */
+  puppetsLetIn: boolean;
   permissions: AgentPermissions;
 }
 
@@ -76,6 +84,8 @@ export class TempProject {
   private constructor(
     private readonly root: string,
     private readonly options: ProjectOptions,
+    /** The folder of the root that the repository is in, or this checkout of it. */
+    private readonly folder = 'switchyard',
   ) {}
 
   static async create(options: ProjectOptions): Promise<TempProject> {
@@ -85,6 +95,7 @@ export class TempProject {
     await project.makeRepository();
     await project.installGitHubCli(options.github);
     await project.installSlowCheck();
+    await project.installBrowser();
     await project.writeSettings();
     if (options.flows) await project.useFlows(options.flows);
     return project;
@@ -92,7 +103,7 @@ export class TempProject {
 
   /** The repository T-Flow is started in. */
   get directory(): string {
-    return join(this.root, 'switchyard');
+    return join(this.root, this.folder);
   }
 
   /** The slow checks its agents run: the program `check`. */
@@ -117,6 +128,8 @@ export class TempProject {
       FAKE_GH_STATE: join(this.root, 'github.json'),
       GIT_CONFIG_GLOBAL: join(this.root, 'gitconfig'),
       SLOW_CHECKS: this.slowChecks.folder,
+      OPENED_ADDRESSES: this.openedAddresses,
+      ...(this.options.puppetsLetIn ? { T_FLOW_PUPPET: '1' } : {}),
     };
     if (this.options.runtime === 'puppet') return isolated;
     return {
@@ -185,7 +198,71 @@ export class TempProject {
       .split('\n')
       .filter((line) => line.startsWith('worktree '))
       .map((line) => line.slice('worktree '.length))
-      .filter((path) => !path.endsWith('/switchyard'));
+      .filter((path) => path !== this.directory);
+  }
+
+  /** What another developer gets of this repository: what was committed, and nothing else. */
+  async clone(): Promise<TempProject> {
+    await this.git('clone', '--quiet', this.directory, join(this.root, 'clone'));
+    return new TempProject(this.root, this.options, 'clone');
+  }
+
+  /** Another worktree of the same repository, on a branch of its own. */
+  async checkOutBeside(branch: string): Promise<TempProject> {
+    await this.git('worktree', 'add', '--quiet', '-b', branch, join(this.root, 'beside'));
+    return new TempProject(this.root, this.options, 'beside');
+  }
+
+  /** The repository's folder copied whole, git's own folder included. */
+  async copy(): Promise<TempProject> {
+    await cp(this.directory, join(this.root, 'copy'), { recursive: true });
+    return new TempProject(this.root, this.options, 'copy');
+  }
+
+  /** Commits every file of the checkout, the ones git is told to ignore too. */
+  async commitEverything(): Promise<void> {
+    await this.git('add', '--all', '--force');
+    await this.git('commit', '--quiet', '--message', 'Commit everything');
+  }
+
+  /** Puts T-Flow's state where T-Flow kept it before the git folder: in the checkout. */
+  async keepStateAsBefore(): Promise<void> {
+    await rename(this.path('.git/t-flow'), this.path('.t-flow/state'));
+  }
+
+  /** Every address the developer's browser was told to open, as another user of the machine sees it. */
+  async addressesOpened(): Promise<string[]> {
+    if (!(await pathExists(this.openedAddresses))) return [];
+    return (await readFile(this.openedAddresses, 'utf8')).split('\n').filter(Boolean);
+  }
+
+  /** Makes the board one that a version of T-Flow kept which did not ask for trust yet. */
+  forgetTrust(): void {
+    const board = new DatabaseSync(this.path('.git/t-flow/t-flow.db'));
+    board.exec("DROP TABLE trust; DELETE FROM migrations WHERE name = 'trust';");
+    board.close();
+  }
+
+  /** A path outside the repository, beside it. */
+  outside(name: string): string {
+    return join(this.root, name);
+  }
+
+  /** Puts a link in the place of a file or a folder of the repository. */
+  async link(relativePath: string, target: string): Promise<void> {
+    await this.delete(relativePath);
+    await mkdir(dirname(this.path(relativePath)), { recursive: true });
+    await symlink(target, this.path(relativePath));
+  }
+
+  /** Every file and folder under a folder, and the folder itself as `.`, with who may use it: `600`. */
+  async modesUnder(relativePath: string): Promise<Record<string, string>> {
+    const names = await readdir(this.path(relativePath), { recursive: true });
+    const modes = ['.', ...names].map(async (name): Promise<[string, string]> => {
+      const { mode } = await lstat(this.path(relativePath, name));
+      return [name, (mode & 0o777).toString(8).padStart(3, '0')];
+    });
+    return Object.fromEntries(await Promise.all(modes));
   }
 
   async setGitHub(state: GitHubState): Promise<void> {
@@ -235,6 +312,19 @@ export class TempProject {
     );
   }
 
+  private get openedAddresses(): string {
+    return join(this.root, 'opened');
+  }
+
+  /** The program that opens an address in a browser only notes what it was started with. */
+  private async installBrowser(): Promise<void> {
+    for (const opener of ['open', 'xdg-open']) {
+      const program = join(this.root, 'bin', opener);
+      await writeFile(program, '#!/bin/sh\nprintf "%s\\n" "$@" >> "$OPENED_ADDRESSES"\n');
+      await chmod(program, 0o755);
+    }
+  }
+
   private async installSlowCheck(): Promise<void> {
     await copyFile(slowCheck, join(this.root, 'bin', 'check'));
     await chmod(join(this.root, 'bin', 'check'), 0o755);
@@ -253,7 +343,7 @@ export class TempProject {
         `  runtime: ${runtime}`,
         `  limit: ${this.options.agentLimit}`,
         ...(model === null ? [] : [`  model: ${model}`]),
-        ...(runtime === 'claude' ? [`  permissions: ${permissions}`] : []),
+        `  permissions: ${permissions}`,
         ...(heavy === null ? [] : [`  heavy: ${JSON.stringify(heavy)}`]),
         'worktrees:',
         `  directory: ${this.worktreesDirectory}`,

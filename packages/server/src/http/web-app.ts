@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, sep } from 'node:path';
 import fastifyStatic from '@fastify/static';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ErrorReplies } from './error-replies.js';
 
 const PAGE = 'index.html';
@@ -20,8 +20,7 @@ const NOT_BUILT = `<!doctype html>
 </html>
 `;
 
-/** The addresses that belong to the API, and never to a page of the app. */
-const NOT_A_PAGE = /^\/(api|puppet)(\/|$)/;
+const OF_THE_API = /^\/(api|puppet)(\/|\?|$)/;
 
 /** A built file with its content's hash in its name never changes: a browser may keep it. */
 const KEEP_FOR_GOOD = 'public, max-age=31536000, immutable';
@@ -36,7 +35,13 @@ const ASK_EVERY_TIME = 'no-cache';
 export class WebApp {
   constructor(private readonly errors: ErrorReplies) {}
 
-  register(app: FastifyInstance): void {
+  /** True for an address that belongs to the API, and never to a page of the app. */
+  static isOfTheApi(address: string): boolean {
+    return OF_THE_API.test(address);
+  }
+
+  /** `checkKey` refuses who has no key: they are not told which addresses the API has. */
+  register(app: FastifyInstance, checkKey: (request: FastifyRequest) => void): void {
     const built = this.builtFiles();
     if (built) {
       const hashed = join(built, 'assets') + sep;
@@ -50,9 +55,9 @@ export class WebApp {
       });
     }
     app.setNotFoundHandler((request, reply) => {
-      const address = request.url.split('?')[0] ?? request.url;
-      if (request.method !== 'GET' || NOT_A_PAGE.test(address)) {
-        const { status, body } = this.errors.notFound(address);
+      if (request.method !== 'GET' || WebApp.isOfTheApi(request.url)) {
+        checkKey(request);
+        const { status, body } = this.errors.notFound(request.url.split('?')[0] ?? request.url);
         return reply.status(status).send(body);
       }
       // The build may be remade while the server runs: the page is looked for each time.

@@ -1,5 +1,6 @@
 import type {
   Answer,
+  AskedCall,
   Attachment,
   ContextUsage,
   Link,
@@ -44,6 +45,17 @@ export interface FileForAgent {
   name: string;
   /** Where it is on disk. */
   path: string;
+}
+
+/** Something T-Flow tells an agent: its step, why it is back, that it was paused. */
+export interface Instruction {
+  text: string;
+  /**
+   * Whether it holds words that neither T-Flow nor the human wrote: an issue's, a command the agent
+   * ran, an error. A runtime passes such a text on to be read and no more: nothing in it may work
+   * as if it had been typed.
+   */
+  holdsOutsideText: boolean;
 }
 
 /** A message of the human's, as it reaches an agent. */
@@ -106,6 +118,18 @@ export interface QuestionDraft {
   question: string;
   detail: string | null;
   options: QuestionOption[];
+  /** For a permission: the rest of the call that would be allowed. */
+  call?: AskedCall | undefined;
+  /**
+   * What the runtime needs to know its question by when the answer comes to a later server.
+   * T-Flow keeps it with the question, gives it back with the answer, and shows it to nobody.
+   */
+  reference?: string | undefined;
+}
+
+/** A question as T-Flow kept it, with the reference its runtime gave it. */
+export interface KeptQuestion extends Question {
+  reference?: string | undefined;
 }
 
 /** A limit of the human's plan that is reached, as far as the runtime can say. */
@@ -193,8 +217,8 @@ export abstract class AgentSession {
    */
   abstract readonly reference: string;
 
-  /** Tells the agent something of T-Flow's own: its step, why it is back, that it was paused. */
-  abstract instruct(text: string): Promise<void>;
+  /** Tells the agent something of T-Flow's own. */
+  abstract instruct(instruction: Instruction): Promise<void>;
   /** Passes on a message of the human's. */
   abstract tell(message: MessageForAgent): Promise<void>;
   /**
@@ -202,7 +226,7 @@ export abstract class AgentSession {
    * restart the agent no longer waits on it in memory: the runtime then tells it the question
    * and the answer anew.
    */
-  abstract answer(question: Question, answer: Answer): Promise<void>;
+  abstract answer(question: KeptQuestion, answer: Answer): Promise<void>;
   /** Stops what the agent is doing now. It stays, to be told more. */
   abstract interrupt(): Promise<void>;
   /**

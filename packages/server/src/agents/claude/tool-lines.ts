@@ -1,5 +1,5 @@
-import { isAbsolute, relative } from 'node:path';
 import { z } from 'zod';
+import { ToolInputs, type WholeInput } from './tool-inputs.js';
 
 /** How a tool call ended, as the session shows it. */
 export interface ToolOutcome {
@@ -20,6 +20,12 @@ export interface ToolReturn {
   detail: unknown;
 }
 
+/** What a person is asked to allow: the call in a line or more, and what that leaves untold. */
+export interface ToolAsk extends Omit<WholeInput, 'words'> {
+  /** The tool's name, with its command, its file or its whole input. */
+  call: string;
+}
+
 const MOST_OUTPUT_CHARACTERS = 60_000;
 const MOST_TITLE_CHARACTERS = 200;
 
@@ -32,16 +38,6 @@ const Hunks = z.array(
     lines: z.array(z.string()),
   }),
 );
-
-// What each tool is called with, as far as a title needs it.
-const BashInput = z.object({ command: z.string(), description: z.string().optional() });
-const FileInput = z.object({ file_path: z.string() });
-const NotebookInput = z.object({ notebook_path: z.string() });
-const AgentInput = z.object({ description: z.string(), subagent_type: z.string().optional() });
-const SearchInput = z.object({ pattern: z.string(), path: z.string().optional() });
-const SkillInput = z.object({ skill: z.string() });
-const FetchInput = z.object({ url: z.string() });
-const QueryInput = z.object({ query: z.string() });
 
 // What each tool says of what it did, as far as a result needs it.
 const BashDetail = z.object({
@@ -72,10 +68,12 @@ const SUBAGENT_TOOLS = new Set(['Task', 'Agent']);
  * shape worth a line of their own, and shows any other by what it was called with.
  */
 export class ToolLines {
-  constructor(
-    /** The agent's worktree: paths inside it are shown from there. */
-    private readonly worktree: string,
-  ) {}
+  private readonly inputs: ToolInputs;
+
+  /** `worktree`: the agent's own. Paths inside it are shown from there. */
+  constructor(worktree: string) {
+    this.inputs = new ToolInputs(worktree);
+  }
 
   /** The tool's name, as Claude Code names it to a person. */
   nameOf(tool: string): string {
@@ -84,28 +82,18 @@ export class ToolLines {
 
   /** What the tool was called with, in a line: a command, a path, a pattern. */
   titleOf(tool: string, input: unknown): string {
-    return this.inALine(this.wordsOf(tool, input));
+    return this.inALine(this.inputs.wordsOf(tool, input));
   }
 
-  /** What the tool was called with, whole: what a person reads before they allow it. */
-  wholeCallOf(tool: string, input: unknown): string {
-    return this.wordsOf(tool, input).trim();
-  }
-
-  /** What the agent itself says the call is for, when it says so. */
-  purposeOf(tool: string, input: unknown): string | null {
-    if (tool !== 'Bash') return null;
-    return BashInput.safeParse(input).data?.description?.trim() || null;
+  /** Everything the tool would be called with: what a person reads before they allow it. */
+  askOf(tool: string, input: unknown): ToolAsk {
+    const { words, ...untold } = this.inputs.wholeOf(tool, input);
+    return { call: `${this.nameOf(tool)} ${words}`.trim(), ...untold };
   }
 
   /** The one file a call changes, for a file tool: it changes that file and nothing else. */
   fileChangedBy(tool: string, input: unknown): string | null {
-    if (!FILE_CHANGERS.has(tool)) return null;
-    return (
-      FileInput.safeParse(input).data?.file_path ??
-      NotebookInput.safeParse(input).data?.notebook_path ??
-      null
-    );
+    return this.inputs.fileChangedBy(tool, input);
   }
 
   outcomeOf(tool: string, returned: ToolReturn): ToolOutcome {
@@ -135,41 +123,6 @@ export class ToolLines {
       };
     }
     return plain;
-  }
-
-  private wordsOf(tool: string, input: unknown): string {
-    const file = FileInput.safeParse(input).data ?? undefined;
-    if (file) return this.shown(file.file_path);
-    switch (tool) {
-      case 'Bash':
-        return BashInput.safeParse(input).data?.command ?? this.asWritten(input);
-      case 'NotebookEdit':
-        return this.shown(
-          NotebookInput.safeParse(input).data?.notebook_path ?? this.asWritten(input),
-        );
-      case 'Task':
-      case 'Agent': {
-        const asked = AgentInput.safeParse(input).data;
-        return asked
-          ? `${asked.subagent_type ?? 'general-purpose'} · ${asked.description}`
-          : this.asWritten(input);
-      }
-      case 'Grep':
-      case 'Glob': {
-        const search = SearchInput.safeParse(input).data;
-        if (!search) return this.asWritten(input);
-        return search.path ? `${search.pattern} in ${this.shown(search.path)}` : search.pattern;
-      }
-      case 'Skill':
-        return SkillInput.safeParse(input).data?.skill ?? this.asWritten(input);
-      case 'WebFetch':
-        return FetchInput.safeParse(input).data?.url ?? this.asWritten(input);
-      case 'WebSearch':
-      case 'ToolSearch':
-        return QueryInput.safeParse(input).data?.query ?? this.asWritten(input);
-      default:
-        return this.asWritten(input);
-    }
   }
 
   /** A command says how it ended by its exit code, which Claude Code tells only when it is not 0. */
@@ -212,21 +165,6 @@ export class ToolLines {
     const lines = text.split('\n');
     if (lines.at(-1) === '') lines.pop();
     return lines;
-  }
-
-  /** A path as the session shows it: from the worktree when it is inside it. */
-  private shown(path: string): string {
-    if (!isAbsolute(path)) return path;
-    const inWorktree = relative(this.worktree, path);
-    return inWorktree === '' || inWorktree.startsWith('..') || isAbsolute(inWorktree)
-      ? path
-      : inWorktree;
-  }
-
-  /** What a tool with no title of its own was called with, as it was written. */
-  private asWritten(input: unknown): string {
-    const written = JSON.stringify(input) ?? '';
-    return written === '{}' ? '' : written;
   }
 
   private inALine(words: string): string {

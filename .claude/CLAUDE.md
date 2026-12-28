@@ -50,16 +50,53 @@ are told. Whoever asked for the move waits for all of it.
 
 **The agent runtime is a port.** `AgentRuntime`, `AgentSession` and `AgentListener` are all
 T-Flow knows of an agent. `claude` fills the port with the Agent SDK. `puppet` fills it for the
-tests, which say what each agent does.
+tests, which say what each agent does, and only where the environment has `T_FLOW_PUPPET=1`.
+
+**The settings file may ask, and the person decides.** `settings.yaml` comes with a repository that
+a stranger may have written. What would hand them the machine, `permissions: bypass` and the
+puppets, is refused at the start until whoever starts T-Flow says so too: `StartConsent` decides
+it, before anything is written or run. The status bar shows the permissions in force.
+
+**Outside words are quoted, and sent as composed.** Anyone can write an issue, so `Instructions`
+quotes its title and body, line by line, and marks the `Instruction` with `holdsOutsideText`, which
+travels through the queue and the port. The Claude runtime sends such a message as
+`client_composed`: typed, an `@path` in it would attach a file with no question asked, and a
+`/name` would count as the human's. Anything else that brings outside text to an agent does the
+same. What the human types is never marked.
+
+**A permission shows the whole call.** `ToolInputs` reads a known tool by its own fields and any
+other by its whole input, and what the words do not tell goes in the `rest` of its `AskedCall`:
+nothing of a call may be left out, only a long text cut with its count. The app draws all of it
+with `PlainText`, where no character can hide. An allowance is for one call, known by a hash of
+its tool and input (`identityOf`), which T-Flow keeps with the question as its `reference`.
 
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
 
+**Only who has the key is answered.** Each repository has a `ServerKey`, made once and kept in the
+state folder. The address that `start` and `status` print carries it to a browser, which keeps it in
+a cookie named for the port, and every route of the API asks for it. The browser that `start` opens
+is given one of the `Passes` instead, good once and for two minutes, since anyone can read the
+arguments of a running program. No agent is given the key, so that an agent cannot take the human's
+place at a gate. A heavy command runs in an agent's shell and asks for its turn with a key of its
+own, `forTurns`, which opens that one route.
+
+**A repository is trusted once, by the human, before anything runs.** An agent runs what the
+repository brings, and a stranger may have written it. `Trust` is one row in the state folder, for
+the repository at its place on the disk. Until it is there the server only shows: `HttpServer`
+refuses every request that changes something, the board of an earlier server is not taken up, and
+`TrustedRuntime` starts no agent. The app asks, over every view, with what `Inventory` read in the
+repository's files as data. The answer takes the board up as a start would.
+
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
-**State lives in the repository.** `.t-flow/state` holds the database and attached files, and git
-ignores it. `flows.yaml` and `settings.yaml` beside it are the developer's to edit and commit.
+**State lives in the git folder.** `StateFolder` is `t-flow` in the folder that every worktree of
+the repository shares, `.git`: the database, the attached files, the note that says where the server
+is. No commit can bring it, and it is for the owner alone (0700, files 0600). The checkout's
+`.t-flow` holds what the developer edits and commits, `flows.yaml` and `settings.yaml`, and the
+worktrees. A `.t-flow/state` there is of an earlier version or came with the repository: it is never
+read, and `FormerState` says what to do with it.
 
 ## Layout
 
@@ -75,6 +112,8 @@ packages/server     the server and the `t-flow` command
   src/models        which model an agent is started with, and the ones there are
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
+  src/access        the key: its file, its cookie, and the guard that asks for it
+  src/trust         whether the human trusts the repository, and what it brings for them to judge
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
   src/server        the composition root
 packages/web        the app
@@ -123,13 +162,31 @@ claude plugin validate .
    the boundary with zod: HTTP bodies, both YAML files, what `gh`, `git` and the SDK give back.
    The server's relative imports end in `.js`; the app's carry no extension.
 9. **The Agent SDK stays inside `agents/claude`.** No SDK type crosses the port.
-10. **Only this machine may call the server.** `http/own-address.ts` refuses a request addressed
-    to another host or sent from another site's page, because the server starts agents that run
-    commands. Keep every route behind it.
+10. **Only the developer may call the server.** It starts agents that run commands.
+    `http/own-address.ts` refuses a request addressed to another host or sent from another site's
+    page, and `access/key-guard.ts` one that does not show the key. A new route goes in
+    `behindTheKey`, which guards it however its address is spelled. The one route outside is that of
+    heavy commands. Never give the key to an agent, a log or an answer of the API.
+    `http/security-headers.ts` holds what every answer tells the browser: no other site may frame
+    it, and a page loads only what the server serves. Something new the app loads must be allowed
+    there, and the UI tests fail on what it forbids. Text an agent or an issue wrote is drawn by
+    `Markdown`, which fetches nothing: an image is a link.
 11. **In the app, components use stores and stores use services.** A component never calls a
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
     makes is a computed value on a store. Find things in tests as a person does, by role and name.
 12. **The design's CSS is not edited in the app.** What the app adds goes in `styles/app`.
+13. **A file of the repository never loosens a check on agents by itself.** A setting that would
+    goes through `settings/start-consent.ts`, and needs a word that no committed file can hold: a
+    flag typed at the start, or the environment.
+14. **Nothing in the checkout is T-Flow's own.** What T-Flow keeps goes in the `StateFolder`, made
+    for the owner alone. What it must write in the checkout is named in `TFlowFolder.refuseLinks`,
+    so that no link leads the writing elsewhere.
+
+15. **Nothing of an agent runs before the trust.** No agent starts, no setting or server of the
+    repository is loaded, and nothing on the board changes, until the human trusts the repository.
+    A route that changes something is refused by its method, so a `GET` must only read. It is one
+    question for a repository: it is not asked again when the repository's files change, and the
+    README says so.
 
 ## Gotchas
 
@@ -138,6 +195,8 @@ claude plugin validate .
 - Two Playwright runs at once clear each other's results: give each its own `--output`.
 - The live tests use this machine's own Claude sign-in and count against its usage. At a usage
   limit they stall until they time out, and do not fail fast.
+- A message sent as `client_composed` comes without what Claude Code adds to a typed one, such as
+  the list of skills: that follows the agent's first tool call.
 - Biome leaves Markdown alone: it breaks a skill's frontmatter.
 - The plugin is installed as a plain copy of this repository. `bin/t-flow` installs and builds it
   on the first run, so a new workspace or build step must work from a clean copy.

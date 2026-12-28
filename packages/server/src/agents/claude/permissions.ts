@@ -1,9 +1,10 @@
 import type { CanUseTool, PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import type { Answer, Question } from '@t-flow/contract';
+import type { Answer, AskedCall, Question } from '@t-flow/contract';
 import { z } from 'zod';
 import { Refusal } from '../../errors/refusal.js';
 import type { Permissions as PermissionsSetting } from '../../settings/settings.js';
-import type { AgentListener, QuestionDraft } from '../agent-runtime.js';
+import type { AgentListener, KeptQuestion, QuestionDraft } from '../agent-runtime.js';
+import { identityOf } from './call-identity.js';
 import type { ReportLine } from './report-line.js';
 import { TFlowTools } from './t-flow-tools.js';
 import type { ToolLines } from './tool-lines.js';
@@ -33,8 +34,17 @@ const MODE: Record<PermissionsSetting, PermissionMode> = {
   bypass: 'bypassPermissions',
 };
 
+/** Why Claude Code asks about a call, as far as it says. */
+type WhyAsked = Pick<AskedCall, 'reason' | 'blockedPath'>;
+
 /** What the human answered, or `null` when the wait was cut short before they did. */
 type Answered = Answer | null;
+
+/** What came of asking the human. `refused`: T-Flow did not put the question to them, and why. */
+interface Asked {
+  answer: Answered;
+  refused?: string;
+}
 
 /**
  * Decides whether a tool call of a Claude agent may run. T-Flow's own tools always may. A
@@ -52,7 +62,7 @@ type Answered = Answer | null;
 export class Permissions {
   /** Whoever waits for the human's answer to an open question, by the question's id. */
   private readonly waiting = new Map<string, (answer: Answered) => void>();
-  /** Calls the human allowed when nobody waited any more: let through once when made again. */
+  /** The identity of each call the human allowed when nobody waited any more: it may run once. */
   private readonly allowedOnce = new Set<string>();
   /** One question is open at a time: each ask goes after the one before it is answered. */
   private lastAsk: Promise<unknown> = Promise.resolve();
@@ -77,14 +87,16 @@ export class Permissions {
   }
 
   /** What Claude Code calls for every tool call it does not decide by itself. */
-  readonly decide: CanUseTool = async (tool, input, { toolUseID, signal }) => {
+  readonly decide: CanUseTool = async (tool, input, asked) => {
+    const { toolUseID, signal, decisionReason, blockedPath } = asked;
     if (TFlowTools.owns(tool)) return { behavior: 'allow', updatedInput: input };
     if (tool === 'AskUserQuestion') return this.putQuestions(input, toolUseID, signal);
-    const call = `${this.tools.nameOf(tool)} ${this.tools.wholeCallOf(tool, input)}`.trim();
-    if ((await this.isAnAcceptedEdit(tool, input)) || this.allowedOnce.delete(call)) {
+    if ((await this.isAnAcceptedEdit(tool, input)) || this.wasAllowedOnce(tool, input)) {
       return { behavior: 'allow', updatedInput: input };
     }
-    return this.askPermission(call, this.tools.purposeOf(tool, input), input, toolUseID, signal);
+    const why = { reason: decisionReason?.trim() || null, blockedPath: blockedPath || null };
+    const answered = await this.ask(this.permissionFor(tool, input, why), toolUseID, signal);
+    return this.decidedBy(answered, input);
   };
 
   /** True under `accept-edits` for a file tool's change to a file of the work's own. */
@@ -95,15 +107,20 @@ export class Permissions {
   }
 
   /** Gives the human's answer to whoever waits for it. False: nobody does, as after a restart. */
-  answer(question: Question, answer: Answer): boolean {
+  answer(question: KeptQuestion, answer: Answer): boolean {
     const waiting = this.waiting.get(question.id);
     if (waiting) {
       waiting(answer);
       return true;
     }
-    if (question.kind === 'permission' && this.allows(answer))
-      this.allowedOnce.add(question.question);
+    if (question.reference !== undefined && this.allows(answer))
+      this.allowedOnce.add(question.reference);
     return false;
+  }
+
+  /** True once for the very call the human allowed, and for no other that only looks like it. */
+  private wasAllowedOnce(tool: string, input: unknown): boolean {
+    return this.allowedOnce.delete(identityOf(tool, input));
   }
 
   /** True for the answer that lets a call run. Anything else, the human's own words too, denies it. */
@@ -111,19 +128,20 @@ export class Permissions {
     return 'option' in answer && answer.option === ALLOW_ONCE;
   }
 
-  private async askPermission(
-    call: string,
-    purpose: string | null,
-    input: Record<string, unknown>,
-    toolUse: string,
-    signal: AbortSignal,
-  ): Promise<PermissionResult> {
-    const options = [ALLOW_ONCE, DENY].map((label) => ({ label, description: null }));
-    const asked = await this.ask(
-      { kind: 'permission', question: call, detail: purpose, options },
-      toolUse,
-      signal,
-    );
+  /** The question a person decides a call by: everything the call would do, and why it is asked. */
+  private permissionFor(tool: string, input: unknown, why: WhyAsked): QuestionDraft {
+    const { call, purpose, ...untold } = this.tools.askOf(tool, input);
+    return {
+      kind: 'permission',
+      question: call,
+      detail: purpose,
+      options: [ALLOW_ONCE, DENY].map((label) => ({ label, description: null })),
+      call: { ...untold, ...why },
+      reference: identityOf(tool, input),
+    };
+  }
+
+  private decidedBy(asked: Asked, input: Record<string, unknown>): PermissionResult {
     if (asked.refused !== undefined) return { behavior: 'deny', message: asked.refused };
     if (asked.answer === null)
       return { behavior: 'deny', message: 'The human stopped you before answering.' };
@@ -163,11 +181,7 @@ export class Permissions {
    * Asks the human one thing and waits for the answer, however long they take. T-Flow may refuse
    * the question, when the work is not the agent's to ask about just now: then the agent is told.
    */
-  private ask(
-    draft: QuestionDraft,
-    toolUse: string,
-    signal: AbortSignal,
-  ): Promise<{ answer: Answered; refused?: string }> {
+  private ask(draft: QuestionDraft, toolUse: string, signal: AbortSignal): Promise<Asked> {
     const asking = this.lastAsk.then(async () => {
       if (signal.aborted) return { answer: null };
       let question: Question;

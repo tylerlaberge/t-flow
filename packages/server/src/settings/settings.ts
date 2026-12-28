@@ -1,11 +1,10 @@
+import type { AgentPermissions } from '@t-flow/contract';
+
 /** What runs as an agent: Claude, or a puppet that a test drives. */
 export type RuntimeName = 'claude' | 'puppet';
 
-/**
- * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
- * nothing, edits to its own files, or anything.
- */
-export type Permissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
+/** What a real agent may do without asking the human. */
+export type Permissions = AgentPermissions;
 
 /** The commands that fill the machine, such as a build or a test suite. */
 export interface HeavySetting {

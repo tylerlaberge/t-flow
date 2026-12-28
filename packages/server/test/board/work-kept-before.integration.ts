@@ -8,20 +8,31 @@ import { twoStageFlow } from '../fakes/flows.js';
 // T-Flow is updated under a board that has work on it. What an earlier version kept is still
 // read, though it knew nothing of models.
 
+interface KeptWork {
+  source?: string;
+  briefing?: string | null;
+  agentReference?: string | null;
+}
+
 /** A database as the version before models left it, with one piece of work, then updated. */
-function updatedDatabase(): Database {
+function updatedDatabase(kept: KeptWork = {}): Database {
+  const { source = '{"kind":"described"}', briefing = null, agentReference = null } = kept;
   const database = new Database(':memory:');
   database.migrate(MIGRATIONS.filter((migration) => migration.id <= 2));
   const { model: _unknownThen, ...flow } = twoStageFlow();
   database.run(
     `INSERT INTO work (
        id, title, description, source, flow, state, cycle, position, step_times, resumed, branch,
-       base_commit, input_tokens, output_tokens, cost_usd, added_at
+       base_commit, input_tokens, output_tokens, cost_usd, added_at, briefing, agent_reference
      ) VALUES (
-       'work-1', 'Bump Node to 22', 'Bump Node to 22', '{"kind":"described"}', ?, 'working', 1, 0,
-       '[null,null,null,null]', 0, 'tf/bump-node-to-22', 'abc123', 0, 0, 0, '2026-12-20T09:00:00Z'
+       'work-1', 'Bump Node to 22', 'Bump Node to 22', ?, ?, 'working', 1, 0,
+       '[null,null,null,null]', 0, 'tf/bump-node-to-22', 'abc123', 0, 0, 0, '2026-12-20T09:00:00Z',
+       ?, ?
      )`,
+    source,
     JSON.stringify(flow),
+    briefing,
+    agentReference,
   );
   database.migrate(MIGRATIONS);
   return database;
@@ -49,6 +60,26 @@ describe('work an earlier version of T-Flow kept', () => {
 
     expect(work.context).toBeNull();
     expect(works.find('work-1')?.context).toEqual({ tokens: 46_000, window: 1_000_000 });
+  });
+
+  test('and queued with an issue its agent was not told yet, is known to hold outside text', () => {
+    const issue = JSON.stringify({
+      kind: 'issue',
+      repository: 'quietloop/switchyard',
+      number: 412,
+      url: 'https://github.com/quietloop/switchyard/issues/412',
+    });
+    const briefing = 'You are working on: Bump Node to 22';
+
+    const untold = updatedDatabase({ source: issue, briefing });
+    const begun = updatedDatabase({ source: issue, briefing, agentReference: 'puppet:work-1' });
+    const described = updatedDatabase({ briefing });
+
+    const briefingIn = (database: Database) =>
+      new WorkRepository(database).find('work-1')?.briefing;
+    expect(briefingIn(untold)).toEqual({ text: briefing, holdsOutsideText: true });
+    expect(briefingIn(begun)).toEqual({ text: briefing, holdsOutsideText: false });
+    expect(briefingIn(described)).toEqual({ text: briefing, holdsOutsideText: false });
   });
 
   test('is held up by no limit of the plan', () => {

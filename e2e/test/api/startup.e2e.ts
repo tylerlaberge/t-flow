@@ -1,7 +1,7 @@
 import { expect, test } from '../../testers/fixtures.js';
 
 // `t-flow start` in a repository starts one server for it. The server serves the app and its
-// API on one address, and keeps everything it knows under the repository's `.t-flow` folder.
+// API on one address, and reads the flows and the settings of the repository's `.t-flow` folder.
 
 test.describe('starting T-Flow', () => {
   test('says where it listens, and serves the app there', async ({ server, api }) => {

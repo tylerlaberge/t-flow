@@ -159,6 +159,34 @@ test.describe('a permission', () => {
     });
   });
 
+  test('carries the whole call, and still does after a restart', async ({
+    api,
+    works,
+    agents,
+    server,
+  }) => {
+    const call = {
+      removes: null,
+      adds: { text: 'on: push\n', more: 0 },
+      rest: null,
+      reason: 'It is a sensitive file.',
+      blockedPath: null,
+    };
+    const work = await works.addAt('Write the tests first');
+    await agents.of(work).act({ act: 'ask-permission', tool: 'Write', title: 'ci.yml', call });
+
+    await server.crashAndRestart();
+
+    const asked = (await api.session(work.id)).entries
+      .filter((entry): entry is EntryOf<'question'> => entry.kind === 'question')
+      .at(-1);
+    expect(await api.work(work.id)).toMatchObject({
+      live: 'Write ci.yml',
+      question: { question: 'Write ci.yml', call },
+    });
+    expect(asked).toMatchObject({ question: { call } });
+  });
+
   test('an answer is recorded, and the agent goes on', async ({ api, works, agents }) => {
     const work = await works.addAt('Write the tests first');
     await agents.of(work).asksPermission(PR, CHOICES);

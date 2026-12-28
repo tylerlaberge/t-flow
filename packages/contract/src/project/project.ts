@@ -1,12 +1,19 @@
 import type { HeavyCount } from '../work/heavy-command.js';
 import type { Usage } from '../work/work.js';
 import type { PlanUsage } from './plan-usage.js';
+import type { ProjectTrust } from './trust.js';
 
 export interface StartupCheck {
   id: 'agent' | 'github' | 'git' | 'limit';
   ok: boolean;
   text: string;
 }
+
+/**
+ * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
+ * edits to its own files, nothing, or anything.
+ */
+export type AgentPermissions = 'auto' | 'accept-edits' | 'ask' | 'bypass';
 
 export interface Project {
   /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
@@ -17,6 +24,9 @@ export interface Project {
   flowsFile: string;
   version: string;
   agents: { limit: number; running: number; queued: number };
+  /** The setting in force: `bypass` only when whoever started the server allowed it. */
+  permissions: AgentPermissions;
+  trust: ProjectTrust;
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];

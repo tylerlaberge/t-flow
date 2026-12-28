@@ -31,9 +31,7 @@ const SettingsSchema = z
   .strictObject({
     agents: z
       .strictObject({
-        runtime: z
-          .enum(['claude', 'puppet'], { error: 'must be claude or puppet' })
-          .default('claude'),
+        runtime: z.enum(['claude', 'puppet'], { error: 'must be claude' }).default('claude'),
         limit: z
           .int({ error: 'must be a whole number of agents, 1 or more' })
           .min(1, 'must be a whole number of agents, 1 or more')
@@ -74,12 +72,14 @@ export class SettingsFile {
 
   /** The settings as lines a developer can read: `agents.limit: 4`. */
   describe(settings: Settings): string[] {
-    const { heavy } = settings.agents;
+    const { heavy, permissions } = settings.agents;
     return [
       `agents.runtime: ${settings.agents.runtime}`,
       `agents.limit: ${settings.agents.limit}`,
       `agents.model: ${settings.agents.model ?? "Claude Code's default"}`,
-      `agents.permissions: ${settings.agents.permissions}`,
+      permissions === 'bypass'
+        ? 'agents.permissions: bypass, in force only when started with --allow-bypass'
+        : `agents.permissions: ${permissions}`,
       ...(heavy === null
         ? ['agents.heavy: none']
         : [

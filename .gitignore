@@ -10,6 +10,6 @@ playwright-report/
 # The design's screenshots are retaken with design/tools/shoot.mjs.
 design/screenshots/
 
-# T-Flow's own state, when it runs on this repository.
+# What T-Flow makes when it runs on this repository, and the state an earlier version kept there.
 .t-flow/state/
 .t-flow/worktrees/

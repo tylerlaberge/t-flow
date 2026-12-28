@@ -8,8 +8,13 @@ export type Outcome = number | 'serving';
 export interface CommandSetting {
   /** The folder the command was run in. */
   directory: string;
+  /** The environment it was run in. */
+  environment: Readonly<Record<string, string | undefined>>;
   terminal: Terminal;
   commands: Commands;
 }
 
 export const NOT_RUNNING = 'T-Flow is not running here.';
+
+/** The line, always one of its own, that gives the address with the key. */
+export const openAt = (address: string) => `Open it at ${address}`;

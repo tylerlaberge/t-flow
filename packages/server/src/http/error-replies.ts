@@ -1,5 +1,5 @@
 import type { ApiErrorBody, ErrorCode } from '@t-flow/contract';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { Refusal } from '../errors/refusal.js';
 import type { Log } from '../system/log.js';
@@ -27,6 +27,8 @@ const STATUS: Record<ErrorCode, number> = {
   outside_worktree: 400,
   file_not_found: 400,
   not_this_server: 403,
+  no_key: 401,
+  not_trusted: 403,
   internal_error: 500,
 };
 
@@ -38,10 +40,12 @@ export class ErrorReplies {
   constructor(private readonly log: Log) {}
 
   register(app: FastifyInstance): void {
-    app.setErrorHandler((error, _request, reply) => {
-      const refusal = this.refusalOf(error);
-      return reply.status(STATUS[refusal.code]).send(this.bodyOf(refusal));
-    });
+    app.setErrorHandler((error, _request, reply) => this.answer(error, reply));
+  }
+
+  answer(error: unknown, reply: FastifyReply): FastifyReply {
+    const refusal = this.refusalOf(error);
+    return reply.status(STATUS[refusal.code]).send(this.bodyOf(refusal));
   }
 
   /** The answer to an address the API does not have. */

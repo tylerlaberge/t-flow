@@ -5,6 +5,7 @@ import type { AddWorkStore } from '../add-work/add-work-store';
 import type { AttentionStore } from '../attention/attention-store';
 import type { BoardStore } from '../board/board-store';
 import type { RouterStore } from '../router/router-store';
+import type { TrustStore } from '../trust/trust-store';
 import type { WorkStore } from '../work/work-store';
 import type { ShellStore } from './shell-store';
 
@@ -35,6 +36,7 @@ export const KEY_LINES: KeyLine[] = [
 const GO_WAITS = 1500;
 
 interface ShortcutStores {
+  trust: Pick<TrustStore, 'isAsked'>;
   shell: Pick<ShellStore, 'keysAreOpen' | 'openKeys' | 'closeKeys'>;
   router: Pick<RouterStore, 'route' | 'show'>;
   attention: Pick<AttentionStore, 'listIsOpen' | 'closeList' | 'openNext'>;
@@ -46,7 +48,8 @@ interface ShortcutStores {
 
 /**
  * The keyboard shortcuts: a key anywhere on the page, turned into what it does. A key typed
- * into a box is only a letter, and while a dialog is open only the keys that end it work.
+ * into a box is only a letter, and while a dialog is open only the keys that end it work. No key
+ * ends the question whether the repository is trusted, so while it is asked none does anything.
  */
 export class ShortcutsStore {
   /** True just after G, while the next key says where to go. */
@@ -73,6 +76,7 @@ export class ShortcutsStore {
 
   /** Takes a key. Answers true when the key did something. */
   press = (press: KeyPress): boolean => {
+    if (this.stores.trust.isAsked) return false;
     if (press.key === 'Escape') return this.escape();
     if (press.withCommand) return press.key === 'Enter' && this.commandEnter();
     if (press.typing || this.dialogIsOpen) return false;

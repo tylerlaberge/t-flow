@@ -311,6 +311,20 @@ export interface StartupCheck {
   text: string;
 }
 
+/** What a repository brings that the human should know of before they trust it. */
+export interface Brought {
+  /** Commands Claude Code runs by itself, each at an event of the session. */
+  hooks: { file: string; event: string; runs: string }[];
+  /** Programs Claude Code starts, or addresses it calls, as each session begins. */
+  mcpServers: { file: string; name: string; runs: string }[];
+  /** What else the repository sets of Claude Code, by name. */
+  otherSettings: { file: string; names: string[] }[];
+  /** The folder the agents' worktrees go in, when that is outside the repository. */
+  worktreesOutside: string | null;
+  /** The files that could not be read, so that nothing is known of what they bring. */
+  unreadable: { file: string; why: string }[];
+}
+
 export interface Project {
   /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
   repository: string;
@@ -318,6 +332,10 @@ export interface Project {
   flowsFile: string;
   version: string;
   agents: { limit: number; running: number; queued: number };
+  /** What an agent may do without asking the human, as the settings in force say it. */
+  permissions: 'auto' | 'accept-edits' | 'ask' | 'bypass';
+  /** Whether the human trusts the repository, without which no agent runs in it. */
+  trust: { isGiven: boolean; brings: Brought | null };
   /** How many pieces of work wait on the human. */
   needsYou: number;
   checks: StartupCheck[];

@@ -1,8 +1,9 @@
-import type { Attachment, ContextUsage, Question, Usage } from '@t-flow/contract';
+import type { Attachment, ContextUsage, Usage } from '@t-flow/contract';
 import {
   AgentListener,
   type AttachmentDraft,
   type HandoffDraft,
+  type KeptQuestion,
   type QuestionDraft,
   type ReachedLimit,
 } from '../../src/agents/agent-runtime.js';
@@ -11,7 +12,7 @@ import {
 export class RecordingListener extends AgentListener {
   readonly heard: string[] = [];
   /** The questions asked, as T-Flow would keep them. */
-  readonly questions: Question[] = [];
+  readonly questions: KeptQuestion[] = [];
   readonly usage: Usage[] = [];
 
   async said(text: string): Promise<void> {
@@ -53,7 +54,7 @@ export class RecordingListener extends AgentListener {
     };
   }
 
-  async asked(draft: QuestionDraft): Promise<Question> {
+  async asked(draft: QuestionDraft): Promise<KeptQuestion> {
     const question = { id: `question-${this.questions.length + 1}`, ...draft };
     this.questions.push(question);
     return question;

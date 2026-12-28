@@ -1,5 +1,7 @@
 import type { ServerEvent } from '@t-flow/contract';
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, runInAction } from 'mobx';
+import { ApiRefusal } from '../../services/api/api-refusal';
+import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { AddressBar } from '../../services/browser/address-bar';
 import type { BrowserTab } from '../../services/browser/browser-tab';
 import type { EventStream } from '../../services/events/event-stream';
@@ -7,12 +9,14 @@ import type { Clock } from '../../services/time/clock';
 import { timeOfDayExactly } from '../time/spans';
 import type { TimeStore } from '../time/time-store';
 
-export type LinkStatus = 'linking' | 'linked' | 'lost';
+/** `no-key`: the server is there, and does not answer this browser, which was never given its key. */
+export type LinkStatus = 'linking' | 'linked' | 'lost' | 'no-key';
 
 /** How long to wait before each try to link up again. The last one repeats. */
 const RETRY_AFTER = [500, 1000, 2000];
 
 interface LinkServices {
+  api: Pick<TFlowApi, 'whenNoKey' | 'health'>;
   events: Pick<EventStream, 'open' | 'close'>;
   clock: Pick<Clock, 'now' | 'after'>;
   address: Pick<AddressBar, 'host'>;
@@ -45,6 +49,7 @@ export class LinkStore {
   }
 
   mount(): void {
+    this.services.api.whenNoKey(this.hasNoKeyToShow);
     this.open();
   }
 
@@ -59,22 +64,29 @@ export class LinkStore {
     return this.status === 'lost';
   }
 
-  /** False while the server is out of reach: nothing the human does could be carried out. */
+  /** True for a browser that was not given the key: there is nothing it may see. */
+  get hasNoKey(): boolean {
+    return this.status === 'no-key';
+  }
+
+  /** False while the server does not answer: nothing the human does could be carried out. */
   get canAct(): boolean {
-    return this.status !== 'lost';
+    return this.status === 'linking' || this.status === 'linked';
   }
 
   get host(): string {
     return this.services.address.host;
   }
 
-  /** The word in the status bar: LINKED, LINK LOST, or LINKING before the first answer. */
+  /** The word in the status bar: LINKED, LINK LOST, NO KEY, or LINKING before the first answer. */
   get word(): string {
     switch (this.status) {
       case 'linked':
         return 'LINKED';
       case 'lost':
         return 'LINK LOST';
+      case 'no-key':
+        return 'NO KEY';
       case 'linking':
         return 'LINKING';
       default:
@@ -126,6 +138,8 @@ export class LinkStore {
 
   private linked = (): void => {
     this.status = 'linked';
+    this.cancelRetry?.();
+    this.cancelRetry = null;
     this.tries = 0;
     this.nextTryAt = null;
     this.lastHeardAt = this.services.clock.now();
@@ -141,12 +155,37 @@ export class LinkStore {
   };
 
   private dropped = (): void => {
-    this.status = 'lost';
+    // A page that was never linked may have no key: it is not called lost before that is known.
+    if (this.status === 'linked') this.status = 'lost';
     this.services.tab.markStale(true);
+    this.tryLater();
+    void this.askWhy();
+  };
+
+  /** A stream that drops does not say why. The API does, when the server is there to answer. */
+  private async askWhy(): Promise<void> {
+    try {
+      await this.services.api.health();
+    } catch (error) {
+      if (error instanceof ApiRefusal && error.code === 'no_key') return;
+    }
+    runInAction(() => {
+      if (this.status !== 'linked') this.status = 'lost';
+    });
+  }
+
+  /** Any request may be the one that is refused. The link is tried again: the key may yet come. */
+  private hasNoKeyToShow = (): void => {
+    this.services.events.close();
+    this.status = 'no-key';
+    if (this.cancelRetry === null) this.tryLater();
+  };
+
+  private tryLater(): void {
     const wait = RETRY_AFTER[Math.min(this.tries, RETRY_AFTER.length - 1)] ?? 2000;
     this.nextTryAt = this.services.clock.now() + wait;
     this.cancelRetry = this.services.clock.after(wait, this.tryAgain);
-  };
+  }
 
   private tryAgain = (): void => {
     this.cancelRetry = null;

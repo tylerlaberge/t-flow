@@ -4,9 +4,11 @@ import {
   type AgentAssignment,
   AgentRuntime,
   AgentSession,
+  type Instruction,
   type RuntimeCheck,
 } from '../../src/agents/agent-runtime.js';
 import { ModelChoice } from '../../src/models/model-choice.js';
+import type { AgentOrder } from '../../src/work/follow-ups.js';
 import { twoStageFlow } from '../fakes/flows.js';
 import { RecordingListener } from '../fakes/recording-listener.js';
 
@@ -17,10 +19,10 @@ describe('an agent that finished the last step', () => {
   test('is ended without waiting for it, since it waits in its own handoff', async () => {
     const runtime = new BusyRuntime();
     const pool = poolOf(runtime);
-    await pool.carryOut({ kind: 'instruct', work: 'work-1', text: 'Merge it.' });
+    await pool.carryOut(instructing('work-1', 'Merge it.'));
 
     await pool.carryOut({ kind: 'dismiss', work: 'work-1' });
-    await pool.carryOut({ kind: 'instruct', work: 'work-2', text: 'Write it.' });
+    await pool.carryOut(instructing('work-2', 'Write it.'));
 
     expect(runtime.heard).toEqual(['work-1: Merge it.', 'work-1 is ended', 'work-2: Write it.']);
   });
@@ -29,13 +31,17 @@ describe('an agent that finished the last step', () => {
     const runtime = new BusyRuntime(() => Promise.reject(new Error('It is gone already.')));
     const logged: string[] = [];
     const pool = poolOf(runtime, logged);
-    await pool.carryOut({ kind: 'instruct', work: 'work-1', text: 'Merge it.' });
+    await pool.carryOut(instructing('work-1', 'Merge it.'));
 
     await pool.carryOut({ kind: 'dismiss', work: 'work-1' });
 
     await expect.poll(() => logged).toEqual(['The agent of "work-1" could not be stopped.']);
   });
 });
+
+function instructing(work: string, text: string): AgentOrder {
+  return { kind: 'instruct', work, instruction: { text, holdsOutsideText: false } };
+}
 
 function poolOf(runtime: AgentRuntime, logged: string[] = []): AgentPool {
   return new AgentPool(
@@ -97,7 +103,7 @@ class BusyAgent extends AgentSession {
     super();
   }
 
-  async instruct(text: string): Promise<void> {
+  async instruct({ text }: Instruction): Promise<void> {
     this.heard.push(`${this.work}: ${text}`);
   }
 

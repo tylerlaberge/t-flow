@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, type ReadStream } from 'node:fs';
-import { copyFile, mkdir, rm, stat } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -14,7 +14,8 @@ export interface KeptBytes {
 
 /**
  * The bytes of every file T-Flow keeps: uploads and attachments, each in a folder named for its
- * id, under its own name so that an agent reads it as the kind of file it is.
+ * id, under its own name so that an agent reads it as the kind of file it is. They are for the
+ * developer alone, whoever could read a file where it came from.
  */
 export class FileStore {
   constructor(private readonly directory: string) {}
@@ -26,15 +27,17 @@ export class FileStore {
 
   /** Keeps what a stream carries. */
   async keep(id: string, name: string, bytes: Readable): Promise<KeptBytes> {
-    await mkdir(join(this.directory, id), { recursive: true });
-    await pipeline(bytes, createWriteStream(this.path(id, name)));
+    await this.makeFolder(id);
+    await pipeline(bytes, createWriteStream(this.path(id, name), { mode: 0o600 }));
     return this.kept(id, name);
   }
 
   /** Keeps a copy of a file as it is now. */
   async keepCopy(id: string, name: string, source: string): Promise<KeptBytes> {
-    await mkdir(join(this.directory, id), { recursive: true });
+    await this.makeFolder(id);
     await copyFile(source, this.path(id, name));
+    // A copy has the mode of the file it was made from.
+    await chmod(this.path(id, name), 0o600);
     return this.kept(id, name);
   }
 
@@ -45,6 +48,10 @@ export class FileStore {
 
   async discard(id: string): Promise<void> {
     await rm(join(this.directory, id), { recursive: true, force: true });
+  }
+
+  private async makeFolder(id: string): Promise<void> {
+    await mkdir(join(this.directory, id), { recursive: true, mode: 0o700 });
   }
 
   private async kept(id: string, name: string): Promise<KeptBytes> {

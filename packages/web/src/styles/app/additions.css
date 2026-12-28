@@ -116,6 +116,20 @@
   font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono);
 }
 
+/* The page of a browser without the key. It has no frame around it, so it scrolls by itself. */
+.tf-nokey {
+  height: 100vh;
+  overflow: auto;
+}
+.tf-nokey .tf-config__path {
+  user-select: all;
+}
+.tf-nokey__aside {
+  max-width: 620px;
+  line-height: 1.5;
+  color: var(--tf-fg-2);
+}
+
 /* The sheet of keys, and the question before work is discarded: dialogs the mockup did not draw. */
 .tf-dialog--narrow {
   width: min(520px, 100%);
@@ -142,6 +156,49 @@
 .tf-confirm b {
   color: var(--tf-fg-0);
   font-weight: 600;
+}
+
+/* The question whether the repository is trusted: what it brings, and its commands as written. */
+.tf-trust {
+  gap: 20px;
+}
+/* It has the focus from the start, only so that keys scroll it: a hairline says so. */
+.tf-trust:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--tf-line-3);
+}
+.tf-trust code {
+  color: var(--tf-fg-0);
+}
+.tf-trust__group {
+  display: grid;
+  gap: 8px;
+}
+.tf-trust__group > h3 {
+  color: var(--tf-fg-2);
+}
+.tf-trust__group > ul {
+  display: grid;
+  gap: 10px;
+  line-height: 1.5;
+  color: var(--tf-fg-1);
+}
+.tf-trust__group li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tf-trust__name {
+  margin-bottom: 4px;
+}
+.tf-trust__name b {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
+.tf-trust__name code {
+  color: var(--tf-fg-2);
+}
+.tf-trust__warning,
+.tf-trust__warning code {
+  color: var(--tf-you);
 }
 
 /* ── Timeline ── */
@@ -396,6 +453,17 @@
 .tf-status__item.is-lost b {
   color: inherit;
 }
+/* Something about how T-Flow runs that the human should not lose sight of. */
+.tf-status__item.is-warning b {
+  color: var(--tf-you);
+}
+/* What agents may do without asking has its place in the bar at any width. Where the bar is full,
+   the version makes room for it: the wordmark at the top says it too. */
+@media (max-width: 1199px) {
+  .tf-status__version {
+    display: none;
+  }
+}
 
 /* ── How much of something is used: the plan's limits, and an agent's context ── */
 .tf-usage {
@@ -453,6 +521,53 @@
 .tf-ask__detail {
   font-size: var(--tf-text-sm);
   color: var(--tf-fg-2);
+}
+/* What a permission would allow is drawn as it is written: a line that ran into the one before,
+   or a character with no look of its own, could pass for something else. */
+.tf-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.tf-plain__escape {
+  padding: 0 3px;
+  color: var(--tf-fail);
+  border: 1px solid currentColor;
+}
+.tf-asked {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+.tf-asked__text {
+  padding: 8px 10px;
+  font: 400 var(--tf-text-sm) / var(--tf-leading-code) var(--tf-font-mono);
+  color: var(--tf-fg-0);
+  background: var(--tf-bg-0);
+  border: 1px solid var(--tf-line-2);
+}
+/* The text of a file scrolls under a label that says how long it is. Everything else is drawn out,
+   so that nothing of a call is out of sight without a word. */
+.tf-asked__text.is-add,
+.tf-asked__text.is-del {
+  max-height: 200px;
+  overflow: auto;
+}
+.tf-asked__text.is-add {
+  border-left: 3px solid var(--tf-ok);
+}
+.tf-asked__text.is-del {
+  border-left: 3px solid var(--tf-fail);
+}
+.tf-asked__note,
+.tf-asked__why {
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-1);
+}
+.tf-ask.is-answered .tf-asked,
+.tf-ask.is-answered .tf-asked__why {
+  margin-top: 8px;
 }
 .tf-handoff__note {
   padding: 7px 10px;
