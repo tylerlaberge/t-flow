@@ -39,6 +39,11 @@ export class Announcer {
     this.projectIfChanged();
   }
 
+  /** Tells that a piece of work is in another worktree now, which no move is behind. */
+  workMoved(work: string): void {
+    this.tellWorks([work]);
+  }
+
   flowsChanged(flows: Flows): void {
     this.stream.publish({ type: 'flows', data: flows });
   }

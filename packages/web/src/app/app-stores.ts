@@ -117,6 +117,7 @@ export class AppStores {
       this.router,
       // Whoever asks about a repository has to know them first.
       this.repositories,
+      this.here,
       this.project,
       this.works,
       this.flows,

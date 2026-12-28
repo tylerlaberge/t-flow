@@ -36,6 +36,11 @@ export interface AgentAssignment {
    * count starts again when an agent is picked up goes on from here, so that `used` stays a total.
    */
   usage: Usage;
+  /**
+   * The work itself, for an agent that was picked up and turns out to have no session to go on from. A
+   * runtime then tells it this first.
+   */
+  introduction: Instruction;
   /** Left out when there is nothing to give. */
   shell?: AgentShell | undefined;
 }
@@ -186,8 +191,13 @@ export abstract class AgentListener {
    * limit has reset, and is then told so.
    */
   abstract reachedLimit(limit: ReachedLimit): Promise<void>;
-  /** The agent stopped with an error it cannot recover from. */
-  abstract failed(message: string): Promise<void>;
+  /**
+   * The agent stopped with an error it cannot recover from. `untold`: what it was to be told, when it could
+   * not even be reached.
+   */
+  abstract failed(message: string, untold?: Instruction): Promise<void>;
+  /** The agent had no session to go on from, and began a new one. It was told this first. */
+  abstract startedOver(told: string): Promise<void>;
   /**
    * The agent says which model it runs with, by its id: on its first turn, and whenever that
    * changes. It may be another than was asked for.

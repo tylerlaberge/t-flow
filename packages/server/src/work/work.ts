@@ -8,6 +8,7 @@ import type {
 } from '@t-flow/contract';
 import type {
   FileForAgent,
+  Instruction,
   QuestionDraft,
   ReachedLimit,
   Todo,
@@ -18,6 +19,7 @@ import type { Place } from '../flows/flow-course.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
 import type { IdGenerator } from '../system/id-generator.js';
+import type { Workplace } from '../workspace/workspace.js';
 import { AgentRun } from './agent-run.js';
 import { Exchange, type MessageToRead } from './exchange.js';
 import type { FollowUps } from './follow-ups.js';
@@ -135,12 +137,24 @@ export class Work {
     this.exchange.awaitsReply(INTERRUPTED);
   }
 
-  retry(): void {
-    this.run.retry();
+  /** `workplace`: where its agent can work now. */
+  retry(workplace: Workplace = { kind: 'there' }): void {
+    this.run.retry(workplace);
   }
 
-  fail(message: string): void {
-    this.run.fail(message);
+  /** `untold`: what its agent was to be told, when it could not even be reached. */
+  fail(message: string, untold: Instruction | null = null): void {
+    this.run.fail(message, untold);
+  }
+
+  /** Its agent was at it when the server stopped, and has no worktree to go on in. */
+  lostItsWorktree(why: string): void {
+    this.run.lostItsWorktree(why);
+  }
+
+  /** Its agent goes on in a new session, and was told this to begin with. */
+  startsOver(told: string): void {
+    this.exchange.startsOver(told);
   }
 
   /** Claude refused its agent: a limit of the plan is reached. */

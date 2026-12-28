@@ -5,7 +5,10 @@ const TrustRow = z
   .object({ git_folder: z.string(), mark: z.string() })
   .transform((row): TrustedCopy => ({ gitFolder: row.git_folder, mark: row.mark }));
 
-/** The one copy of a repository that the human trusts: the one at this place that has this mark. */
+/**
+ * The one copy of a repository that the human trusts: the one at this place that has this mark. Where
+ * it was moved from this place, it is still to be trusted at the next, and known by its mark.
+ */
 export interface TrustedCopy {
   gitFolder: string;
   mark: string;

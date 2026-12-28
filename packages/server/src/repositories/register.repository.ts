@@ -133,14 +133,33 @@ export class RegisterRepository {
     });
   }
 
-  /** Keeps what a repository is called and where it is seen from, which may change. */
+  /** Keeps what a repository is called and where it is, all of which may change. */
   update(record: RepositoryRecord): void {
     this.database.run(
-      'UPDATE repositories SET name = ?, directory = ?, remote = ? WHERE id = ?',
+      'UPDATE repositories SET name = ?, directory = ?, git_folder = ?, remote = ?, board_taken = ? WHERE id = ?',
       record.name,
       record.root,
+      record.gitFolder,
       record.remote,
+      record.boardTaken,
       record.id,
     );
+  }
+
+  /** Takes one off the board that has nothing there: no trust, and no work. */
+  remove(id: string): void {
+    this.database.run('DELETE FROM repositories WHERE id = ?', id);
+  }
+
+  /**
+   * Keeps that a repository is what another was taken for, which was new and had nothing of its own.
+   * `also`: what else is so from then on. All of it is kept, or none.
+   */
+  putInPlaceOf(newcomer: string, record: RepositoryRecord, also: () => void): void {
+    this.database.transaction(() => {
+      this.remove(newcomer);
+      this.update(record);
+      also();
+    });
   }
 }

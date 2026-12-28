@@ -46,6 +46,9 @@ export interface Project {
   heavy: HeavyCount | null;
   /** When this server started. It tells one server from the next, for as long as each runs. */
   startedAt: string;
-  /** Set when this server took over work that an earlier one left. */
-  restored: { resumed: number; waitingOnYou: number; gatesOpen: number } | null;
+  /**
+   * Set when this server took over work that an earlier one left. `lost`: how many agents could not go on,
+   * since the worktree they were in is gone. Left out: there are none.
+   */
+  restored: { resumed: number; waitingOnYou: number; gatesOpen: number; lost?: number } | null;
 }

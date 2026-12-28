@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { AgentPool } from '../../src/agents/agent-pool.js';
+import { AgentPool, type AgentPoolParts } from '../../src/agents/agent-pool.js';
 import {
   type AgentAssignment,
   AgentRuntime,
@@ -39,28 +39,71 @@ describe('an agent that finished the last step', () => {
   });
 });
 
+describe('an agent that has nowhere to work', () => {
+  test('is not started, and what it was to be told is told back', async () => {
+    const runtime = new BusyRuntime();
+    const heard = new RecordingListener();
+    const pool = poolOf(runtime, [], {
+      workplaces: {
+        forAgent: () => Promise.reject(new Error('Its worktree is gone.')),
+        isGone: async () => true,
+      },
+      listenerOf: () => heard,
+    });
+
+    await pool.carryOut(instructing('work-1', 'Go on.'));
+    await pool.carryOut({ kind: 'tell', work: 'work-1', message: { text: 'Well?', files: [] } });
+
+    expect(runtime.heard).toEqual([]);
+    expect(heard.heard).toEqual([
+      'failed: Its worktree is gone., untold: Go on.',
+      'failed: Its worktree is gone.',
+    ]);
+  });
+});
+
+describe('an agent whose worktree was deleted while it was here', () => {
+  test('is let go, and told nothing in a folder that is not there', async () => {
+    const runtime = new BusyRuntime();
+    let isGone = false;
+    const pool = poolOf(runtime, [], {
+      workplaces: {
+        forAgent: async (id) => (isGone ? Promise.reject(new Error('Gone.')) : `/${id}`),
+        isGone: async () => isGone,
+      },
+    });
+    await pool.carryOut(instructing('work-1', 'Write it.'));
+
+    isGone = true;
+    await pool.carryOut(instructing('work-1', 'Go on.'));
+
+    expect(runtime.heard).toEqual(['work-1: Write it.', 'work-1 is ended']);
+  });
+});
+
 function instructing(work: string, text: string): AgentOrder {
   return { kind: 'instruct', work, instruction: { text, holdsOutsideText: false } };
 }
 
-function poolOf(runtime: AgentRuntime, logged: string[] = []): AgentPool {
-  return new AgentPool(
+function poolOf(
+  runtime: AgentRuntime,
+  logged: string[] = [],
+  unusual: Partial<AgentPoolParts> = {},
+): AgentPool {
+  return new AgentPool({
     runtime,
-    {
-      find: (id) => ({
-        title: id,
-        usage: USAGE,
-        worktree: `/${id}`,
-        agentReference: null,
-        ...MODEL,
-      }),
+    works: {
+      find: (id) => ({ title: id, usage: USAGE, agentReference: null, ...MODEL }),
       keepAgentReference: () => {},
     },
-    new ModelChoice(null),
-    { shellOf: () => undefined },
-    () => new RecordingListener(),
-    { error: (message) => void logged.push(message) },
-  );
+    modelChoice: new ModelChoice(null),
+    heavy: { shellOf: () => undefined },
+    workplaces: { forAgent: async (id) => `/${id}`, isGone: async () => false },
+    introductionOf: (id) => ({ text: `You take over ${id}.`, holdsOutsideText: false }),
+    listenerOf: () => new RecordingListener(),
+    log: { error: (message) => void logged.push(message) },
+    ...unusual,
+  });
 }
 
 /** Runs agents that are in the middle of something, so that their end takes as long as it says. */

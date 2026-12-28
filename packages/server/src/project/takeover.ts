@@ -17,10 +17,12 @@ export class Takeover {
   /** Another repository was taken up: at the start, or later, once agents could run in it. */
   add(more: Restored): void {
     const before = this.found;
+    const lost = (before?.lost ?? 0) + (more.lost ?? 0);
     this.found = {
       resumed: (before?.resumed ?? 0) + more.resumed,
       waitingOnYou: (before?.waitingOnYou ?? 0) + more.waitingOnYou,
       gatesOpen: (before?.gatesOpen ?? 0) + more.gatesOpen,
+      ...(lost > 0 && { lost }),
     };
   }
 }

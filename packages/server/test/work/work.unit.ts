@@ -218,6 +218,65 @@ describe('a failure', () => {
     ]);
   });
 
+  test('of an agent that could not be told something has the retry tell it that after all', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.requestChanges('Use a token bucket.');
+    const [untold] = bench.instructed.slice(-1);
+
+    bench.work.fail('Its worktree is gone.', untold);
+    bench.work.retry();
+
+    expect(bench.instructed.at(-1)).toEqual(untold);
+    expect(bench.told.at(-1)).toContain('Use a token bucket.');
+    expect(bench.work.record.briefing).toBeNull();
+  });
+
+  test('is gone on from in another worktree, in place of the agent of the old one', () => {
+    const bench = WorkBench.begun();
+    bench.work.fail('Its worktree is gone.');
+    const workspace = { branch: 'tf/one', worktree: '/new/tf-one', baseCommit: 'def456' };
+
+    bench.work.retry({ kind: 'anew', workspace, leftAt: '/old/tf-one' });
+
+    expect(bench.work.record).toMatchObject({ ...workspace, state: 'working' });
+    expect(bench.followed.slice(-2)).toEqual(['dismiss', 'instruct']);
+    const told = bench.told.at(-1);
+    expect(told).toContain('worktree was made anew from the branch tf/one. It is at /new/tf-one');
+    expect(told).toContain('still at /old/tf-one');
+  });
+
+  test('stays one when there is nowhere to go on: no agent is told a thing, and no place is taken', () => {
+    const bench = WorkBench.begun();
+    bench.work.fail('Its worktree is gone.');
+    const told = bench.told.length;
+
+    bench.work.retry({ kind: 'lost', why: 'The branch is gone too.' });
+
+    expect(bench.work.record).toMatchObject({
+      state: 'failed',
+      failure: 'The branch is gone too.',
+    });
+    expect(bench.told).toHaveLength(told);
+    expect(bench.places.running).toBe(0);
+    expect(refusalOf(() => bench.work.retry())).toBeUndefined();
+  });
+
+  test('is what becomes of work whose worktree went while the server was stopped', () => {
+    const bench = WorkBench.begun();
+    bench.work.startsTool({ call: 'call-1', tool: 'Bash', title: 'pnpm test', parent: null });
+    const told = bench.told.length;
+
+    bench.work.lostItsWorktree('Its worktree is gone.');
+
+    expect(bench.work.record).toMatchObject({
+      state: 'failed',
+      failure: 'Its worktree is gone.',
+      command: null,
+    });
+    expect(bench.told).toHaveLength(told);
+    expect(bench.places.running).toBe(0);
+  });
+
   test('only failed work can be retried', () => {
     const { work } = WorkBench.begun();
 

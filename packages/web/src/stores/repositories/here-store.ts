@@ -1,5 +1,5 @@
 import type { KnownRepository } from '@t-flow/contract';
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, reaction } from 'mobx';
 import type { AddressBar } from '../../services/browser/address-bar';
 import type { SessionMemory } from '../../services/browser/session-memory';
 import type { RepositoriesStore } from './repositories-store';
@@ -13,13 +13,19 @@ const IN = 'in';
  * The repository the app was opened in, which the board marks no work of and new work goes to. The
  * address says it once, and this tab remembers it. A tab that was opened in none is in the only one
  * there is, and in none where there are several.
+ *
+ * A repository that was new to the board may turn out to be another one of it, come back in a new copy.
+ * The new one is there no more then, and the tab is in the other, which is at the same place.
  */
 export class HereStore {
-  private readonly openedIn: string | null;
+  private openedIn: string | null;
+  /** Where that repository is on this machine, once the board has said so. */
+  private place: string | null = null;
+  private stop: () => void = () => {};
 
   constructor(
     address: Pick<AddressBar, 'read' | 'replace'>,
-    memory: Pick<SessionMemory, 'recall' | 'remember'>,
+    private readonly memory: Pick<SessionMemory, 'recall' | 'remember'>,
     private readonly repositories: Pick<RepositoriesStore, 'known' | 'find' | 'naming'>,
   ) {
     const opened = new URL(address.read(), 'http://t-flow.local');
@@ -33,10 +39,17 @@ export class HereStore {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
+  mount(): void {
+    this.stop = reaction(() => this.opened, this.follow, { fireImmediately: true });
+  }
+
+  dispose(): void {
+    this.stop();
+  }
+
   /** `null`: the app was opened in none, or it is not known yet. */
   get repository(): KnownRepository | null {
-    const opened = this.openedIn === null ? null : this.repositories.find(this.openedIn);
-    if (opened) return opened;
+    if (this.opened) return this.opened;
     const [only, ...others] = this.repositories.known ?? [];
     return only && others.length === 0 ? only : null;
   }
@@ -49,5 +62,21 @@ export class HereStore {
   /** The repository with this id, when it is another than this one. */
   elsewhere(id: string): KnownRepository | null {
     return id === this.repository?.id ? null : this.repositories.find(id);
+  }
+
+  /** The one this tab was opened in, or the one that has turned out to be. */
+  private get opened(): KnownRepository | null {
+    if (this.openedIn === null) return null;
+    const atItsPlace = () =>
+      this.repositories.known?.find(({ directory }) => directory === this.place) ?? null;
+    return this.repositories.find(this.openedIn) ?? atItsPlace();
+  }
+
+  private follow(opened: KnownRepository | null): void {
+    if (opened === null) return;
+    this.place = opened.directory;
+    if (opened.id === this.openedIn) return;
+    this.openedIn = opened.id;
+    this.memory.remember(OPENED_IN, opened.id);
   }
 }

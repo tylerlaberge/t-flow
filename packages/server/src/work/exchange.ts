@@ -34,6 +34,11 @@ export class Exchange {
     return this.standing.record;
   }
 
+  /** The agent begins a new session, and is told all of this first. */
+  startsOver(told: string): void {
+    this.transcript.instruction(told);
+  }
+
   says(text: string): void {
     this.record.said = text;
     this.transcript.text(text);

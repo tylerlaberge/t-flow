@@ -13,7 +13,7 @@ export type {
   Pass,
   RepositoryStanding,
 } from './project/repository.js';
-export type { Brought, ProjectTrust } from './project/trust.js';
+export type { Brought, KnownAs, ProjectTrust, TrustAnswer } from './project/trust.js';
 export { VERSION } from './project/version.js';
 export type { Entry, EntryKind, EntryOf, Marker, ToolState } from './session/entry.js';
 export type { MessageReceipt, QueuedMessage, SendMessage, Session } from './session/session.js';

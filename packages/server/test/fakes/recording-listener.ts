@@ -3,6 +3,7 @@ import {
   AgentListener,
   type AttachmentDraft,
   type HandoffDraft,
+  type Instruction,
   type KeptQuestion,
   type QuestionDraft,
   type ReachedLimit,
@@ -72,8 +73,8 @@ export class RecordingListener extends AgentListener {
     this.heard.push(`reached the ${limit.which} limit until ${limit.resetsAt}`);
   }
 
-  async failed(message: string): Promise<void> {
-    this.heard.push(`failed: ${message}`);
+  async failed(message: string, untold?: Instruction): Promise<void> {
+    this.heard.push(`failed: ${message}${untold ? `, untold: ${untold.text}` : ''}`);
   }
 
   async used(usage: Usage): Promise<void> {
@@ -85,4 +86,8 @@ export class RecordingListener extends AgentListener {
   }
 
   async noted(): Promise<void> {}
+
+  async startedOver(told: string): Promise<void> {
+    this.heard.push(`started over: ${told}`);
+  }
 }

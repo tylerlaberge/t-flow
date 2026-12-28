@@ -10,6 +10,8 @@ import { FlowsReader } from '../../src/flows/flows-reader.js';
 import { GitHubCli } from '../../src/github/github-cli.js';
 import { Issues } from '../../src/github/issues.js';
 import { UsageRepository } from '../../src/project/usage.repository.js';
+import { Answers } from '../../src/repositories/answers.js';
+import { Offers } from '../../src/repositories/offers.js';
 import { type Opened, Openings } from '../../src/repositories/openings.js';
 import {
   RegisterRepository,
@@ -17,18 +19,21 @@ import {
 } from '../../src/repositories/register.repository.js';
 import { type ComingAndGoing, Repositories } from '../../src/repositories/repositories.js';
 import { RepositoryOnBoard } from '../../src/repositories/repository-on-board.js';
+import { Workplaces } from '../../src/repositories/workplaces.js';
 import { HomeFolder } from '../../src/server/home-folder.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
 import { SystemClock } from '../../src/system/clock.js';
 import { RandomIds } from '../../src/system/id-generator.js';
+import { InTurn } from '../../src/system/in-turn.js';
 import { Inventory } from '../../src/trust/inventory.js';
 import { RepositoryFiles } from '../../src/trust/repository-files.js';
 import { TrustRepository } from '../../src/trust/trust.repository.js';
 import { BoardMove } from '../../src/upgrade/board-move.js';
 import { BaseBranch } from '../../src/workspace/base-branch.js';
 import { Repository } from '../../src/workspace/repository.js';
+import type { Claims } from '../../src/workspace/workspace.js';
 import { WorktreeKeeper } from '../../src/workspace/worktree-keeper.js';
 import { TickingClock } from './ticking-clock.js';
 
@@ -71,6 +76,9 @@ export class OpenedBoard {
     readonly home: HomeFolder,
     readonly database: Database,
     readonly repositories: Repositories,
+    readonly answers: Answers,
+    readonly offers: Offers,
+    readonly workplaces: Workplaces,
     readonly openings: Openings,
     readonly works: WorkRepository,
     readonly files: FileStore,
@@ -98,11 +106,15 @@ export class OpenedBoard {
       { error: () => {} },
     );
     await boardMove.putRight();
-    const worktreesOf = (repository: Repository) =>
-      new WorktreeKeeper(repository, resolve(repository.root, '.t-flow/worktrees'));
+    const works = new WorkRepository(database);
+    const worktreesOf = (repository: Repository, claims?: Claims) =>
+      new WorktreeKeeper(repository, resolve(repository.root, '.t-flow/worktrees'), claims);
     const toolsFor = (record: RepositoryRecord) => {
       const repository = Repository.known(commands, record);
-      const worktrees = worktreesOf(repository);
+      const worktrees = worktreesOf(repository, {
+        branches: () => works.branchesInUse(record.id),
+        worktrees: () => works.worktreesInUse(),
+      });
       return {
         repository,
         worktrees,
@@ -119,10 +131,25 @@ export class OpenedBoard {
       register,
       trusts,
       (record) => new RepositoryOnBoard(record, toolsFor(record), toolsFor, trusts),
-      clock,
       { error: () => {} },
     );
-    const works = new WorkRepository(database);
+    const offers = new Offers(repositories, trusts, works);
+    const inTurn = new InTurn();
+    const answers = new Answers({
+      repositories,
+      offers,
+      trusts,
+      works,
+      database,
+      inTurn,
+      clock,
+    });
+    const workplaces = new Workplaces({
+      repositories,
+      works,
+      tell: () => {},
+      log: { error: () => {} },
+    });
     const flows = new FlowsFile(home.flowsFile, 'flows.yaml', new FlowsReader('flows.yaml'));
     const openings = new Openings({
       home,
@@ -134,10 +161,23 @@ export class OpenedBoard {
       flows,
       works,
       worktreesOf,
+      offers,
+      inTurn,
       clock,
     });
     const usage = new UsageRepository(database);
-    return new OpenedBoard(home, database, repositories, openings, works, files, usage);
+    return new OpenedBoard(
+      home,
+      database,
+      repositories,
+      answers,
+      offers,
+      workplaces,
+      openings,
+      works,
+      files,
+      usage,
+    );
   }
 
   open(root: string): Promise<Opened> {
@@ -158,7 +198,9 @@ export class OpenedBoard {
   /** Follows the repositories as a server does, and notes in `told` what it would do. */
   async follow(): Promise<void> {
     const follower: ComingAndGoing = {
-      takenUp: async (repositories) => void this.told.push(`up: ${repositories.join(' ')}`),
+      toTakeUp: async (repositories) => async () => {
+        this.told.push(`up: ${repositories.join(' ')}`);
+      },
       gone: async (repository) => void this.told.push(`gone: ${repository}`),
       changed: () => {},
     };

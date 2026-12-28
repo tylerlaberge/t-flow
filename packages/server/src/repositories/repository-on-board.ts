@@ -79,32 +79,50 @@ export class RepositoryOnBoard {
 
   /** Whether the human trusts it, with what it brings for them to judge while they have not said. */
   get trust(): ProjectTrust {
-    const isGiven = this.trusts.find(this.id) !== null;
+    const isGiven = this.isTrusted;
     return { isGiven, brings: isGiven ? null : this.brought };
   }
 
-  /** It is called something else now, or is seen from another of its checkouts. */
+  /** Whether the human trusts it where it is. One that was moved is still to be trusted there. */
+  private get isTrusted(): boolean {
+    return this.trusts.find(this.id)?.gitFolder === this.kept.gitFolder;
+  }
+
+  /** It is called something else now, is seen from another of its checkouts, or is at another place. */
   isNow(record: RepositoryRecord): void {
+    const isElsewhere = record.gitFolder !== this.kept.gitFolder;
     this.kept = record;
     this.equipped = this.equip(record);
+    if (!isElsewhere) return;
+    // Nothing that was found at the other place is true of this one.
+    this.looking = null;
+    this.silentSince = null;
+    this.brought = null;
   }
 
   /** Looks how it stands, and changes nothing. A disk that does not answer is asked once at a time. */
   async look(): Promise<RepositoryStanding> {
-    this.looking ??= this.find()
-      .then((found) => {
-        this.silentSince = null;
-        return found;
-      })
-      .catch(() => null)
-      .finally(() => {
-        this.looking = null;
-      });
-    const found = await inTimeOr(this.looking, ANSWERS_WITHIN_MS, null);
+    const { gitFolder } = this.kept;
+    const found = await inTimeOr(this.looking ?? this.lookNow(), ANSWERS_WITHIN_MS, null);
+    if (this.kept.gitFolder !== gitFolder) return this.look();
     if (found !== null) return found;
     // Not the time of day: a machine that sleeps meanwhile has not been waiting.
     this.silentSince ??= performance.now();
     return 'not-there';
+  }
+
+  private lookNow(): Promise<RepositoryStanding | null> {
+    const looking: Promise<RepositoryStanding | null> = this.find()
+      .then((found) => {
+        if (this.looking === looking) this.silentSince = null;
+        return found;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (this.looking === looking) this.looking = null;
+      });
+    this.looking = looking;
+    return looking;
   }
 
   /** True while its disk has not answered, and may only be slow: nothing is known of it then. */
@@ -155,22 +173,21 @@ export class RepositoryOnBoard {
    * new clone at the same place has none, and is another copy.
    */
   private async find(): Promise<RepositoryStanding> {
+    const { kept } = this;
     if (!(await this.isTheCopyAtItsPlace())) return 'not-there';
-    if (!(await isFolder(this.kept.root))) {
+    if (!(await isFolder(kept.root))) {
       // Only the worktree it was seen from is gone. It is seen from the one it was made with.
       const main = this.equipped.repository.mainCheckout;
       if (main === null || !(await isFolder(main))) return 'not-there';
-      this.isNow({ ...this.kept, root: main });
+      if (this.kept === kept) this.isNow({ ...kept, root: main });
     }
-    return this.trusts.find(this.id) === null ? 'not-trusted' : 'ready';
+    return this.isTrusted ? 'ready' : 'not-trusted';
   }
 
   /** Whether what is at its place is the copy that is meant: the trusted one, if any was trusted. */
   async isTheCopyAtItsPlace(): Promise<boolean> {
-    const { gitFolder } = this.kept;
-    if (!(await isFolder(gitFolder))) return false;
+    if (!(await isFolder(this.kept.gitFolder))) return false;
     const trusted = this.trusts.find(this.id);
-    if (trusted === null) return true;
-    return trusted.gitFolder === gitFolder && trusted.mark === (await this.state.mark());
+    return trusted === null || trusted.mark === (await this.state.mark());
   }
 }

@@ -55,6 +55,11 @@ ends it. A piece of work whose agent was refused is still `working`, with `planL
 it waits. An agent set to work all the same `tries`: the first thing it does proves that Claude
 answers again, and ends the hold for all.
 
+**An agent may have to go on without its session.** T-Flow keeps the id of a Claude Code session, and asks
+for it by that wherever the agent works now. Claude Code keeps sessions by folder and not for ever, so it
+may not have it. `ClaudeAgent` then begins a new one, and tells it the work itself (`introduction`) before
+what it was to be told: nothing else in T-Flow knows of it but the transcript.
+
 **Every change is a move.** A human approves, an agent hands over, the server takes over what an
 earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one
 SQLite transaction, then the app is told through the stream of events, then agents and worktrees
@@ -79,6 +84,25 @@ one: its record, how it stands, and what T-Flow works in it with. It stands `rea
 and every few seconds. When one comes to be `ready` its work is taken up as at a start, and when it is
 no longer its agents are let go. A disk that does not answer is only slow for a minute, and nothing new
 is done there meanwhile.
+
+**A new copy is a stranger until the human says otherwise.** Whoever made it can have it name any remote.
+So `Offers` only says which repository of the board it may be: one the human trusted, whose own copy is
+gone, with the same remote, or at the same place where neither has one. The human's answer names that id,
+and `Answers` works the offer out once more from what is on the disk, so that the answer can name nothing
+else and holds for the copy that is there. Then that repository is at the new place and the newcomer is off
+the board, in one transaction. Before it the newcomer has nothing of the other: no work, no files, no
+session, no trust. A repository whose folder was moved is known by its mark (`Repositories.movedTo`), and is
+still to be trusted where it is now: its row in `trust` names the old place until then. An answer and an
+opening at one place are taken one after the other (`InTurn`).
+
+**What is gone is said, and not made up.** An agent works in the worktree of its work, and `Workplaces` says
+whether that is there: when agents are taken up, before one starts, and when failed work is tried again.
+When it is gone the work fails with what is gone and what there is to go on from. Only Retry makes a
+worktree anew, from the branch as it is or as it was pushed; only work that no agent was ever on
+(`agentReference`) begins by itself. `WorktreeKeeper` deletes nothing for that and writes over nothing: files
+in the way stay, what git has of a worktree that is on a disk which is not plugged in stays, and no work
+gets a branch or a place that other unfinished work has (`Claims`). What an agent was to be told when it
+could not be reached stays in the `briefing` of the failed work, and is told with the Retry.
 
 **What the board does by itself, it does for the repositories that are `ready`.** Whatever counts
 agents, starts them or walks over all work asks for `Repositories.ready` and passes it to the
@@ -152,8 +176,8 @@ own, `forTurns`, which opens that one route.
 
 **A repository is trusted once, by the human, before anything runs in it.** An agent runs what the
 repository brings, and a stranger may have written it. Trust is in one copy: the one at this place
-that has the mark T-Flow left in its git folder when the human said so. A clone in its place has none
-and is another repository. Until then the server only shows its work. Every route that changes
+that has the mark T-Flow left in its git folder when the human said so. A clone in its place has none,
+and is another repository unless the human says that it is this one. Until then the server only shows its work. Every route that changes
 something says what about, in its `config`, and `ChangeGuard` asks the repository of that and no other;
 the server does not start with a route that does not say. `TrustedRuntime` is the last door, before
 every agent: `BoardPermit` looks once more whether the repository is ready, and whether the worktree is
@@ -190,8 +214,8 @@ packages/server     the server and the `t-flow` command
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
   src/access        the key: its file, its cookie, and the guard that asks for it
-  src/repositories  the repositories of the board: how each stands, opening one, and what a request may
-                    change
+  src/repositories  the repositories of the board: how each stands, opening one, which one a new copy may
+                    be, where agents work in them, and what a request may change
   src/trust         which copies the human trusts, and what a repository brings for them to judge
   src/upgrade       what earlier versions kept in a repository, and how it comes to the home folder
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
@@ -283,6 +307,11 @@ claude plugin validate .
 - The system forgets every lock a process has on a file as soon as the process closes that file once,
   those of SQLite included. So nothing may open and close a database that this process holds, not even
   to read it: `OldBoard` reads by the one handle that it opened before the lock.
+- git takes the `.git` file of a worktree at its word. One that is left over from a deleted repository can
+  lead to what git has of another worktree by the same name, and git then says that both are that one:
+  `WorktreeKeeper.fateOf` asks what git has where it thinks the worktree is.
+- `git worktree prune` forgets every worktree that is not there now, those on a disk that is not plugged in
+  too. Take back one by its path.
 - `packages/server/bin/t-flow.js` loads `dist`, and the server serves `packages/web/dist`: build
   before running the end-to-end tests, or they test the last build.
 - Two Playwright runs at once clear each other's results: give each its own `--output`.

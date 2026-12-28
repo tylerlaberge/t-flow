@@ -63,7 +63,8 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
    - if the start printed that the repository is **not trusted yet**: that the app first asks
      whether they trust it, with what the repository brings. Only the human answers that, in the
      app. Do not answer it for them, and do not tell them that it is safe: tell them what you know of
-     the repository if they ask.
+     the repository if they ask. The app may also ask whether this is a repository they had work in,
+     cloned again: that is theirs to answer as well. If you cloned it for them just now, say so.
 
 Then end your turn. The work happens on the board.
 

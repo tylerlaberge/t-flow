@@ -13,6 +13,8 @@ export type UsageReading =
  * has for it. Nothing of the Agent SDK's own shapes is left in a report.
  */
 export type AgentReport =
+  /** Claude Code does not have the session it was asked to go on from. It did nothing. */
+  | { kind: 'has-no-session' }
   /** Claude Code began a turn, on this model. */
   | { kind: 'started'; model: string }
   /** Claude Code went over to another model by itself, for the rest of the session. */

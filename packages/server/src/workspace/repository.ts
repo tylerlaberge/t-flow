@@ -6,7 +6,7 @@ import { Git, GitFailure } from './git.js';
 import { onDisk } from './on-disk.js';
 
 /** What git says in a folder of no repository, and in one that has no checkout around it. */
-const NO_REPOSITORY = /not a git repository|must be run in a work tree|There is no folder/;
+export const NO_REPOSITORY = /not a git repository|must be run in a work tree|There is no folder/;
 
 /** A line git prints that must hold something: a path, a commit. */
 const PrintedLine = z.string().trim().min(1);
@@ -104,14 +104,14 @@ export class Repository implements RepositoryPlace {
     return basename(this.gitFolder) === '.git' ? dirname(this.gitFolder) : null;
   }
 
+  /** The same place, looked up anew: what it is called now, and what its remote is. */
+  again(): Promise<Repository | null> {
+    return Repository.find(this.commands, this.root);
+  }
+
   /** The same repository, seen from another of its checkouts. */
   seenFrom(root: string): Repository {
     return new Repository(this.commands, { ...this, root });
-  }
-
-  /** True for any checkout of this repository: this one, or another worktree of it. */
-  async isCheckedOutIn(directory: string): Promise<boolean> {
-    return directory === this.root || this.sharesGitFolder(directory);
   }
 
   /** Whether git says, of this folder, that its git folder is the one of this repository. */

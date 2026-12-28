@@ -23,6 +23,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when boards come together, a repository comes back, or one is trusted later |
 | `test/api/not-there.e2e.ts` | Repositories whose folder is not there: their work can be read, and the rest goes on |
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
+| `test/api/worktree-anew.e2e.ts` | Work whose worktree was deleted: what its agent hears once it has another, and that no other work is harmed |
 | `test/api/settings-from-others.e2e.ts` | What the settings file cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, what makes a file invalid, and having no flows yet |
 | `test/api/flow-repositories.e2e.ts` | Flows that are for some repositories alone: where they can be followed, and what is the default there |

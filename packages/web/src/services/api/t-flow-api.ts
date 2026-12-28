@@ -16,6 +16,7 @@ import type {
   Project,
   SendMessage,
   Session,
+  TrustAnswer,
   Upload,
   Work,
 } from '@t-flow/contract';
@@ -56,9 +57,13 @@ export class TFlowApi {
     return this.http.get(about(repository, '/api/project'));
   }
 
-  /** Trusts the repository, so that agents may run in it. */
-  trust(repository: string | null): Promise<Project> {
-    return this.http.post(about(repository, '/api/project/trust'));
+  /**
+   * Trusts the repository, so that agents may run in it. `as` says that it is this one of the board, come
+   * back in a new copy.
+   */
+  trust(repository: string | null, as: string | null = null): Promise<Project> {
+    const answer: TrustAnswer | undefined = as === null ? undefined : { as };
+    return this.http.post(about(repository, '/api/project/trust'), answer);
   }
 
   flows(): Promise<Flows> {

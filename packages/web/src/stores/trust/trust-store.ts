@@ -1,4 +1,4 @@
-import type { Brought, Project } from '@t-flow/contract';
+import type { Brought, KnownAs, Project } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
@@ -19,6 +19,9 @@ interface TrustStores {
  * The question whether the human trusts a repository. In the one the app was opened in it stands
  * before everything else until they do. With others on the board it can be left for later, and is
  * asked again from the top bar. Of a repository elsewhere it is asked only when they want it to be.
+ *
+ * One that may be a repository of the board, come back in a new copy, has two answers: that it is, and
+ * that it is another.
  */
 export class TrustStore {
   isGiving = false;
@@ -53,6 +56,24 @@ export class TrustStore {
 
   get repository(): string {
     return this.subject?.repository ?? this.pickedOne?.name ?? '';
+  }
+
+  /** Where it is on this machine. */
+  get directory(): string {
+    return this.subject?.directory ?? this.pickedOne?.directory ?? '';
+  }
+
+  /** The repository of the board that this one may be. `null`: there is none. */
+  get mayBe(): KnownAs | null {
+    return this.subject?.trust?.knownAs ?? null;
+  }
+
+  /** What waits in that one. */
+  get unfinishedThere(): string {
+    const unfinished = this.mayBe?.unfinished ?? 0;
+    if (unfinished === 0) return 'No work is unfinished there.';
+    if (unfinished === 1) return '1 piece of work is unfinished there.';
+    return `${unfinished} pieces of work are unfinished there.`;
   }
 
   /** What the repository brings, for the human to read before they answer. */
@@ -108,14 +129,23 @@ export class TrustStore {
     this.refusal = null;
   }
 
-  /** Trusts the repository. The question goes when the server says that it is so. */
-  async give(): Promise<void> {
+  /** Trusts the repository, as one of its own. The question goes when the server says that it is so. */
+  give(): Promise<void> {
+    return this.answer(null);
+  }
+
+  /** Trusts it as the repository it may be: that one goes on here, with all of its work. */
+  giveAsTheSame(): Promise<void> {
+    return this.answer(this.mayBe?.id ?? null);
+  }
+
+  private async answer(as: string | null): Promise<void> {
     if (!this.canGive) return;
     const { repositories, here } = this.stores;
     const naming = this.picked === null ? here.naming : repositories.naming(this.picked.id);
     this.giving(true);
     try {
-      await this.api.trust(naming);
+      await this.api.trust(naming, as);
     } catch (error) {
       this.refused(error);
     } finally {

@@ -69,7 +69,7 @@ describe('a link where T-Flow keeps something in a git folder', () => {
     await mkdir(elsewhere);
     await symlink(elsewhere, join(disk.path, 'theirs/.git/t-flow'));
 
-    await expect(board.repositories.trust(repository)).rejects.toThrow('symbolic link');
+    await expect(board.answers.trust(repository)).rejects.toThrow('symbolic link');
 
     expect(await readdir(elsewhere)).toEqual([]);
     expect(board.rows('trust')).toEqual([]);

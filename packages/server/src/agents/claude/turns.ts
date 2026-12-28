@@ -36,6 +36,11 @@ export class Turns {
     return this.running;
   }
 
+  /** True once T-Flow has stopped it, until it is told something. */
+  get isHeld(): boolean {
+    return this.held;
+  }
+
   /** The agent is told something, under this id: a turn will read it. */
   told(message: string): void {
     this.unread.add(message);

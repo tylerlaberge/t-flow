@@ -25,6 +25,7 @@ function optionsWith(
       worktree: WORKTREE,
       model,
       usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+      introduction: { text: 'You take over this work.', holdsOutsideText: false },
     },
     new Permissions('auto', new ToolLines(WORKTREE), new WorktreeBounds(WORKTREE), listener, line),
   );

@@ -1,4 +1,4 @@
-import type { KnownRepository, RepositoryStanding } from '@t-flow/contract';
+import type { KnownAs, KnownRepository, RepositoryStanding } from '@t-flow/contract';
 import { describe, expect, test } from 'vitest';
 import { AppStores } from '../../../src/app/app-stores';
 import { FakeServices } from '../../fakes/services';
@@ -14,8 +14,15 @@ const repository = (id: string, standing: RepositoryStanding = 'ready'): KnownRe
   standing,
 });
 
-/** The app opened at an address, over these repositories, with work in each of them. */
-async function openAt(address: string, known: KnownRepository[]) {
+/**
+ * The app opened at an address, over these repositories, with work in each of them. `mayBe`: which other
+ * one a repository that is not trusted may be, by its id.
+ */
+async function openAt(
+  address: string,
+  known: KnownRepository[],
+  mayBe: Record<string, KnownAs> = {},
+) {
   const world = new World();
   world.repositories.splice(0, world.repositories.length, ...known);
   world.works.splice(
@@ -39,7 +46,11 @@ async function openAt(address: string, known: KnownRepository[]) {
       repository: name,
       directory,
       baseBranch: `main-of-${id}`,
-      trust: { isGiven, brings: isGiven ? null : brings },
+      trust: {
+        isGiven,
+        brings: isGiven ? null : brings,
+        ...(mayBe[id] && { knownAs: mayBe[id] }),
+      },
     };
     answers[`/api/models?in=${id}`] = world.models;
   }
@@ -175,6 +186,53 @@ describe('the question whether to trust', () => {
 
     expect(services.http.sent).toEqual([{ path: '/api/project/trust?in=theirs', body: undefined }]);
     expect(stores.trust.isAsked).toBe(false);
+  });
+});
+
+describe('a repository that may be one of the board, come back in a new copy', () => {
+  const gone = repository('switchyard', 'not-there');
+  const { standing: _standing, ...known } = gone;
+  const copy = { ...repository('switchyard-2', 'not-trusted'), name: 'quietloop/switchyard' };
+  const open = (unfinished: number) =>
+    openAt('/?in=switchyard-2', [gone, repository('ledger'), copy], {
+      'switchyard-2': { ...known, unfinished },
+    });
+
+  test('is asked about with what waits in the other one', async () => {
+    const waiting = [];
+    for (const unfinished of [0, 1, 3]) {
+      const { trust } = (await open(unfinished)).stores;
+      expect(trust.mayBe).toMatchObject({ id: 'switchyard', directory: '/code/switchyard' });
+      expect(trust.directory).toBe('/code/switchyard-2');
+      waiting.push(trust.unfinishedThere);
+    }
+    expect(waiting).toEqual([
+      'No work is unfinished there.',
+      '1 piece of work is unfinished there.',
+      '3 pieces of work are unfinished there.',
+    ]);
+  });
+
+  test('is trusted as one of its own, or as the other one: only that answer names it', async () => {
+    const [another, same] = [await open(1), await open(1)];
+
+    await another.stores.trust.give();
+    await same.stores.trust.giveAsTheSame();
+
+    const path = '/api/project/trust?in=switchyard-2';
+    expect(another.services.http.sent).toEqual([{ path, body: undefined }]);
+    expect(same.services.http.sent).toEqual([{ path, body: { as: 'switchyard' } }]);
+  });
+
+  test('is the other one from then on, in this tab and after a reload of it', async () => {
+    const { stores, services, say } = await open(1);
+
+    say([{ ...repository('switchyard'), directory: copy.directory }, repository('ledger')]);
+    await settle();
+
+    expect(stores.here.repository?.id).toBe('switchyard');
+    expect(stores.project.project?.baseBranch).toBe('main-of-switchyard');
+    expect(services.memory.recall('t-flow.opened-in')).toBe('switchyard');
   });
 });
 

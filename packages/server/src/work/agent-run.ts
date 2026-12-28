@@ -2,6 +2,7 @@ import type { WorkState } from '@t-flow/contract';
 import type { Instruction, ReachedLimit } from '../agents/agent-runtime.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
+import type { Workplace } from '../workspace/workspace.js';
 import type { FollowUps } from './follow-ups.js';
 import type { Instructions } from './instructions.js';
 import type { Places } from './places.js';
@@ -169,9 +170,10 @@ export class AgentRun {
 
   /**
    * The agent stopped with an error. The work fails with it, unless the agent was only
-   * answering a message at a gate: the gate is still the human's to decide.
+   * answering a message at a gate: the gate is still the human's to decide. `untold`: what it was to be
+   * told, when it could not even be reached.
    */
-  fail(message: string): void {
+  fail(message: string, untold: Instruction | null = null): void {
     if (!this.standing.is('working', 'asking', 'waiting')) return;
     this.transcript.interruptRunningTools();
     this.record.command = null;
@@ -179,15 +181,44 @@ export class AgentRun {
     if (this.standing.is('waiting')) return;
     this.record.question = null;
     this.record.failure = message;
+    this.record.briefing = untold;
     this.standing.become('failed');
   }
 
-  retry(): void {
+  /**
+   * Tries failed work again, where its agent can work now. With nothing to go on from it stays failed.
+   */
+  retry(workplace: Workplace): void {
     this.standing.mustBe(['failed'], 'not_failed', 'Only failed work can be retried.');
-    const failure = this.record.failure ?? 'an error';
-    this.record.failure = null;
     this.transcript.marker('retried');
-    this.takeUp(this.instructions.afterFailure(this.standing.place, failure));
+    if (workplace.kind === 'lost') {
+      this.record.failure = workplace.why;
+      this.transcript.marker('failed', workplace.why);
+      return;
+    }
+    if (workplace.kind === 'anew') {
+      Object.assign(this.record, workplace.workspace);
+      // An agent that is still here is one of the old worktree. It is picked up again in the new one.
+      this.dismiss();
+    }
+    const { failure, briefing: untold } = this.record;
+    this.record.failure = null;
+    this.takeUp(
+      this.instructions.afterFailure(this.standing.place, {
+        failure: failure ?? 'an error',
+        untold,
+        workplace,
+      }),
+    );
+  }
+
+  /**
+   * The server stopped, and the worktree that the agent was in is not there any more. It is not set to
+   * work somewhere else by itself: the human is told what is gone, and what there is to go on from.
+   */
+  lostItsWorktree(why: string): void {
+    this.transcript.marker('server-restarted');
+    this.fail(why);
   }
 
   /**

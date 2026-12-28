@@ -1,7 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import type { KnownRepository, RepositoryStanding } from '@t-flow/contract';
+import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
-import type { Clock } from '../system/clock.js';
+import { StateFolder } from '../server/state-folder.js';
 import { inTimeOr } from '../system/in-time.js';
 import type { Log } from '../system/log.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
@@ -13,18 +15,19 @@ import type { RepositoryOnBoard } from './repository-on-board.js';
 const LOOK_EVERY_MS = 15_000;
 /** How soon a disk is asked again that somebody waits for. */
 const LOOK_AGAIN_MS = 250;
-/** How long a disk gets to have a mark written on it. */
-const LEAVES_MARK_WITHIN_MS = 10_000;
 /** How long a server that starts waits for the agents that it takes up. */
 const TAKES_UP_WITHIN_MS = 5_000;
+
+const nothing = () => Promise.resolve();
 
 /** What happens on the board as repositories come and go. */
 export interface ComingAndGoing {
   /**
-   * Agents may run in these from now on: what an earlier server left there is taken up. It has to be
-   * so on the board by the time this returns its promise, since from then on moves count it in.
+   * Agents may soon run in these. Looks at what an earlier server left there, for as long as that takes
+   * and changing nothing, and gives what takes it up. That has to be so on the board by the time it
+   * returns its promise, since from then on moves count it in.
    */
-  takenUp(repositories: string[]): Promise<void>;
+  toTakeUp(repositories: string[]): Promise<() => Promise<void>>;
   /** Nothing can run in it any more: its agents are let go. */
   gone(repository: string): Promise<void>;
   /** One was added, or stands differently, and so the work of these is on hold now, or no more. */
@@ -45,8 +48,6 @@ interface Noticed {
 export class Repositories {
   private readonly known = new Map<string, RepositoryOnBoard>();
   private follower: ComingAndGoing | null = null;
-  /** The last answer that each repository is trusted, until it was taken. */
-  private readonly answers = new Map<string, Promise<void>>();
   private lookingAgain: NodeJS.Timeout | undefined;
   private isOver = false;
 
@@ -54,7 +55,6 @@ export class Repositories {
     private readonly register: RegisterRepository,
     private readonly trusts: TrustRepository,
     private readonly onBoard: (record: RepositoryRecord) => RepositoryOnBoard,
-    private readonly clock: Clock,
     private readonly log: Log,
   ) {
     for (const record of register.all()) this.known.set(record.id, onBoard(record));
@@ -141,6 +141,31 @@ export class Repositories {
     return null;
   }
 
+  /**
+   * The one whose trusted copy this is, though the board has it at another place: its folder was moved or
+   * renamed, and its mark went along. A folder that was copied has the mark as well: the one at its place
+   * is the copy that is meant then. `null`: it is no such one.
+   */
+  async movedTo(gitFolder: string): Promise<RepositoryOnBoard | null> {
+    const mark = await new StateFolder(gitFolder).mark();
+    if (mark === null) return null;
+    for (const known of this.all.reverse()) {
+      const trusted = this.trusts.find(known.id);
+      if (trusted?.mark !== mark || known.record.gitFolder === gitFolder) continue;
+      // It is back where the human trusted it, after a copy of it was opened elsewhere.
+      if (trusted.gitFolder === gitFolder) return known;
+      if ((await known.look()) !== 'not-there') continue;
+      if (!known.mayOnlyBeSlow) return known;
+      // A server that starts does not wait for that disk, which may never answer. It takes this for a new
+      // one until then, and nothing is lost by it: it is known once T-Flow is opened in it again.
+      if (this.follower === null) continue;
+      throw new CannotStart(
+        `This may be ${known.record.name}, moved here from ${known.record.root}, and the disk there does not answer now. Try again in a minute.`,
+      );
+    }
+    return null;
+  }
+
   /** Puts a repository on the board that was kept in the register just now. It is still to be looked at. */
   add(record: RepositoryRecord): RepositoryOnBoard {
     const added = this.onBoard(record);
@@ -148,15 +173,62 @@ export class Repositories {
     return added;
   }
 
-  /** Keeps that a repository is called something else, or is seen from another of its checkouts. */
-  update(repository: RepositoryOnBoard, place: RepositoryPlace): void {
-    const { name, root, remote } = place;
+  /** Keeps that a repository is called something else, is seen from another of its checkouts, or was moved. */
+  update(repository: RepositoryOnBoard, { name, root, gitFolder, remote }: RepositoryPlace): void {
     const { record } = repository;
-    if (record.name === name && record.root === root && record.remote === remote) return;
-    const next = { ...record, name, root, remote };
+    const next = { ...record, name, root, gitFolder, remote };
+    if (isDeepStrictEqual(record, next)) return;
     this.register.update(next);
     repository.isNow(next);
     this.follower?.changed([]);
+  }
+
+  /**
+   * Reads anew what each that is there is called, and what its remote is: it may have got one long after
+   * T-Flow was opened in it, and is found again by that once its folder is gone.
+   */
+  async readNames(): Promise<void> {
+    await Promise.all(
+      this.all
+        .filter(({ standing }) => standing === 'ready')
+        .map(async (repository) => {
+          const { record } = repository;
+          const now = await repository.tools.repository.again().catch(() => null);
+          if (now?.gitFolder !== record.gitFolder || repository.record !== record) return;
+          this.update(repository, { ...record, name: now.name, remote: now.remote });
+        }),
+    );
+  }
+
+  /** Takes one off the board that has nothing there. */
+  forget(repository: RepositoryOnBoard): void {
+    this.register.remove(repository.id);
+    this.known.delete(repository.id);
+    this.follower?.changed([]);
+  }
+
+  /**
+   * One that was taken for new is one of the others, whose own copy is gone: that one is at its place from
+   * now on, and the new one is on the board no more. `also`: what else is kept with that, or not at all.
+   */
+  putInPlaceOf(newcomer: RepositoryOnBoard, known: RepositoryOnBoard, also: () => void): void {
+    const { name, root, gitFolder, remote } = newcomer.record;
+    // The board that it kept itself once was at the place where nothing is any more.
+    const next = { ...known.record, name, root, gitFolder, remote, boardTaken: null };
+    this.register.putInPlaceOf(newcomer.id, next, also);
+    this.known.delete(newcomer.id);
+    known.isNow(next);
+    this.follower?.changed([]);
+  }
+
+  /** Refuses one that is on the board no more, as when another answer has made it one of the others. */
+  mustBeOnBoard(repository: RepositoryOnBoard): void {
+    const { id } = repository;
+    if (this.known.get(id) === repository) return;
+    throw new Refusal(
+      'unknown_repository',
+      `There is no repository "${id}" on the board any more.`,
+    );
   }
 
   // How they stand
@@ -174,12 +246,9 @@ export class Repositories {
         repository.standing = await repository.look();
       }),
     );
+    const takeUp = await follower.toTakeUp(this.ready);
     this.follower = follower;
-    await inTimeOr(
-      this.tell((told) => told.takenUp(this.ready)),
-      TAKES_UP_WITHIN_MS,
-      undefined,
-    );
+    await inTimeOr(this.tell(takeUp), TAKES_UP_WITHIN_MS, undefined);
     this.lookingAgain = setInterval(() => void this.lookAtAll(), LOOK_EVERY_MS);
     this.lookingAgain.unref();
   }
@@ -228,19 +297,22 @@ export class Repositories {
   /** Looks how one stands. `followed`: what the board does about it, once that is done. */
   private async notice(repository: RepositoryOnBoard): Promise<Noticed> {
     const found = await repository.look();
+    const { gitFolder } = repository.record;
+    const isBack = found === 'ready' && repository.standing !== 'ready';
+    const takeUp = (isBack && (await this.follower?.toTakeUp([repository.id]))) || nothing;
+    // It was put at another place meanwhile, or taken off the board: this was found of something else.
+    if (this.known.get(repository.id) !== repository) return { found, followed: nothing() };
+    if (repository.record.gitFolder !== gitFolder) return this.notice(repository);
     // Nothing may come between what is said here of how it stands, and what the board makes of it.
     const onHoldBefore = this.onHold;
     const { standing: before } = repository;
     // Agents are not let go because a disk is slow. Until that is certain nothing new is done there.
     const isUncertain = before === 'ready' && repository.mayOnlyBeSlow;
-    if (found === before || isUncertain) return { found, followed: Promise.resolve() };
+    if (found === before || isUncertain) return { found, followed: nothing() };
     repository.standing = found;
-    let followed = Promise.resolve();
-    if (found === 'ready') {
-      followed = this.tell((follower) => follower.takenUp([repository.id]));
-    } else if (before === 'ready') {
-      followed = this.tell((follower) => follower.gone(repository.id));
-    }
+    let followed = nothing();
+    if (found === 'ready') followed = this.tell(takeUp);
+    else if (before === 'ready') followed = this.tell((follower) => follower.gone(repository.id));
     this.tellOfHold(onHoldBefore, repository);
     return { found, followed };
   }
@@ -267,36 +339,6 @@ export class Repositories {
     for (const { standing } of this.all) this.refuseUntrusted(standing);
   }
 
-  /**
-   * The human trusts the copy of the repository that is there now. It gets a mark, by which it is
-   * known from any other that comes to its place. Saying so again changes nothing.
-   */
-  trust(repository: RepositoryOnBoard): Promise<void> {
-    // One answer at a time: the mark in the repository and the one that is kept have to be the same.
-    const before = this.answers.get(repository.id) ?? Promise.resolve();
-    const answered = before.then(() => this.takeAnswer(repository));
-    this.answers.set(
-      repository.id,
-      answered.catch(() => undefined),
-    );
-    return answered;
-  }
-
-  private async takeAnswer(repository: RepositoryOnBoard): Promise<void> {
-    const found = await this.lookAt(repository);
-    this.refuseGone(repository, found);
-    if (found === 'ready') return;
-    const mark = await inTimeOr(repository.state.leaveMark(), LEAVES_MARK_WITHIN_MS, null);
-    // A mark that is left later is of no use: only one that is kept here says that it is trusted.
-    if (mark === null) this.refuseGone(repository, 'not-there');
-    else this.keepTrust(repository, mark);
-    await this.lookAt(repository);
-  }
-
-  private keepTrust({ id, record: { gitFolder } }: RepositoryOnBoard, mark: string): void {
-    this.trusts.keep(id, { gitFolder, mark }, this.clock.timestamp());
-  }
-
   refuseUntrusted(standing: RepositoryStanding): void {
     if (standing !== 'not-trusted') return;
     throw new Refusal(
@@ -305,9 +347,13 @@ export class Repositories {
     );
   }
 
-  private refuseGone({ record }: RepositoryOnBoard, standing: RepositoryStanding): void {
-    if (standing !== 'not-there') return;
-    throw new Refusal(
+  /** Refuses where nothing of the repository is at its place. */
+  refuseGone(repository: RepositoryOnBoard, standing: RepositoryStanding): void {
+    if (standing === 'not-there') throw this.notThere(repository);
+  }
+
+  notThere({ record }: RepositoryOnBoard): Refusal {
+    return new Refusal(
       'repository_not_there',
       `The repository ${record.name} is not at ${record.root} now, so nothing can be done in it.`,
     );

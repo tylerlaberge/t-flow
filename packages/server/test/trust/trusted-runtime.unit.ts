@@ -11,6 +11,7 @@ const assignment = {
   worktree: '/repo/.t-flow/worktrees/tf-bump-node-to-22',
   model: null,
   usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+  introduction: { text: 'You take over this work.', holdsOutsideText: false },
 };
 
 /** Lets nobody in, until it is told to. */

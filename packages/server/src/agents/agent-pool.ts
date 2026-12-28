@@ -1,21 +1,37 @@
 import type { WorkRepository } from '../board/work.repository.js';
 import type { HeavyPrograms } from '../heavy/heavy-programs.js';
 import type { ModelChoice } from '../models/model-choice.js';
+import type { Workplaces } from '../repositories/workplaces.js';
 import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
 import type { WorkRecord } from '../work/work-record.js';
-import type { AgentListener, AgentRuntime, AgentSession } from './agent-runtime.js';
+import type { AgentListener, AgentRuntime, AgentSession, Instruction } from './agent-runtime.js';
 import { NotNow } from './not-now.js';
 
 /** What the pool must know of a piece of work to staff it. */
-type StaffedWork = Pick<
-  WorkRecord,
-  'title' | 'usage' | 'worktree' | 'agentReference' | 'modelPicked' | 'flow'
->;
+type StaffedWork = Pick<WorkRecord, 'title' | 'usage' | 'agentReference' | 'modelPicked' | 'flow'>;
 
 /** Where the pool finds the work, and keeps whom it staffed it with. */
 export interface StaffedWorks extends Pick<WorkRepository, 'keepAgentReference'> {
   find(id: string): StaffedWork | undefined;
+}
+
+/** What the pool staffs work with. */
+export interface AgentPoolParts {
+  runtime: AgentRuntime;
+  works: StaffedWorks;
+  modelChoice: ModelChoice;
+  heavy: Pick<HeavyPrograms, 'shellOf'>;
+  /**
+   * Says in which worktree the agent of a piece of work works, or throws when it can in none. `isGone`: the
+   * one it was in is not there any more, for certain.
+   */
+  workplaces: Pick<Workplaces, 'forAgent' | 'isGone'>;
+  /** The work itself, for an agent that has lost the session it did it in. */
+  introductionOf: (work: string) => Instruction;
+  /** Who hears what the agent of a piece of work reports. */
+  listenerOf: (work: string) => AgentListener;
+  log: Log;
 }
 
 /**
@@ -27,15 +43,7 @@ export class AgentPool {
   private readonly sessions = new Map<string, AgentSession>();
   private readonly lines = new Map<string, Promise<void>>();
 
-  constructor(
-    private readonly runtime: AgentRuntime,
-    private readonly works: StaffedWorks,
-    private readonly modelChoice: ModelChoice,
-    private readonly heavy: Pick<HeavyPrograms, 'shellOf'>,
-    /** Who hears what the agent of a piece of work reports. */
-    private readonly listenerOf: (work: string) => AgentListener,
-    private readonly log: Log,
-  ) {}
+  constructor(private readonly parts: AgentPoolParts) {}
 
   /** Carries an order out, after every order given before it for the same work. */
   async carryOut(order: AgentOrder): Promise<void> {
@@ -47,7 +55,9 @@ export class AgentPool {
     );
     const failure = await outcome;
     // The failure is told once the line has moved on, since telling it is a move of its own.
-    if (failure !== null) await this.listenerOf(order.work).failed(failure);
+    if (failure === null) return;
+    const untold = order.kind === 'instruct' ? order.instruction : undefined;
+    await this.parts.listenerOf(order.work).failed(failure, untold);
   }
 
   /** Ends every agent, when the server stops. */
@@ -83,14 +93,11 @@ export class AgentPool {
         return (await this.sessionOf(order.work)).answer(order.question, order.answer);
       case 'interrupt':
         return this.sessions.get(order.work)?.interrupt();
-      case 'dismiss': {
-        const session = this.sessions.get(order.work);
-        this.sessions.delete(order.work);
+      case 'dismiss':
         // Nothing waits for its end. An agent that did the last step is still in the call that
         // handed it over, and that call waits for this order to be carried out.
-        void session?.stop().catch((error: unknown) => this.couldNotStop(order.work, error));
+        this.letGo(order.work);
         return;
-      }
       default: {
         const unknown: never = order;
         return unknown;
@@ -99,29 +106,38 @@ export class AgentPool {
   }
 
   private couldNotStop(work: string, error: unknown): void {
-    this.log.error(`The agent of "${work}" could not be stopped.`, error);
+    this.parts.log.error(`The agent of "${work}" could not be stopped.`, error);
+  }
+
+  /** Ends the agent of a piece of work, and waits for nothing. */
+  private letGo(work: string): void {
+    const session = this.sessions.get(work);
+    this.sessions.delete(work);
+    void session?.stop().catch((error: unknown) => this.couldNotStop(work, error));
   }
 
   /** The agent of a piece of work: the one alive here, or one started or picked up now. */
   private async sessionOf(work: string): Promise<AgentSession> {
+    const { runtime, works, modelChoice, heavy, workplaces } = this.parts;
     const alive = this.sessions.get(work);
-    if (alive) return alive;
-    const record = this.works.find(work);
-    if (!record || record.worktree === null) {
-      throw new Error('This work has no worktree for an agent to work in.');
-    }
+    if (alive && !(await workplaces.isGone(work))) return alive;
+    // Whoever deleted the folder it was in has put an end to what it was doing there.
+    if (alive) this.letGo(work);
+    const worktree = await workplaces.forAgent(work);
+    const record = works.find(work);
+    if (!record) throw new Error('This work was taken off the board.');
     const { title, usage } = record;
-    const worktree = record.worktree;
-    const model = this.modelChoice.of(record).asked;
-    const shell = this.heavy.shellOf(work);
-    const assignment = { work, title, worktree, model, usage, shell };
-    const listener = this.listenerOf(work);
+    const model = modelChoice.of(record).asked;
+    const shell = heavy.shellOf(work);
+    const introduction = this.parts.introductionOf(work);
+    const assignment = { work, title, worktree, model, usage, introduction, shell };
+    const listener = this.parts.listenerOf(work);
     const session =
       record.agentReference === null
-        ? await this.runtime.start(assignment, listener)
-        : await this.runtime.resume(assignment, record.agentReference, listener);
+        ? await runtime.start(assignment, listener)
+        : await runtime.resume(assignment, record.agentReference, listener);
     this.sessions.set(work, session);
-    this.works.keepAgentReference(work, session.reference);
+    works.keepAgentReference(work, session.reference);
     return session;
   }
 }

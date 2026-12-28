@@ -141,6 +141,34 @@ its disk is not plugged in, its work stays on the board under *On hold*. You can
 sessions, the handoffs, the files. Nothing can be done to it but to take it off the board. Once the
 folder is at its place again, T-Flow goes on with it by itself within seconds.
 
+### When you clone a repository again, or move it
+
+**You deleted your copy and cloned the repository again.** Type `t-flow start` in the new copy. When its
+remote is that of a repository you had work in, T-Flow asks whether it is that one, with where that was
+and how much of its work is unfinished. With no remote, it goes by the place. Say that it is, and the
+work goes on in the new copy: its history, its files, and its agents. Say that it is another, and the two
+have nothing to do with each other. Until you answer, the new copy gets nothing: anybody can write any
+remote into a repository, so say yes only to a copy that you made yourself.
+
+**You moved or renamed its folder.** Type `t-flow start` where it is now. T-Flow knows it by its mark, and
+asks once more whether you trust it there. Its worktrees come along, with what was not committed. If you
+copied the folder and still have the first, the copy is a repository of its own.
+
+**What was in the old copy alone is gone**, and T-Flow makes nothing up for it:
+
+- Work at a gate waits there, with what was handed over.
+- Work an agent was on says that its worktree is gone. If its branch was pushed, or is still there,
+  **Retry** makes a worktree anew from that, and tells the agent what may be missing. If not, it says so,
+  and there is nothing to go on from.
+- Work no agent has begun starts when its turn comes, on a new branch.
+
+The same goes for a worktree that was deleted while its repository stayed. T-Flow deletes nothing and writes
+over nothing when it makes one anew. If files of the old one are still there, they stay, and the new one
+goes beside them.
+
+An agent that goes on in another folder may find that Claude Code has no session for it there. It then
+begins a new one, and is told the work from the start.
+
 ## Trusting a repository
 
 The first time you open a repository, T-Flow asks whether you trust it. Until you say so, no agent
@@ -156,9 +184,8 @@ nothing will unless you say that you trust it.
 
 T-Flow asks once for a repository and all of its worktrees. **It does not ask again when these files
 change later**, as after a pull or on another branch: look at such a change as you would at any code
-you are about to run. A clone is asked about anew, and so is a repository you copied or moved: each is a
-repository of its own on the board, with none of the work of the other. T-Flow knows the copy you
-trusted by its place and by a mark it left in `.git/t-flow`.
+you are about to run. T-Flow knows the copy you trusted by its place and by a mark it left in
+`.git/t-flow`. So it asks anew about a clone, and about a repository that you copied or moved.
 
 ## Flows
 
@@ -328,7 +355,8 @@ start T-Flow in. It cannot be inside a repository that you open in T-Flow, where
 what is in it.
 
 **You can delete a repository and keep its history:** nothing of the board is in it. Work that was
-not pushed is gone with it, as always. To back up everything T-Flow knows, stop it and copy
+not pushed is gone with it, as always. [Clone it again](#when-you-clone-a-repository-again-or-move-it),
+and its work can go on. To back up everything T-Flow knows, stop it and copy
 `~/.t-flow`. No other user of the machine can read that folder, and no commit, clone or checkout can
 bring anything into it.
 

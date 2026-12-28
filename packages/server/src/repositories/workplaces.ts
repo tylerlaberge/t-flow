@@ -1,0 +1,165 @@
+import { NotNow } from '../agents/not-now.js';
+import type { WorkRepository } from '../board/work.repository.js';
+import { Refusal } from '../errors/refusal.js';
+import { inTimeOr } from '../system/in-time.js';
+import type { Log } from '../system/log.js';
+import { isThere } from '../system/what-is-there.js';
+import type { WorkRecord } from '../work/work-record.js';
+import { GitFailure } from '../workspace/git.js';
+import type { Workplace } from '../workspace/workspace.js';
+import type { WorktreeFate } from '../workspace/worktree-keeper.js';
+import type { Repositories } from './repositories.js';
+
+/** How long a repository that comes back waits for what is found of the worktrees of its agents. */
+const FOUND_WITHIN_MS = 10_000;
+
+/** How long a disk gets to say whether a worktree is there. */
+const SAID_WITHIN_MS = 2_000;
+
+/** Work that has a worktree, as all has that is not done. */
+type Placed = WorkRecord & { worktree: string };
+
+/** What the workplaces are found with. */
+export interface WorkplaceParts {
+  repositories: Pick<Repositories, 'of' | 'isReady'>;
+  works: Pick<WorkRepository, 'find' | 'inStates' | 'keepWorkspace'>;
+  /** Tells that a piece of work is in another place now, which no move is behind. */
+  tell: (work: string) => void;
+  log: Log;
+}
+
+/**
+ * Where the agent of each piece of work can work. That is its worktree, for as long as it is there. Once
+ * it is gone, nothing is started over by itself: the work says what is gone, and the human has the
+ * worktree made anew from the branch, if there is one, by trying the work again. Only work that no agent
+ * was ever on begins where it can.
+ */
+export class Workplaces {
+  constructor(private readonly parts: WorkplaceParts) {}
+
+  /**
+   * Why agents of these repositories cannot go on, by the id of their work: the worktree they were in is
+   * gone. What cannot be found out in time is left out, and found once the agent is to go on.
+   */
+  async lostIn(repositories: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const lost = new Map<string, string>();
+    const looks = this.parts.works
+      .inStates(repositories, ['working', 'asking'])
+      .map(async (work) => {
+        const why = isPlaced(work) && hasBegun(work) ? await this.whyLost(work) : null;
+        if (why !== null) lost.set(work.id, why);
+      });
+    const all = Promise.allSettled(looks);
+    await inTimeOr(all, FOUND_WITHIN_MS, null);
+    return new Map(lost);
+  }
+
+  /** Whether the worktree of an agent is not there any more. That a disk does not say so is no yes. */
+  async isGone(id: string): Promise<boolean> {
+    const worktree = this.parts.works.find(id)?.worktree;
+    if (!worktree) return false;
+    const look = isThere(worktree).catch(() => true);
+    return !(await inTimeOr(look, SAID_WITHIN_MS, true));
+  }
+
+  /** The worktree of an agent that is to start now. Refuses when it is gone, unless no agent was ever in it. */
+  async forAgent(id: string): Promise<string> {
+    const { repositories, works, tell } = this.parts;
+    const work = works.find(id);
+    if (!work || !isPlaced(work)) {
+      throw new Error('This work has no worktree for an agent to work in.');
+    }
+    const repository = repositories.of(work);
+    if (!(await repositories.isReady(repository.id))) throw new NotNow(repository.record.name);
+    const { worktrees } = repository.tools;
+    if ((await worktrees.fateOf(work.worktree)) === 'ours') return work.worktree;
+    if (hasBegun(work)) {
+      throw new Refusal(
+        'repository_not_there',
+        (await this.whyLost(work)) ?? 'Its worktree is gone.',
+      );
+    }
+    const workspace = await worktrees.anew(work, true);
+    if (workspace === null) throw new Error('Its worktree could not be made.');
+    if (!works.find(id)) {
+      await worktrees.release(workspace, true);
+      throw new Error('This work was taken off the board.');
+    }
+    works.keepWorkspace(id, workspace);
+    tell(id);
+    return workspace.worktree;
+  }
+
+  /** Where failed work can be tried again. Its worktree is made anew for that when it is gone. */
+  async toTryAgain(id: string): Promise<Workplace> {
+    const work = this.parts.works.find(id);
+    // No agent was ever on it: a worktree is made for it as its agent starts.
+    if (work?.state !== 'failed' || !isPlaced(work) || !hasBegun(work)) return { kind: 'there' };
+    const { worktrees } = this.parts.repositories.of(work).tools;
+    try {
+      const fate = await worktrees.fateOf(work.worktree);
+      if (fate === 'ours') return { kind: 'there' };
+      const workspace = await worktrees.anew(work, false);
+      if (workspace !== null) {
+        return { kind: 'anew', workspace, leftAt: fate === 'cut-off' ? work.worktree : null };
+      }
+      return { kind: 'lost', why: await this.toldOf(work, fate) };
+    } catch (error) {
+      if (error instanceof Refusal) return { kind: 'lost', why: `${gone(work)} ${error.message}` };
+      if (!(error instanceof GitFailure)) throw error;
+      this.parts.log.error(`The worktree of "${work.title}" could not be made anew.`, error);
+      return { kind: 'lost', why: `${gone(work)} It could not be made anew: ${error.message}` };
+    }
+  }
+
+  /** Why the agent of this work cannot go on. `null`: it can, its worktree is there. */
+  private async whyLost(work: Placed): Promise<string | null> {
+    const fate = await this.parts.repositories.of(work).tools.worktrees.fateOf(work.worktree);
+    return fate === 'ours' ? null : this.toldOf(work, fate);
+  }
+
+  /** What is gone, and what there is to go on from. */
+  private async toldOf(work: Placed, fate: Exclude<WorktreeFate, 'ours'>): Promise<string> {
+    const { tools, record } = this.parts.repositories.of(work);
+    const { branch, worktree } = work;
+    const source = await tools.worktrees.sourceOf(branch);
+    return [gone(work), left(), goOnFrom()].filter(Boolean).join(' ');
+
+    function left(): string {
+      switch (fate) {
+        case 'gone':
+          return '';
+        case 'cut-off':
+          return `Its files are still in ${worktree}, but no longer part of a repository. They stay as they are.`;
+        case 'not-ours':
+          return `What is there is no worktree of ${record.name}, and stays as it is.`;
+        default: {
+          const unknown: never = fate;
+          return unknown;
+        }
+      }
+    }
+
+    function goOnFrom(): string {
+      switch (source) {
+        case 'here':
+          return `Retry makes it anew from the branch ${branch}, with what was committed there.`;
+        case 'pushed':
+          return `Retry makes it anew from the branch ${branch}, as that was pushed.`;
+        case null:
+          return `The branch ${branch} is gone too, so there is nothing to go on from.`;
+        default: {
+          const unknown: never = source;
+          return unknown;
+        }
+      }
+    }
+  }
+}
+
+const gone = ({ worktree }: Placed) => `Its worktree is gone: ${worktree}.`;
+
+const isPlaced = (work: WorkRecord): work is Placed => work.worktree !== null;
+
+/** Whether an agent was ever on it: only then is there something to lose. */
+const hasBegun = ({ agentReference }: WorkRecord) => agentReference !== null;

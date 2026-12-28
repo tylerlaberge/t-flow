@@ -8,7 +8,7 @@ import type { RepositoriesStore } from '../repositories/repositories-store';
 
 interface ProjectStores {
   link: Pick<LinkStore, 'whenLinked' | 'hear'>;
-  repositories: Pick<RepositoriesStore, 'read'>;
+  repositories: Pick<RepositoriesStore, 'read' | 'known'>;
   here: Pick<HereStore, 'repository' | 'naming'>;
 }
 
@@ -33,7 +33,7 @@ export class ProjectStore {
       link.hear(this.heard),
       // What is told of a repository that went away, came back or is trusted now is another thing.
       reaction(
-        () => [here.naming, here.repository?.standing].join(' '),
+        () => [here.naming, ...this.standings].join(' '),
         // Before the first reading there is nothing to read again.
         () => void (this.project && this.copy.refresh()),
       ),
@@ -43,6 +43,11 @@ export class ProjectStore {
   dispose(): void {
     for (const stop of this.stops) stop();
     this.stops = [];
+  }
+
+  /** How each one stands. It is told of ours too: that it may be another one, whose copy is gone. */
+  private get standings(): string[] {
+    return (this.stores.repositories.known ?? []).map(({ id, standing }) => `${id}:${standing}`);
   }
 
   /** Which repository to ask about is known once the repositories are. */

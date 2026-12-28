@@ -12,9 +12,30 @@ export interface Brought {
   unreadable: { file: string; why: string }[];
 }
 
+/** A repository of the board that another one may be a new copy of, since its own copy is gone. */
+export interface KnownAs {
+  id: string;
+  name: string;
+  /** Where its copy was. */
+  directory: string;
+  /** How much of its work is unfinished. */
+  unfinished: number;
+}
+
 /** Whether the human trusts the repository. No agent runs in it, and nothing changes, until then. */
 export interface ProjectTrust {
   isGiven: boolean;
   /** `null` once the trust is given: there is nothing left to decide. */
   brings: Brought | null;
+  /**
+   * The repository this one may be, come back in a new copy. Whoever made the copy can have it look like
+   * that, so only the human can say so. Left out: there is none.
+   */
+  knownAs?: KnownAs;
+}
+
+/** What the human says when they trust a repository. */
+export interface TrustAnswer {
+  /** The id of the repository that it is, come back. Left out: it is one of its own. */
+  as?: string;
 }

@@ -6,6 +6,7 @@ import type { ServerKey } from '../access/server-key.js';
 import { AgentPool } from '../agents/agent-pool.js';
 import { AgentReports, type ReportParts } from '../agents/agent-reports.js';
 import type { AgentRuntime } from '../agents/agent-runtime.js';
+import { Introductions } from '../agents/introductions.js';
 import { PuppetRoutes } from '../agents/puppet/puppet.routes.js';
 import { PuppetRuntime } from '../agents/puppet/puppet-runtime.js';
 import { AttachmentRepository } from '../attachments/attachment.repository.js';
@@ -56,13 +57,16 @@ import { ProjectSummary } from '../project/project-summary.js';
 import { StartupChecks } from '../project/startup-checks.js';
 import { Takeover } from '../project/takeover.js';
 import { UsageRepository } from '../project/usage.repository.js';
+import { Answers } from '../repositories/answers.js';
 import { BoardPermit } from '../repositories/board-permit.js';
 import { ChangeGuard } from '../repositories/change-guard.js';
+import { Offers } from '../repositories/offers.js';
 import { type Opened, Openings } from '../repositories/openings.js';
 import { RegisterRepository, type RepositoryRecord } from '../repositories/register.repository.js';
 import { Repositories } from '../repositories/repositories.js';
 import { RepositoryRoutes } from '../repositories/repository.routes.js';
 import { RepositoryOnBoard, type RepositoryTools } from '../repositories/repository-on-board.js';
+import { Workplaces } from '../repositories/workplaces.js';
 import { Conversation } from '../session/conversation.js';
 import { EntryRepository } from '../session/entry.repository.js';
 import { Mailbox } from '../session/mailbox.js';
@@ -75,6 +79,7 @@ import { MIGRATIONS } from '../store/migrations/index.js';
 import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
 import type { IdGenerator } from '../system/id-generator.js';
+import { InTurn } from '../system/in-turn.js';
 import type { Log } from '../system/log.js';
 import { Inventory } from '../trust/inventory.js';
 import { RepositoryFiles } from '../trust/repository-files.js';
@@ -87,6 +92,7 @@ import { Instructions } from '../work/instructions.js';
 import { NewWork } from '../work/new-work.js';
 import { BaseBranch } from '../workspace/base-branch.js';
 import { Repository } from '../workspace/repository.js';
+import type { Claims } from '../workspace/workspace.js';
 import { WorktreeFiles } from '../workspace/worktree-files.js';
 import { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import type { HomeFolder } from './home-folder.js';
@@ -167,11 +173,18 @@ export class TFlowServer {
     const mailbox = new Mailbox(messages, attachments);
 
     const github = new GitHubCli(commands, home.path);
-    const worktreesOf = (repository: Repository) =>
-      new WorktreeKeeper(repository, resolve(repository.root, settings.worktrees.directory));
+    const worktreesOf = (repository: Repository, claims?: Claims) =>
+      new WorktreeKeeper(
+        repository,
+        resolve(repository.root, settings.worktrees.directory),
+        claims,
+      );
     const toolsFor = (record: RepositoryRecord): RepositoryTools => {
       const repository = Repository.known(commands, record);
-      const worktrees = worktreesOf(repository);
+      const worktrees = worktreesOf(repository, {
+        branches: () => works.branchesInUse(record.id),
+        worktrees: () => works.worktreesInUse(),
+      });
       return {
         repository,
         worktrees,
@@ -193,9 +206,19 @@ export class TFlowServer {
       register,
       trusts,
       (record) => new RepositoryOnBoard(record, toolsFor(record), toolsFor, trusts),
-      clock,
       log,
     );
+    const offers = new Offers(repositories, trusts, works);
+    const inTurn = new InTurn();
+    const answers = new Answers({
+      repositories,
+      offers,
+      trusts,
+      works,
+      database,
+      inTurn,
+      clock,
+    });
     const changes = new ChangeGuard(repositories, works);
     const openings = new Openings({
       home,
@@ -207,6 +230,8 @@ export class TFlowServer {
       flows,
       works,
       worktreesOf,
+      offers,
+      inTurn,
       clock,
     });
 
@@ -226,6 +251,7 @@ export class TFlowServer {
     });
     const project = new ProjectSummary({
       repositories,
+      offers,
       flowsFile: home.named('flows.yaml'),
       flowsPath: home.flowsFile,
       limit,
@@ -252,18 +278,28 @@ export class TFlowServer {
     const stream = new EventStream(ids);
     const announcer = new Announcer(stream, works, views, mailbox, project, repositories);
     // Agents are told what moves decide, and their reports are moves: each needs the other.
-    const agents = new AgentPool(
+    const instructions = new Instructions();
+    const introductions = new Introductions(works, attachments, instructions);
+    const workplaces = new Workplaces({
+      repositories,
+      works,
+      tell: (work) => announcer.workMoved(work),
+      log,
+    });
+    const agents = new AgentPool({
       runtime,
       works,
-      new ModelChoice(model),
-      heavyPrograms,
-      (work) => new AgentReports(work, reportParts),
+      modelChoice: new ModelChoice(model),
+      heavy: heavyPrograms,
+      workplaces,
+      introductionOf: (work) => introductions.of(work),
+      listenerOf: (work) => new AgentReports(work, reportParts),
       log,
-    );
+    });
     const followThrough = new FollowThrough(agents, repositories, files, log);
     const moves = new Moves(
       database,
-      { works, entries, mailbox, instructions: new Instructions(), clock, ids },
+      { works, entries, mailbox, instructions, clock, ids },
       limit,
       announcer,
       followThrough,
@@ -289,7 +325,7 @@ export class TFlowServer {
     const routes: ServedRoutes = {
       behindTheKey: [
         new ProjectRoutes(project, repositories, input),
-        new TrustRoutes(repositories, project, input),
+        new TrustRoutes(repositories, answers, project, input),
         new RepositoryRoutes(repositories, openings, input),
         new PassRoutes(passes),
         new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), input),
@@ -299,7 +335,7 @@ export class TFlowServer {
           {
             board,
             gate: new Gate(moves, handoffs),
-            controls: new AgentControls(moves),
+            controls: new AgentControls(moves, workplaces),
             handoffs,
             history: new WorkHistory(entries),
             views,
@@ -339,12 +375,16 @@ export class TFlowServer {
         .flatMap((repository) => [repository.checkGit(), repository.readAnew()]),
     );
     await Promise.all([checks.make(), heavyPrograms.write()]);
+    const restoration = new Restoration(moves, works, takeover, workplaces, log);
     await repositories.begin({
-      takenUp: (ready) => new Restoration(moves, works, takeover, log).restore(ready),
+      toTakeUp: (ready) => restoration.toTakeUp(ready),
       gone: (repository) => followThrough.letGo(works.ofRepository(repository).map(({ id }) => id)),
       changed: (otherwise) => announcer.repositoriesChanged(otherwise),
     });
     await read;
+    repositories
+      .readNames()
+      .catch((error) => log.error('What the repositories are called could not be read.', error));
     holdWatch.follow(holds.find(), () => {
       moves
         .make((move) => move.endHold())

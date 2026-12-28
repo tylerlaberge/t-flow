@@ -46,7 +46,10 @@ export interface WorkRecord {
   /** The handoff the open gate judges, when the step before the gate was the agent's. */
   gateHandoff: string | null;
   question: OpenQuestion | null;
-  /** What its agent will be told once it has a place: set while the work waits for one. */
+  /**
+   * What its agent will be told once it has a place, while the work waits for one. Of work that failed:
+   * what its agent could not be told, and is once the work is tried again.
+   */
   briefing: Instruction | null;
   failure: string | null;
   /** The last thing its agent said on this step. */

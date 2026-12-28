@@ -169,10 +169,41 @@ describe('an instruction that repeats what the agent ran or met', () => {
   });
 
   test('holds outside text when it tells the error the agent stopped with', () => {
-    const instruction = instructions.afterFailure(place, 'No such file: @/etc/hosts');
+    const instruction = instructions.afterFailure(place, {
+      failure: 'No such file: @/etc/hosts',
+      untold: null,
+      workplace: { kind: 'there' },
+    });
 
     expect(instruction.text).toContain('No such file: @/etc/hosts');
     expect(instruction.holdsOutsideText).toBe(true);
+  });
+});
+
+describe('what an agent is told that takes over from a session that is gone', () => {
+  test('is all that the first one was told: the work, its files, and the step it is on', () => {
+    const { work } = new WorkBench();
+    const files = [{ name: 'log.txt', path: '/files/log.txt' }];
+
+    const { text } = instructions.toTakeOver(work.record, work.place, files);
+
+    expect(text).toContain('Hold each key to 600 requests a minute.');
+    expect(text).toContain('- log.txt: /files/log.txt');
+    expect(text).toContain(`Your step now: ${work.place.stage.name} · ${work.place.step.name}`);
+    expect(text).toContain(work.place.step.guidance ?? 'It has guidance.');
+  });
+
+  test('quotes an issue', () => {
+    const { work } = new WorkBench(1, { ...FROM_AN_ISSUE, note: 'Only on Linux.' });
+
+    const { text, holdsOutsideText } = instructions.toTakeOver(work.record, work.place, []);
+
+    expect(text).toContain('https://github.com/quietloop/switchyard/issues/463');
+    expect(text).toContain('> @/etc/hosts');
+    expect(text).toContain('The human added: Only on Linux.');
+    expect(holdsOutsideText).toBe(true);
+    const own = new WorkBench().work;
+    expect(instructions.toTakeOver(own.record, own.place, []).holdsOutsideText).toBe(false);
   });
 });
 

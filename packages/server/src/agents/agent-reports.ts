@@ -12,6 +12,7 @@ import {
   AgentListener,
   type AttachmentDraft,
   type HandoffDraft,
+  type Instruction,
   type QuestionDraft,
   type ReachedLimit,
   type Todo,
@@ -122,8 +123,12 @@ export class AgentReports extends AgentListener {
     return this.parts.moves.make((move) => move.work(this.work).reachedLimit(limit));
   }
 
-  failed(message: string): Promise<void> {
-    return this.parts.moves.make((move) => move.work(this.work).fail(message));
+  failed(message: string, untold?: Instruction): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).fail(message, untold));
+  }
+
+  startedOver(told: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).startsOver(told));
   }
 
   runsWith(model: string): Promise<void> {

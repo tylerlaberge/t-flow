@@ -37,6 +37,9 @@ const WHAT_TO_DO: Record<ApiFailure, string> = {
     'The cloud credentials Claude Code uses are missing or have run out. Renew them, then retry.',
 };
 
+/** Whether these words of Claude Code's say that it does not have the session it was to go on from. */
+export const saysThereIsNoSession = (said: string) => /no conversation found/i.test(said);
+
 /** Says what went wrong with an agent in words a person can act on. */
 export class FailureWords {
   /** An error of the model's API. `said` is what Claude Code itself printed of it. */

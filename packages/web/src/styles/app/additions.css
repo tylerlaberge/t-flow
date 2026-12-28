@@ -193,6 +193,20 @@
 .tf-trust code {
   color: var(--tf-fg-0);
 }
+/* What the human has to know to say whether it is one of theirs. */
+.tf-trust__known {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--tf-fg-1);
+  border: 1px solid var(--tf-line-3);
+}
+.tf-trust__known b {
+  color: var(--tf-fg-0);
+  font-weight: 600;
+}
 .tf-trust__group {
   display: grid;
   gap: 8px;

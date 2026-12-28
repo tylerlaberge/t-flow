@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Clock } from '../../system/clock.js';
 import type { ReachedLimit } from '../agent-runtime.js';
 import type { AgentReport, Reading } from './agent-report.js';
-import type { FailureWords } from './failure-words.js';
+import { type FailureWords, saysThereIsNoSession } from './failure-words.js';
 import { TFlowTools } from './t-flow-tools.js';
 import { TodoBoard } from './todo-board.js';
 import type { ToolLines } from './tool-lines.js';
@@ -210,6 +210,9 @@ export class MessageReader {
 
   /** A turn ended: what the process has spent in all, then how the turn went. */
   private turnEnd(message: Of<'result'>): AgentReport[] {
+    if ('errors' in message && message.errors.some(saysThereIsNoSession)) {
+      return [{ kind: 'has-no-session' }];
+    }
     const failure = this.failureOf(message);
     const limit = this.reached === null ? null : (this.refusedFor ?? this.reached);
     this.open.clear();

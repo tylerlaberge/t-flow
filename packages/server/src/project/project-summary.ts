@@ -1,6 +1,13 @@
-import { type AgentPermissions, type Project, type Usage, VERSION } from '@t-flow/contract';
+import {
+  type AgentPermissions,
+  type Project,
+  type ProjectTrust,
+  type Usage,
+  VERSION,
+} from '@t-flow/contract';
 import type { WorkRepository } from '../board/work.repository.js';
 import type { HeavyTurns } from '../heavy/heavy-turns.js';
+import type { Offers } from '../repositories/offers.js';
 import type { Repositories } from '../repositories/repositories.js';
 import type { RepositoryOnBoard } from '../repositories/repository-on-board.js';
 import type { Clock } from '../system/clock.js';
@@ -13,6 +20,8 @@ import type { UsageRepository } from './usage.repository.js';
 /** What the project's summary is made of. */
 export interface ProjectParts {
   repositories: Pick<Repositories, 'ready' | 'notOnHold'>;
+  /** Which of the others a repository may be that is new to the board. */
+  offers: Pick<Offers, 'knownAs'>;
   /** The flows file as the developer knows it: `~/.t-flow/flows.yaml`. */
   flowsFile: string;
   /** Where it is on disk, as a whole path. */
@@ -58,7 +67,7 @@ export class ProjectSummary {
       version: VERSION,
       agents: { limit: this.parts.limit, running, queued },
       permissions: this.parts.permissions,
-      trust: repository?.trust ?? null,
+      trust: repository && this.trustIn(repository),
       needsYou,
       checks: checks.allWith(repository?.gitCheck ?? null),
       usageToday: this.usageToday(),
@@ -67,6 +76,11 @@ export class ProjectSummary {
       startedAt: this.startedAt,
       restored: takeover.restored,
     };
+  }
+
+  private trustIn(repository: RepositoryOnBoard): ProjectTrust {
+    const knownAs = this.parts.offers.knownAs(repository);
+    return knownAs === null ? repository.trust : { ...repository.trust, knownAs };
   }
 
   /** What every agent spent since midnight, here. */

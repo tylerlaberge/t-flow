@@ -26,7 +26,7 @@ const test = base.extend<{ disk: Disk; board: OpenedBoard }>({
 /** Opens a repository and says that it is trusted. */
 async function trust(board: OpenedBoard, root: string) {
   const { repository } = await board.open(root);
-  await board.repositories.trust(repository);
+  await board.answers.trust(repository);
   return repository;
 }
 
@@ -139,9 +139,9 @@ describe('a repository on the board', () => {
     const { repository } = await board.open(await disk.repository('switchyard'));
 
     await Promise.all([
-      board.repositories.trust(repository),
-      board.repositories.trust(repository),
-      board.repositories.trust(repository),
+      board.answers.trust(repository),
+      board.answers.trust(repository),
+      board.answers.trust(repository),
     ]);
     await board.repositories.lookAtAll();
 

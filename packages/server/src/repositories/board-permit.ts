@@ -22,7 +22,7 @@ export class BoardPermit implements Permit {
     if (!(await this.repositories.isReady(repository.id))) throw new NotNow(repository.record.name);
     // What the board says of a worktree was written long ago, and may have come from an old board.
     const fate = await repository.tools.worktrees.fateOf(worktree);
-    if (fate === 'gone') {
+    if (fate === 'gone' || fate === 'cut-off') {
       throw new Refusal('repository_not_there', `Its worktree is gone: ${worktree}`);
     }
     if (fate === 'not-ours') {

@@ -1,11 +1,11 @@
 import { mkdir, realpath, rmdir } from 'node:fs/promises';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Refusal } from '../errors/refusal.js';
-import { isThere } from '../system/what-is-there.js';
+import { isFolder, isLink, isThere, readAsItLies } from '../system/what-is-there.js';
 import { BranchName } from './branch-name.js';
 import { onDisk } from './on-disk.js';
-import type { Repository } from './repository.js';
-import type { Workspace } from './workspace.js';
+import { NO_REPOSITORY, type Repository } from './repository.js';
+import type { Claims, Workspace } from './workspace.js';
 
 /** What new work asks for: a branch named for it, or the one the human names. */
 export interface WorkspaceOrder {
@@ -20,8 +20,23 @@ export type WorktreeFate =
   | 'ours'
   /** Nothing is there. */
   | 'gone'
+  /**
+   * The files are there, and git has nothing of the worktree any more: the repository it was one of was
+   * deleted. What git had of it may even belong to another worktree of the same name by now.
+   */
+  | 'cut-off'
   /** Something is there that is no worktree of this repository, or is its main checkout. */
   | 'not-ours';
+
+/** Where a branch can be gone on from: it is here, or only as it was when it was pushed. */
+export type BranchSource = 'here' | 'pushed';
+
+/** The link that a worktree has in the place of a git folder: `gitdir: <what git has of it>`. */
+const LINK = /^gitdir: (.+)$/m;
+/** Far more than the path in one takes. */
+const MOST_BYTES = 16 * 1024;
+
+const NOTHING_CLAIMED: Claims = { branches: () => new Set(), worktrees: () => new Set() };
 
 /**
  * Gives each piece of work a branch and a git worktree of its own, and takes them back when the
@@ -36,6 +51,7 @@ export class WorktreeKeeper {
     private readonly repository: Repository,
     /** The folder worktrees go under. */
     readonly directory: string,
+    private readonly claims: Claims = NOTHING_CLAIMED,
   ) {}
 
   /** Whether worktrees can be made here: git has them, and there is a commit to start from. */
@@ -46,12 +62,16 @@ export class WorktreeKeeper {
     return listed.exitCode === 0 && head.exitCode === 0;
   }
 
-  /** The branch work with this title would get: the first of its name that no branch has yet. */
+  /**
+   * The branch work with this title would get: the first of its name that no branch has yet, and no
+   * other work. A branch may be gone whose work can still go on once it is there again.
+   */
   async branchFor(title: string, issue: number | null): Promise<string> {
-    const taken = await this.repository.branches();
+    const [taken, claimed] = [await this.repository.branches(), this.claims.branches()];
     const name = new BranchName(title, issue);
     for (let nth = 1; ; nth += 1) {
-      if (!taken.has(name.nth(nth))) return name.nth(nth);
+      const branch = name.nth(nth);
+      if (!taken.has(branch) && !claimed.has(branch)) return branch;
     }
   }
 
@@ -62,17 +82,68 @@ export class WorktreeKeeper {
         order.branch === null
           ? await this.branchFor(order.title, order.issue)
           : await this.named(order.branch);
-      const baseCommit = await this.repository.headCommit();
-      const worktree = await this.freePath(branch);
-      try {
-        const add = ['worktree', 'add', '--quiet', '-b', branch, worktree, baseCommit];
-        await this.repository.git.change(...add);
-      } catch (error) {
-        // The folder made for it goes again, if git put nothing in it.
-        await rmdir(worktree).catch(() => undefined);
-        throw error;
+      return this.begun(branch);
+    });
+  }
+
+  /** Where a branch can be gone on from. `null`: it is nowhere. */
+  async sourceOf(branch: string): Promise<BranchSource | null> {
+    if (await this.hasRef(`refs/heads/${branch}`)) return 'here';
+    return (await this.hasRef(pushed(branch))) ? 'pushed' : null;
+  }
+
+  /**
+   * Makes the worktree anew of work whose own is gone, with its branch checked out as that is here, or as
+   * it was pushed. `null`: the branch is nowhere. `mayBegin`: nothing was ever done on it, so that it can
+   * be made anew as well.
+   *
+   * What is left may be the only copy there is, so nothing is deleted and nothing written over: files that
+   * still lie at a worktree's place stay there, and so does what git has of a worktree that is not there
+   * now, which may be on a disk that comes back.
+   */
+  anew(gone: Workspace, mayBegin: boolean): Promise<Workspace | null> {
+    return this.oneAtATime(async () => {
+      const { branch, baseCommit } = gone;
+      const source = await this.sourceOf(branch);
+      if (source === null) return mayBegin ? this.begun(branch) : null;
+      if (source === 'pushed') {
+        const from = ['--track', '-b', branch];
+        const worktree = await this.added(branch, gone.worktree, from, pushed(branch));
+        return { branch, worktree, baseCommit };
       }
+      const listed = (await this.repository.worktrees()).filter((had) => had.branch === branch);
+      for (const { path } of listed) {
+        if (!(await this.isInUse(path))) continue;
+        // It was made for this very work, by a server that was cut off before it could say so.
+        if (path === gone.worktree || (await this.isNobodys(path))) {
+          return { branch, worktree: path, baseCommit };
+        }
+        throw new Refusal(
+          'branch_exists',
+          `The branch ${branch} is checked out in ${path}, and git has a branch in one worktree at a time.`,
+        );
+      }
+      const though = listed.length > 0 ? ['--force'] : [];
+      const worktree = await this.added(branch, gone.worktree, though, branch);
       return { branch, worktree, baseCommit };
+    });
+  }
+
+  /**
+   * Finds a worktree again after its whole repository was moved from another place, and has git know it
+   * where it is, and with it all others of the repository. `from`: the git folder as it was. `null`: it is
+   * not there, or is not the one.
+   */
+  follow(worktree: string, from: string): Promise<string | null> {
+    return this.oneAtATime(async () => {
+      const inside = relative(dirname(from), worktree);
+      const cameAlong = isInside(inside) ? [join(dirname(this.repository.gitFolder), inside)] : [];
+      for (const place of [...cameAlong, worktree]) {
+        if (!(await this.wasOneOf(from, place))) continue;
+        await this.repository.git.attemptChange('worktree', 'repair', place);
+        if ((await this.fateOf(place)) === 'ours') return place;
+      }
+      return null;
     });
   }
 
@@ -83,8 +154,8 @@ export class WorktreeKeeper {
   release(workspace: Workspace, discardBranch: boolean): Promise<void> {
     return this.oneAtATime(async () => {
       const git = this.repository.git;
+      // This one alone. To prune would take what git has of any other that is not there now.
       await git.attemptChange('worktree', 'remove', '--force', workspace.worktree);
-      await git.attempt('worktree', 'prune');
       if (!discardBranch) return;
       const tip = await git.attempt('rev-parse', '--verify', '--quiet', workspace.branch);
       if (tip.exitCode === 0 && tip.stdout.trim() === workspace.baseCommit) {
@@ -104,16 +175,80 @@ export class WorktreeKeeper {
       this.repository.mainCheckout === null ? null : onDisk(this.repository.mainCheckout),
     ]);
     if (place === main) return 'not-ours';
-    const top = await this.repository.git.attempt('-C', worktree, 'rev-parse', '--show-toplevel');
-    if (top.exitCode !== 0 || (await onDisk(top.stdout.trim())) !== place) return 'not-ours';
-    return (await this.repository.sharesGitFolder(worktree)) ? 'ours' : 'not-ours';
+    const asked = ['--path-format=absolute', '--show-toplevel', '--absolute-git-dir'];
+    const said = await this.repository.git.attempt('-C', worktree, 'rev-parse', ...asked);
+    if (said.exitCode !== 0) {
+      const leadsNowhere = NO_REPOSITORY.test(said.stderr) && (await linkOf(place)) !== null;
+      return leadsNowhere ? 'cut-off' : 'not-ours';
+    }
+    const [top = '', kept = ''] = said.stdout.split('\n');
+    if ((await onDisk(top)) !== place) return 'not-ours';
+    if (!(await this.repository.sharesGitFolder(worktree))) return 'not-ours';
+    // What git has of a worktree says where that is, and there it is no other.
+    const known = await readAsItLies(join(kept, 'gitdir'), MOST_BYTES);
+    if (known === null) return 'not-ours';
+    const itsPlace = dirname(resolve(kept, known.toString('utf8').trim()));
+    return (await onDisk(itsPlace)) === place ? 'ours' : 'cut-off';
   }
 
   /** Whether a path is where worktrees go. */
   async isUnder(path: string): Promise<boolean> {
     const [folder, place] = await Promise.all([onDisk(this.directory), onDisk(path)]);
-    const fromFolder = relative(folder, place);
-    return fromFolder !== '' && !isAbsolute(fromFolder) && fromFolder.split(sep)[0] !== '..';
+    return isInside(relative(folder, place));
+  }
+
+  /** Whether a worktree on git's list is really there, or is the main checkout. */
+  private async isInUse(path: string): Promise<boolean> {
+    const main = this.repository.mainCheckout;
+    if (main !== null && (await onDisk(main)) === (await onDisk(path))) return true;
+    return (await this.fateOf(path)) === 'ours';
+  }
+
+  /** Whether T-Flow made a worktree that no work on the board has. */
+  private async isNobodys(path: string): Promise<boolean> {
+    return (await this.isUnder(path)) && !this.claims.worktrees().has(await onDisk(path));
+  }
+
+  /** Whether what is at a place is a worktree that this repository had when its git folder was `from`. */
+  private async wasOneOf(from: string, place: string): Promise<boolean> {
+    if (!(await isFolder(place)) || (await isLink(place))) return false;
+    const link = await linkOf(place);
+    if (link === null) return false;
+    const folders = [from, this.repository.gitFolder].map((folder) => join(folder, 'worktrees'));
+    return (
+      folders.includes(dirname(link)) &&
+      (await isFolder(join(this.repository.gitFolder, 'worktrees', basename(link))))
+    );
+  }
+
+  private async hasRef(ref: string): Promise<boolean> {
+    const found = await this.repository.git.attempt('rev-parse', '--verify', '--quiet', ref);
+    return found.exitCode === 0;
+  }
+
+  /** Makes a branch from the commit that is checked out, and its worktree. */
+  private async begun(branch: string): Promise<Workspace> {
+    const baseCommit = await this.repository.headCommit();
+    const worktree = await this.added(branch, null, ['-b', branch], baseCommit);
+    return { branch, worktree, baseCommit };
+  }
+
+  /** Adds a worktree in a folder of its own, and gives where. `before`: where the work had one. */
+  private async added(
+    branch: string,
+    before: string | null,
+    how: readonly string[],
+    from: string,
+  ): Promise<string> {
+    const worktree = await this.freePath(branch, before);
+    try {
+      await this.repository.git.change('worktree', 'add', '--quiet', ...how, '--', worktree, from);
+    } catch (error) {
+      // The folder made for it goes again, if git put nothing in it.
+      await rmdir(worktree).catch(() => undefined);
+      throw error;
+    }
+    return worktree;
   }
 
   /** A branch the human named: it must be a name git takes, and not exist yet. */
@@ -125,18 +260,24 @@ export class WorktreeKeeper {
     if ((await this.repository.branches()).has(branch)) {
       throw new Refusal('branch_exists', `A branch named ${branch} exists already.`);
     }
+    if (this.claims.branches().has(branch)) {
+      throw new Refusal('branch_exists', `Other work on the board has the branch ${branch}.`);
+    }
     return branch;
   }
 
   /**
    * A folder for the worktree, named for its branch, that nothing is in yet. It is made here, which
-   * only one can do: the settings may have the worktrees of several repositories go to one place.
+   * only one can do: the settings may have the worktrees of several repositories go to one place. None
+   * that other work had is taken, though it may not be there now: that work would be led to this one's.
    */
-  private async freePath(branch: string): Promise<string> {
+  private async freePath(branch: string, before: string | null): Promise<string> {
     await mkdir(this.directory, { recursive: true });
     const wanted = join(await realpath(this.directory), branch.replaceAll('/', '-'));
+    const claimed = this.claims.worktrees();
     for (let nth = 1; ; nth += 1) {
       const path = nth === 1 ? wanted : `${wanted}-${nth}`;
+      if (claimed.has(path) && path !== before) continue;
       if (await this.reserved(path)) return path;
     }
   }
@@ -156,4 +297,19 @@ export class WorktreeKeeper {
     this.last = result.catch(() => undefined);
     return result;
   }
+}
+
+/** A branch as it was when it was last pushed or fetched. */
+const pushed = (branch: string) => `refs/remotes/origin/${branch}`;
+
+/** Whether a path from a folder leads to something in it. */
+function isInside(fromFolder: string): boolean {
+  return fromFolder !== '' && !isAbsolute(fromFolder) && fromFolder.split(sep)[0] !== '..';
+}
+
+/** Where the link of a worktree leads: to what git has of it. `null`: there is no such link. */
+async function linkOf(worktree: string): Promise<string | null> {
+  const link = await readAsItLies(join(worktree, '.git'), MOST_BYTES);
+  const path = link && LINK.exec(link.toString('utf8'))?.[1];
+  return path ? resolve(worktree, path) : null;
 }

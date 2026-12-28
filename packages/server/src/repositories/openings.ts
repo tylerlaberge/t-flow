@@ -7,6 +7,7 @@ import { StateFolder } from '../server/state-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
+import type { InTurn } from '../system/in-turn.js';
 import { isFolder } from '../system/what-is-there.js';
 import { asDisksSeeIt, freeId } from '../text/free-id.js';
 import { inOneLine } from '../text/in-one-line.js';
@@ -19,6 +20,7 @@ import { TrustFromBefore } from '../upgrade/trust-from-before.js';
 import { onDisk } from '../workspace/on-disk.js';
 import { Repository } from '../workspace/repository.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
+import type { Offers } from './offers.js';
 import type { RegisterRepository, RepositoryRecord } from './register.repository.js';
 import type { Repositories } from './repositories.js';
 import type { RepositoryOnBoard } from './repository-on-board.js';
@@ -42,6 +44,9 @@ export interface OpeningParts {
   works: Pick<WorkRepository, 'ofRepository'>;
   /** Who keeps the worktrees of a repository, where the settings say they go. */
   worktreesOf(repository: Repository): WorktreeKeeper;
+  offers: Pick<Offers, 'isBlank'>;
+  /** Nothing else is done at the place of a repository while it is opened. */
+  inTurn: InTurn;
   clock: Clock;
 }
 
@@ -51,9 +56,6 @@ export interface OpeningParts {
  * repository is on the board, trusted if that version was told so.
  */
 export class Openings {
-  /** What is under way for each repository, one opening after the other. */
-  private readonly lines = new Map<string, Promise<unknown>>();
-
   constructor(private readonly parts: OpeningParts) {}
 
   /**
@@ -62,22 +64,21 @@ export class Openings {
    * along: the server runs on others.
    */
   async open(directory: string, withFiles?: FilesFromBefore): Promise<Opened> {
-    const repository = await Repository.open(this.parts.commands, directory);
-    const before = this.lines.get(repository.gitFolder) ?? Promise.resolve();
-    const opened = before.then(() => this.openNow(repository, withFiles)).catch(couldNotOpen);
-    this.lines.set(
-      repository.gitFolder,
-      opened.catch(() => undefined),
-    );
-    return opened;
+    const { commands, inTurn } = this.parts;
+    const repository = await Repository.open(commands, directory);
+    return inTurn
+      .do(repository.gitFolder, () => this.openNow(repository, withFiles))
+      .catch(couldNotOpen);
   }
 
   private async openNow(repository: Repository, withFiles?: FilesFromBefore): Promise<Opened> {
     const { home, commands, flows, repositories } = this.parts;
     const state = new StateFolder(repository.gitFolder);
     const folder = new TFlowFolder(repository.root);
-    const known = await repositories.at(repository.gitFolder);
+    const { known, takenForNew } = await this.knownAt(repository);
+    const wasIn = known?.record.gitFolder ?? null;
     const notRead = await refuseWhatIsWrong(repository, home, commands, known !== null);
+    if (takenForNew !== null) repositories.forget(takenForNew);
 
     const files =
       withFiles ??
@@ -92,10 +93,29 @@ export class Openings {
     await folder.prepare();
 
     const { onBoard, told } =
-      known === null ? await this.add(repository, state) : await this.openAgain(known, repository);
+      known === null
+        ? await this.add(repository, state)
+        : await this.openAgain(known, repository, wasIn);
     await Promise.all([onBoard.checkGit(), onBoard.readAnew()]);
     await repositories.lookAt(onBoard);
     return { repository: onBoard, told: [...(notRead ? [notRead] : []), ...files.lines, ...told] };
+  }
+
+  /**
+   * The repository of the board that this is, be it at its place or moved here. `null`: it is new to the
+   * board. `takenForNew`: one that the board has at this place and that is none of its own, since it has
+   * nothing yet and this is the one that was moved.
+   */
+  private async knownAt({ gitFolder }: Repository): Promise<{
+    known: RepositoryOnBoard | null;
+    takenForNew: RepositoryOnBoard | null;
+  }> {
+    const { repositories, offers } = this.parts;
+    const moved = await repositories.movedTo(gitFolder);
+    const there = await repositories.at(gitFolder);
+    if (moved === null || there === null) return { known: moved ?? there, takenForNew: null };
+    if (!offers.isBlank(there)) return { known: there, takenForNew: null };
+    return { known: moved, takenForNew: there };
   }
 
   private wasTrusted({ gitFolder }: Repository): Promise<boolean> {
@@ -105,8 +125,14 @@ export class Openings {
   private async openAgain(
     known: RepositoryOnBoard,
     repository: Repository,
+    wasIn: string | null,
   ): Promise<{ onBoard: RepositoryOnBoard; told: string[] }> {
-    this.parts.repositories.update(known, await this.seenFrom(repository, known));
+    const place = await this.seenFrom(repository, known);
+    if (known.record.gitFolder !== wasIn) {
+      // The human has said meanwhile that it is somewhere else.
+      throw new CannotStart(`${known.record.name} is in ${known.record.root} now. Try again.`);
+    }
+    this.parts.repositories.update(known, place);
     if (!(await known.state.hasBoard())) return { onBoard: known, told: [] };
     if (await this.parts.boardMove.finish(known.state, known.record.boardTaken)) {
       return { onBoard: known, told: [] };
@@ -194,7 +220,8 @@ export class Openings {
     known: RepositoryOnBoard | null,
   ): Promise<Repository> {
     const { worktreesOf, works } = this.parts;
-    const usual = known?.record.root ?? repository.mainCheckout;
+    const isAtItsPlace = known?.record.gitFolder === repository.gitFolder;
+    const usual = isAtItsPlace ? known.record.root : repository.mainCheckout;
     if (usual === null || usual === repository.root || !(await isFolder(usual))) return repository;
     const fromThere = repository.seenFrom(usual);
     // A folder whose `.git` leads into this repository is none of its checkouts, unless git says so.

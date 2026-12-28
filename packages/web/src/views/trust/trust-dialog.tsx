@@ -1,3 +1,4 @@
+import type { KnownAs } from '@t-flow/contract';
 import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
 import { Modal } from '../../components/dialog/modal';
@@ -41,6 +42,7 @@ export const TrustDialog = observer(function TrustDialog() {
             </p>
             <p>T-Flow asks this once, and not again when these files change.</p>
           </div>
+          {trust.mayBe && <MayBeKnown known={trust.mayBe} />}
           <BroughtList />
           {trust.refusal && (
             <p className="tf-add__refusal" role="alert">
@@ -51,7 +53,10 @@ export const TrustDialog = observer(function TrustDialog() {
         <div className="tf-dialog__foot">
           {trust.canPutOff ? (
             <>
-              <p className="tf-dialog__foot-note">Nothing runs in it until you trust it.</p>
+              {/* With two answers beside it there is no room for more words. */}
+              <p className="tf-dialog__foot-note">
+                {trust.mayBe === null && 'Nothing runs in it until you trust it.'}
+              </p>
               <button className="tf-btn" type="button" onClick={trust.putOff}>
                 Not now
               </button>
@@ -61,17 +66,61 @@ export const TrustDialog = observer(function TrustDialog() {
               If you do not trust it, stop T-Flow: <code>t-flow stop</code>
             </p>
           )}
-          <button
-            className="tf-btn tf-btn--chrome"
-            type="button"
-            disabled={!trust.canGive}
-            onClick={trust.give}
-          >
-            <Icon name="check" />
-            Trust this repository
-          </button>
+          <Answers />
         </div>
       </div>
     </Modal>
+  );
+});
+
+/** That it may be one of the board, come back: what the human has to know to say whether it is. */
+const MayBeKnown = observer(function MayBeKnown({ known }: { known: KnownAs }) {
+  const { trust } = useStores();
+  return (
+    <section className="tf-trust__known" aria-label="It may be one you know">
+      <p>
+        It may be a new copy of <b>{known.name}</b>, which was in <code>{known.directory}</code>.{' '}
+        {trust.unfinishedThere}
+      </p>
+      <p>
+        If it is, its work goes on here, with its files and what its agents know. Say so only if you
+        made this copy yourself, in <code>{trust.directory}</code>. Anybody can name the same
+        remote.
+      </p>
+    </section>
+  );
+});
+
+/** The one answer that gives trust, or the two where it may be a repository of the board. */
+const Answers = observer(function Answers() {
+  const { trust } = useStores();
+  if (trust.mayBe === null) {
+    return (
+      <button
+        className="tf-btn tf-btn--chrome"
+        type="button"
+        disabled={!trust.canGive}
+        onClick={trust.give}
+      >
+        <Icon name="check" />
+        Trust this repository
+      </button>
+    );
+  }
+  return (
+    <>
+      <button className="tf-btn" type="button" disabled={!trust.canGive} onClick={trust.give}>
+        Trust it as another repository
+      </button>
+      <button
+        className="tf-btn tf-btn--chrome"
+        type="button"
+        disabled={!trust.canGive}
+        onClick={trust.giveAsTheSame}
+      >
+        <Icon name="check" />
+        Trust it, and go on with its work
+      </button>
+    </>
   );
 });

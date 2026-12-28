@@ -28,6 +28,8 @@ export interface AgentsMeter {
 
 /** What the Restored banner says, each part split where the type changes weight. */
 export interface RestoredReport {
+  /** `null`: nothing was lost. */
+  lost: { lead: string; rest: string } | null;
   resumed: { lead: string; rest: string } | null;
   gates: string | null;
   waiting: { lead: string; rest: string } | null;
@@ -140,8 +142,15 @@ export class ShellStore {
     // While the link is lost there is no server to speak of: the banner waits for the next one.
     if (!project?.restored || this.stores.link.isLost) return null;
     if (project.startedAt === this.dismissedFor) return null;
-    const { resumed, gatesOpen, waitingOnYou } = project.restored;
+    const { resumed, gatesOpen, waitingOnYou, lost = 0 } = project.restored;
     return {
+      lost:
+        lost > 0
+          ? {
+              lead: `${lost} ${lost === 1 ? 'agent' : 'agents'} cannot go on`,
+              rest: `: ${lost === 1 ? 'its worktree is' : 'their worktrees are'} gone.`,
+            }
+          : null,
       resumed:
         resumed > 0
           ? {

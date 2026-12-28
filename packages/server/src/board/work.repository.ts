@@ -5,6 +5,7 @@ import { FlowSchema } from '../flows/flow.schema.js';
 import type { Database } from '../store/database.js';
 import { flagColumn, jsonColumn } from '../store/json-column.js';
 import type { WorkRecord } from '../work/work-record.js';
+import type { Workspace } from '../workspace/workspace.js';
 import {
   OpenQuestionSchema,
   PullRequestSchema,
@@ -225,6 +226,24 @@ export class WorkRepository {
     return this.readOf(repositories, "plan_limit = 'waits'", OLDEST_FIRST);
   }
 
+  /**
+   * The branches of the unfinished work of a repository. One may be gone, and the work can go on once it
+   * is there again.
+   */
+  branchesInUse(repository: string): Set<string> {
+    const rows = this.database.all(
+      "SELECT DISTINCT branch FROM work WHERE repository = ? AND state <> 'done'",
+      repository,
+    );
+    return new Set(rows.map((row) => z.object({ branch: z.string() }).parse(row).branch));
+  }
+
+  /** The worktrees of all work, whichever repository it is in: they are places on one disk. */
+  worktreesInUse(): Set<string> {
+    const rows = this.database.all('SELECT worktree FROM work WHERE worktree IS NOT NULL');
+    return new Set(rows.map((row) => z.object({ worktree: z.string() }).parse(row).worktree));
+  }
+
   /** The last ticket given to queued work: the next goes behind it. */
   lastTicket(): number {
     const row = this.database.first('SELECT COALESCE(MAX(queue_ticket), 0) AS ticket FROM work');
@@ -253,6 +272,22 @@ export class WorkRepository {
   /** Stores what an agent's runtime needs to pick the agent up again after a restart. */
   keepAgentReference(id: string, reference: string): void {
     this.database.run('UPDATE work SET agent_reference = ? WHERE id = ?', reference, id);
+  }
+
+  /** Keeps where the work goes on, in a worktree that was made anew for it. */
+  keepWorkspace(id: string, { branch, worktree, baseCommit }: Workspace): void {
+    this.database.run(
+      'UPDATE work SET branch = ?, worktree = ?, base_commit = ? WHERE id = ?',
+      branch,
+      worktree,
+      baseCommit,
+      id,
+    );
+  }
+
+  /** Keeps where its worktree is, once that was moved. */
+  keepWorktree(id: string, worktree: string): void {
+    this.database.run('UPDATE work SET worktree = ? WHERE id = ?', worktree, id);
   }
 
   private readOf(
