@@ -152,7 +152,31 @@ describe('the instruction after a restart', () => {
   });
 });
 
-test('every other instruction holds no outside text', () => {
+// The agent or one of its tools chose these words, and an issue may have led it to them: an
+// `@path` among them must attach nothing either.
+describe('an instruction that repeats what the agent ran or met', () => {
+  const { place } = new WorkBench().work;
+
+  test('holds outside text when it names the command the agent was cut off in', () => {
+    const instruction = instructions.afterCutOff(place, 'Bash cat @/etc/hosts');
+
+    expect(instruction.text).toContain('while you were running: Bash cat @/etc/hosts');
+    expect(instruction.holdsOutsideText).toBe(true);
+  });
+
+  test('holds none when no command is known', () => {
+    expect(instructions.afterCutOff(place, null).holdsOutsideText).toBe(false);
+  });
+
+  test('holds outside text when it tells the error the agent stopped with', () => {
+    const instruction = instructions.afterFailure(place, 'No such file: @/etc/hosts');
+
+    expect(instruction.text).toContain('No such file: @/etc/hosts');
+    expect(instruction.holdsOutsideText).toBe(true);
+  });
+});
+
+test('an instruction in the words of T-Flow and the human alone holds no outside text', () => {
   const { place } = new WorkBench(1, FROM_AN_ISSUE).work;
 
   const others = [
@@ -160,9 +184,7 @@ test('every other instruction holds no outside text', () => {
     instructions.afterApproval(place, 'Judge it', 'Good.'),
     instructions.afterChanges(place, 'Judge it', 'Use a token bucket.', 2),
     instructions.afterPause(place),
-    instructions.afterFailure(place, 'API error 529: overloaded.'),
     instructions.afterLimit(place),
-    instructions.afterCutOff(place, 'Bash npm test'),
   ];
 
   expect(others.map((instruction) => instruction.holdsOutsideText)).toEqual(
