@@ -247,7 +247,15 @@ export class WorktreeKeeper {
   ): Promise<string> {
     const worktree = await this.freePath(branch, before);
     try {
-      await this.repository.git.change('worktree', 'add', '--quiet', ...how, '--', worktree, from);
+      await this.repository.git.thatFetches.change(
+        'worktree',
+        'add',
+        '--quiet',
+        ...how,
+        '--',
+        worktree,
+        from,
+      );
     } catch (error) {
       // The folder made for it goes again, if git put nothing in it.
       await rmdir(worktree).catch(() => undefined);

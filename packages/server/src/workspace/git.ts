@@ -25,12 +25,28 @@ export class GitFailure extends Error {
  */
 export class GitTookTooLong extends GitFailure {}
 
-/** git, run in one folder. */
+/**
+ * Has git reach for nothing it does not have. Whatever a repository's config says of how to fetch is
+ * then not done: it may name a program to run. The first is for any git, and the second for a newer
+ * one, which then does not even try.
+ */
+const FETCHES_NOTHING = { GIT_ALLOW_PROTOCOL: 'none', GIT_NO_LAZY_FETCH: '1' };
+
+/**
+ * git, run in one folder. It fetches nothing, since T-Flow asks it things before the human has said
+ * whether they trust the repository, and a file that a partial clone lacks is fetched as its config says.
+ */
 export class Git {
   constructor(
     private readonly commands: Commands,
     private readonly directory: string,
+    private readonly fetches = false,
   ) {}
+
+  /** The same git, which may fetch what the repository lacks. Only for one that is trusted. */
+  get thatFetches(): Git {
+    return new Git(this.commands, this.directory, true);
+  }
 
   /** Runs git and gives what it printed, trimmed. Throws when git fails. */
   async read(...args: string[]): Promise<string> {
@@ -65,7 +81,8 @@ export class Git {
   ): Promise<GitResult> {
     // git goes to the folder itself. Node would start it there, and wait until the folder has answered:
     // on a network drive that lost its network, that is for ever, and for the whole server.
-    const options = { cwd: ALWAYS_THERE, within, environment };
+    const fetching = this.fetches ? {} : FETCHES_NOTHING;
+    const options = { cwd: ALWAYS_THERE, within, environment: { ...fetching, ...environment } };
     const result = await this.commands.run('git', ['-C', this.directory, ...args], options);
     if (!result.ran) throw new CannotStart('T-Flow needs git, and git is not installed.');
     // To say nothing is no answer, and must not be taken for one: that something is not there, say.

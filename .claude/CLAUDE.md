@@ -296,8 +296,9 @@ claude plugin validate .
     may reach it unproven. What T-Flow must write in the checkout is named in
     `TFlowFolder.refuseLinks`, so that no link leads the writing elsewhere.
 15. **Nothing of an agent runs before the trust.** No agent starts in a repository, no setting or
-    server of it is loaded, and nothing of its work changes, until the human trusts it. A `GET` must
-    only read. It is one question for a repository: it is not asked again when the repository's files
+    server of it is loaded, and nothing of its work changes, until the human trusts it. git is asked
+    things before that, and its config is the repository's: `Git` fetches nothing, and only
+    `thatFetches`, which makes worktrees, may. A `GET` must only read. It is one question for a repository: it is not asked again when the repository's files
     change, and the README says so.
 16. **Whatever runs over all work says for which repositories.** One server serves all of them, so a
     query, a loop or a wait that forgets this reaches work it may not touch, or holds up everybody.
