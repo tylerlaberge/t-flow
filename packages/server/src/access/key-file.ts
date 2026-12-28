@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { saysNothingIsThere } from '../system/what-is-there.js';
 import { ServerKey } from './server-key.js';
 
 /**
@@ -9,12 +10,13 @@ import { ServerKey } from './server-key.js';
 export class KeyFile {
   constructor(private readonly path: string) {}
 
-  /** The key. `null` where T-Flow never made one. */
+  /** The key. `null` where T-Flow never made one. An error is no such thing: it would make another. */
   async read(): Promise<ServerKey | null> {
     try {
       return ServerKey.read((await readFile(this.path, 'utf8')).trim());
-    } catch {
-      return null;
+    } catch (error) {
+      if (saysNothingIsThere(error)) return null;
+      throw error;
     }
   }
 

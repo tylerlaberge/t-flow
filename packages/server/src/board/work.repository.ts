@@ -36,6 +36,7 @@ const WorkRow = z
     said: z.string().nullable(),
     command: z.string().nullable(),
     resumed: flagColumn,
+    over_limit: flagColumn,
     plan_limit: z.enum(['waits', 'tries']).nullable(),
     queue_ticket: z.number().nullable(),
     branch: z.string(),
@@ -78,6 +79,7 @@ const WorkRow = z
       said: row.said,
       command: row.command,
       resumed: row.resumed,
+      overLimit: row.over_limit,
       planLimit: row.plan_limit,
       queueTicket: row.queue_ticket,
       branch: row.branch,
@@ -129,6 +131,7 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   said: (work) => work.said,
   command: (work) => work.command,
   resumed: (work) => (work.resumed ? 1 : 0),
+  over_limit: (work) => (work.overLimit ? 1 : 0),
   plan_limit: (work) => work.planLimit,
   queue_ticket: (work) => work.queueTicket,
   branch: (work) => work.branch,
@@ -226,6 +229,15 @@ export class WorkRepository {
   lastTicket(): number {
     const row = this.database.first('SELECT COALESCE(MAX(queue_ticket), 0) AS ticket FROM work');
     return z.object({ ticket: z.number() }).parse(row).ticket;
+  }
+
+  /** How many agents of these repositories hold a place that the human gave them beyond the limit. */
+  countOverLimit(repositories: readonly string[]): number {
+    const found = this.database.first(
+      `SELECT COUNT(*) AS count FROM work WHERE ${IS_OF_THESE} AND over_limit = 1`,
+      JSON.stringify(repositories),
+    );
+    return z.object({ count: z.number() }).parse(found).count;
   }
 
   /** How many pieces of work of these repositories are in each state. */

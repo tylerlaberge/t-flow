@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
+import { isThere, saysNothingIsThere } from '../system/what-is-there.js';
 import { onDisk } from '../workspace/on-disk.js';
 import type { Repository } from '../workspace/repository.js';
 
@@ -137,22 +138,29 @@ export class HomeFolder {
 
   /** Whether there is something of this name in the folder, though it be a link that leads nowhere. */
   async has(file: DevelopersFile): Promise<boolean> {
-    return (await this.kindOf(join(this.path, file))) !== null;
+    return isThere(join(this.path, file));
   }
 
-  /** Makes the folder ready for a server, and closes it, and all that is in it, to everybody else. */
+  /**
+   * Makes the folder ready for a server, and closes it to everybody else, which closes all that is in
+   * it. Another server may be at work in it at this moment.
+   */
   async prepare(): Promise<void> {
-    try {
+    await this.orCannotUse(async () => {
       await mkdir(this.path, { recursive: true, mode: OWNER_ALONE });
       await this.close(this.path);
       await access(this.path, constants.R_OK | constants.W_OK | constants.X_OK);
-      const kept = await readdir(this.path, { recursive: true, withFileTypes: true });
-      for (const entry of kept) {
-        // A link is the developer's to look after, with what it leads to.
-        if (entry.isDirectory() || entry.isFile()) {
-          await this.close(join(entry.parentPath, entry.name));
-        }
-      }
+    });
+  }
+
+  /** Closes everything in it as well. That is for the server that has it, since files come and go. */
+  async closeAll(): Promise<void> {
+    await this.orCannotUse(() => this.closeAllIn(this.path));
+  }
+
+  private async orCannotUse(work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       throw new CannotStart(
@@ -179,21 +187,33 @@ export class HomeFolder {
     }
   }
 
+  /** The developer may be at work here, whose editor's files come and go. What went needs no closing. */
+  private async closeAllIn(folder: string): Promise<void> {
+    for (const entry of await unlessGone(readdir(folder, { withFileTypes: true }), [])) {
+      // A link is the developer's to look after, with what it leads to.
+      if (!entry.isDirectory() && !entry.isFile()) continue;
+      const path = join(folder, entry.name);
+      await unlessGone(this.close(path), undefined);
+      if (entry.isDirectory()) await this.closeAllIn(path);
+    }
+  }
+
   /** Takes from everybody else what they may do with it. What the developer may do stays. */
   private async close(path: string): Promise<void> {
     await chmod(path, (await lstat(path)).mode & OWNER_ALONE);
   }
 
-  private async kindOf(path: string) {
-    try {
-      return await lstat(path);
-    } catch {
-      return null;
-    }
-  }
-
   /** True for a path that leads down from where it starts, and not to that place itself. */
   private isWithin(fromThere: string): boolean {
     return fromThere !== '' && !isAbsolute(fromThere) && fromThere.split(sep)[0] !== '..';
+  }
+}
+
+async function unlessGone<Result>(asked: Promise<Result>, otherwise: Result): Promise<Result> {
+  try {
+    return await asked;
+  } catch (error) {
+    if (saysNothingIsThere(error)) return otherwise;
+    throw error;
   }
 }

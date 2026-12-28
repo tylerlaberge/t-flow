@@ -8,6 +8,7 @@ import { StateFolder } from '../../src/server/state-folder.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import type { Migration } from '../../src/store/migrations/migration.js';
+import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
 import { TrustRepository } from '../../src/trust/trust.repository.js';
 import { TrustFromBefore } from '../../src/upgrade/trust-from-before.js';
 
@@ -44,7 +45,8 @@ function giveTrust(board: Database, gitFolder: string): void {
   new TrustRepository(board).keep('repo', { gitFolder, mark: 'its mark' }, 'now');
 }
 
-const trustIn = (file: string) => new TrustFromBefore(new StateFolder(dirname(dirname(file))));
+const trustIn = (file: string) =>
+  new TrustFromBefore(new StateFolder(dirname(dirname(file))), new ChildProcessCommands());
 
 describe('the trust an earlier version was given', () => {
   test('covers the repository it was given to, at its place, and the board stays as it was', async ({
@@ -53,15 +55,15 @@ describe('the trust an earlier version was given', () => {
     keepBoard(file, FROM_BEFORE, HERE);
     const before = await readFile(file);
 
-    expect(trustIn(file).covers(HERE)).toBe(true);
+    expect(await trustIn(file).covers(HERE)).toBe(true);
 
     expect(await readFile(file)).toEqual(before);
   });
 
-  test('covers no copy of it at another place', ({ file }) => {
+  test('covers no copy of it at another place', async ({ file }) => {
     keepBoard(file, FROM_BEFORE, HERE);
 
-    expect(trustIn(file).covers('/copy/.git')).toBe(false);
+    expect(await trustIn(file).covers('/copy/.git')).toBe(false);
   });
 
   test('is read after a crash as well, when it is only in the log of the database', async ({
@@ -75,32 +77,34 @@ describe('the trust an earlier version was given', () => {
     for (const part of ['', '-wal']) await copyFile(`${crashed}${part}`, `${file}${part}`);
     board.close();
 
-    expect(trustIn(file).covers(HERE)).toBe(true);
+    expect(await trustIn(file).covers(HERE)).toBe(true);
   });
 });
 
 describe('what is no such trust', () => {
-  test('is that given to this version: its question is not about the files of the checkout', ({
+  test('is that given to this version: its question is not about the files of the checkout', async ({
     file,
   }) => {
     keepBoard(file, MIGRATIONS, HERE);
 
-    expect(trustIn(file).covers(HERE)).toBe(false);
+    await expect(trustIn(file).covers(HERE)).rejects.toThrow('it was not made by T-Flow');
   });
 
-  test('is a board that this version has taken over since, though an earlier one was trusted', ({
+  test('is a board that this version has taken over since, though an earlier one was trusted', async ({
     file,
   }) => {
     keepBoard(file, FROM_BEFORE, HERE);
     keepBoard(file, MIGRATIONS, null);
 
-    expect(trustIn(file).covers(HERE)).toBe(false);
+    await expect(trustIn(file).covers(HERE)).rejects.toThrow('it was not made by T-Flow');
   });
 
-  test('is a board of a version that did not ask, one just begun, and none at all', ({ file }) => {
-    expect(trustIn(file).covers(HERE)).toBe(false);
+  test('is a board of a version that did not ask, one just begun, and none at all', async ({
+    file,
+  }) => {
+    expect(await trustIn(file).covers(HERE)).toBe(false);
     new DatabaseSync(file).close();
-    expect(trustIn(file).covers(HERE)).toBe(false);
+    expect(await trustIn(file).covers(HERE)).toBe(false);
 
     keepBoard(
       file,
@@ -108,6 +112,6 @@ describe('what is no such trust', () => {
       null,
     );
 
-    expect(trustIn(file).covers(HERE)).toBe(false);
+    expect(await trustIn(file).covers(HERE)).toBe(false);
   });
 });

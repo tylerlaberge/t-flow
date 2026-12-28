@@ -5,6 +5,9 @@ import type { Commands } from '../system/commands.js';
 import { Git, GitFailure } from './git.js';
 import { onDisk } from './on-disk.js';
 
+/** What git says in a folder of no repository, and in one that has no checkout around it. */
+const NO_REPOSITORY = /not a git repository|must be run in a work tree|There is no folder/;
+
 /** A line git prints that must hold something: a path, a commit. */
 const PrintedLine = z.string().trim().min(1);
 
@@ -67,9 +70,9 @@ export class Repository implements RepositoryPlace {
   private static async lookedUp(commands: Commands, directory: string): Promise<Repository | null> {
     const top = await new Git(commands, directory).attempt('rev-parse', '--show-toplevel');
     if (top.exitCode !== 0) {
-      // git has the repository in sight and will not look at it: that is not the same as none.
-      if (/dubious ownership/.test(top.stderr)) throw new CannotStart(top.stderr);
-      return null;
+      if (NO_REPOSITORY.test(top.stderr)) return null;
+      // Any other word of git's is not that there is none: it may have one in sight, and not look at it.
+      throw new CannotStart(top.stderr.trim() || `git could not say what ${directory} is in.`);
     }
     // On a disk that does not tell letters by their case, a place has as many names as there are ways
     // to type it. It is known here by the one that the disk itself has for it.

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { z } from 'zod';
 import { Database } from '../store/database.js';
 import { jsonColumn } from '../store/json-column.js';
@@ -35,10 +35,15 @@ const RepositoryRow = z
     }),
   );
 
-/** What has to be on the board of one that arrived: a digest of its rows, and its files. */
+/** What has to be on the board of one that arrived: a digest of its rows, its files, and what it cost. */
 export interface BoardToCheck {
   rows: string;
   files: { id: string; name: string }[];
+  /**
+   * Which rows say what its work cost. They are of work that may be long removed, so nothing in them
+   * tells which repository they came from.
+   */
+  spent: { after: number; upTo: number };
 }
 
 const CheckRow = z
@@ -48,6 +53,7 @@ const CheckRow = z
       z.object({
         rows: z.string(),
         files: z.array(z.object({ id: z.string(), name: z.string() })),
+        spent: z.object({ after: z.number(), upTo: z.number() }),
       }),
     ),
   })
@@ -60,7 +66,7 @@ const COLUMNS = 'id, name, directory, git_folder, remote, board_taken';
  * the server and before there is one.
  */
 export function isRegistered(databaseFile: string, gitFolder: string): boolean {
-  if (!existsSync(databaseFile)) return false;
+  if (statSync(databaseFile, { throwIfNoEntry: false }) === undefined) return false;
   const board = new Database(databaseFile, { readOnly: true });
   try {
     if (!board.has('repositories')) return false;
@@ -109,9 +115,18 @@ export class RegisterRepository {
     );
   }
 
-  /** Forgets a repository, with all its work and with the trust in it, as if it had never come. */
-  forget(id: string): void {
+  /** Notes that what arrived is all there is to check, and that no old board is known to be the same. */
+  keepBesideOld(id: string): void {
+    this.database.run(
+      'UPDATE repositories SET board_to_check = NULL, board_taken = NULL WHERE id = ?',
+      id,
+    );
+  }
+
+  /** Forgets a repository and all that came with it, as if it had never come. */
+  forget(id: string, { spent }: Pick<BoardToCheck, 'spent'>): void {
     this.database.transaction(() => {
+      this.database.run('DELETE FROM usage WHERE seq > ? AND seq <= ?', spent.after, spent.upTo);
       this.database.run('DELETE FROM work WHERE repository = ?', id);
       this.database.run('DELETE FROM trust WHERE repository = ?', id);
       this.database.run('DELETE FROM repositories WHERE id = ?', id);

@@ -53,6 +53,23 @@ async function expectWhole(api: ApiClient, before: RecordedAnswers): Promise<voi
   }
 }
 
+/**
+ * The same board, arriving where others hold every place for an agent: the work that an agent was on
+ * queues, behind what queued already. Nothing else about it is another.
+ */
+function withNoPlaceFree(before: RecordedAnswers): RecordedAnswers {
+  return {
+    ...before,
+    work: before.work.map((work) => {
+      if (work.state !== 'working') return work;
+      const steps = work.steps.map((step) =>
+        step.state === 'working' ? { ...step, state: 'queued' as const } : step,
+      );
+      return { ...work, state: 'queued', steps, queuePosition: 2 };
+    }),
+  };
+}
+
 /** Leaves the recorded board of `switchyard` in the project, and gives what was known of it. */
 async function leaveBoardIn(
   project: TempProject,
@@ -197,8 +214,11 @@ test.describe('several repositories that each kept a board', () => {
 
       expect(joined.serves).toBe(false);
       expect(joined.stdout).toContain('Moved the board of this repository from .git/t-flow');
-      await expectWhole(api, inSwitchyard);
-      await expectWhole(api, inLedger);
+      // Two agents may run, and the board that was there first has them, or a question counts for one.
+      const [there, arrived] =
+        first === 'switchyard' ? [inSwitchyard, inLedger] : [inLedger, inSwitchyard];
+      await expectWhole(api, there);
+      await expectWhole(api, withNoPlaceFree(arrived));
       expect((await api.listWork()).filter((work) => work.repository === 'ledger')).toHaveLength(3);
       expect((await api.repositories()).map(({ standing }) => standing)).toEqual([
         'ready',

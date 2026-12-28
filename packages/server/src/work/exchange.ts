@@ -93,28 +93,33 @@ export class Exchange {
 
   /** The question the work waits on. */
   openQuestion(): OpenQuestion {
-    if (!this.record.question) {
+    const { question } = this.record;
+    if (!question || question.answer !== undefined) {
       throw new Refusal('no_question', 'The agent has asked nothing that is still open.');
     }
-    return this.record.question;
+    return question;
   }
 
-  /** The human answers the open question: one of its options, or their own words. */
+  /**
+   * The human answers the open question: one of its options, or their own words. The answer is kept
+   * with the question until the agent goes on with it.
+   */
   answer(answer: Answer): void {
-    const { entry, ...question } = this.openQuestion();
+    const question = this.openQuestion();
     const words = this.wordsOf(question, answer);
-    if (entry !== null) this.transcript.answered(entry, words);
-    this.followUps.add({ kind: 'answer', work: this.record.id, question, answer });
-    this.record.question = null;
-    this.standing.become('working');
+    if (question.entry !== null) this.transcript.answered(question.entry, words);
+    this.record.question = { ...question, answer };
   }
 
   /**
    * True when the agent can read a message now: it is asking, or it is between tool calls on
-   * its step or at a gate. Otherwise a message waits in the queue.
+   * its step or at a gate. Otherwise a message waits in the queue. So does the reply that an agent
+   * stopped for, while there is no place for it to go on in.
    */
   get canRead(): boolean {
-    if (this.standing.is('asking')) return true;
+    if (this.standing.is('asking')) {
+      return this.record.question?.entry !== null || this.standing.keepsItsPlace;
+    }
     return this.standing.is('working', 'waiting') && this.record.command === null;
   }
 

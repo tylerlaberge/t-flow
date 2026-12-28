@@ -10,6 +10,8 @@ export interface RunOptions {
   cwd: string;
   /** How long it gets, in milliseconds. One that takes longer is ended, and has failed. */
   within: number;
+  /** What its environment has besides T-Flow's own. */
+  environment?: Record<string, string>;
 }
 
 /**

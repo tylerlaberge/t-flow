@@ -1,6 +1,7 @@
 import type { Moves } from '../moves/moves.js';
 import type { Restored, Takeover } from '../project/takeover.js';
 import type { Log } from '../system/log.js';
+import { HOLDS_A_PLACE } from '../work/standing.js';
 import type { WorkRecord } from '../work/work-record.js';
 import type { WorkRepository } from './work.repository.js';
 
@@ -8,7 +9,12 @@ import type { WorkRepository } from './work.repository.js';
  * What a server does first: it takes over the work an earlier server left, whether that one
  * was stopped or killed. Every piece of work is where it was. Agents that were working go on,
  * but one that was in the middle of a command waits for the human. It does the same for a repository
- * that agents may run in only later: the human trusts it now, or it is there again.
+ * that agents may run in only later: the human trusts it now, or it is there again, or its board has
+ * just arrived.
+ *
+ * No more agents go on than there are places, whatever comes together. A question stays in front of
+ * the human, so those that ask are counted first. Then those that worked go on, oldest first, and the
+ * rest queue.
  */
 export class Restoration {
   constructor(
@@ -47,9 +53,15 @@ export class Restoration {
     if (left.length === 0) return;
     await this.moves.make((move) => {
       const found: Restored = { resumed: 0, waitingOnYou: 0, gatesOpen: 0 };
-      for (const { id } of left) {
+      // A place that the human gave beyond the limit is not one of those to share out.
+      const holding = left.filter((work) => HOLDS_A_PLACE[work.state] && !work.overLimit);
+      const asking = holding.filter(({ state }) => state === 'asking').length;
+      let room = move.roomFor(holding.length) - asking;
+      for (const { id, state, overLimit } of left) {
         const work = move.work(id);
-        work.recover();
+        const sharesThem = state === 'working' && !overLimit;
+        work.recover(!sharesThem || room > 0);
+        if (sharesThem && work.state === 'working') room -= 1;
         if (work.state === 'working' || work.state === 'asking') found.resumed += 1;
         if (work.state === 'interrupted') found.waitingOnYou += 1;
         if (work.state === 'waiting') found.gatesOpen += 1;

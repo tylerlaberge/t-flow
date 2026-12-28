@@ -1,7 +1,12 @@
-import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { chmod, cp, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { test as base, describe, expect } from 'vitest';
 import { Refusal } from '../../src/errors/refusal.js';
+import { BoardPermit } from '../../src/repositories/board-permit.js';
+import { OldBoardFolder } from '../fakes/old-boards.js';
 import { Disk, OpenedBoard } from '../fakes/opened-board.js';
 
 const test = base.extend<{ disk: Disk; board: OpenedBoard }>({
@@ -145,7 +150,108 @@ describe('a repository on the board', () => {
   });
 });
 
+describe('a passing error', () => {
+  test('is not taken for another copy: the repository is not put on the board twice', async ({
+    disk,
+    board,
+  }) => {
+    const root = await disk.repository('switchyard');
+    const repository = await trust(board, root);
+    const mark = join(root, '.git/t-flow/mark');
+    await chmod(mark, 0o000);
+
+    await expect(board.open(root)).rejects.toThrow('mark');
+    await board.repositories.lookAtAll();
+    expect(standings(board)).toEqual(['switchyard ready']);
+    await chmod(mark, 0o600);
+
+    expect((await board.open(root)).repository).toBe(repository);
+    expect(board.told).toEqual(['up: ', 'up: switchyard']);
+  });
+
+  test('is not taken for a repository that had no board: that would be left behind', async ({
+    disk,
+    board,
+  }) => {
+    const root = await disk.repository('switchyard');
+    const old = new OldBoardFolder(join(root, '.git')).trusted().work('w1').close();
+    await chmod(old.folder, 0o000);
+
+    await expect(board.open(root)).rejects.toThrow();
+    expect(standings(board)).toEqual([]);
+    await chmod(old.folder, 0o700);
+    await board.open(root);
+
+    expect(board.works.all()).toHaveLength(1);
+  });
+});
+
+describe('a repository with something that only looks like a file', () => {
+  test('is opened without waiting for it, and what T-Flow writes there is a file', async ({
+    disk,
+    board,
+  }) => {
+    const root = await disk.repository('switchyard');
+    await mkdir(join(root, '.t-flow'));
+    await promisify(execFile)('mkfifo', [join(root, '.t-flow/.gitignore')]);
+    await mkdir(join(root, '.git/t-flow'));
+    await promisify(execFile)('mkfifo', [join(root, '.git/t-flow/mark')]);
+
+    await board.open(root);
+    await board.repositories.lookAtAll();
+
+    expect(standings(board)).toEqual(['switchyard not-trusted']);
+    expect(await readFile(join(root, '.t-flow/.gitignore'), 'utf8')).toBe('state/\nworktrees/\n');
+  }, 5_000);
+});
+
+describe('a folder whose .git leads into a repository of the developer’s', () => {
+  test('is none of its checkouts: that repository is still seen from its own', async ({
+    disk,
+    board,
+  }) => {
+    const mine = await disk.repository('mine');
+    const repository = await trust(board, mine);
+    const theirs = join(disk.path, 'theirs');
+    await mkdir(theirs);
+    await writeFile(join(theirs, '.git'), `gitdir: ${join(mine, '.git')}\n`);
+
+    await board.open(theirs);
+
+    expect(repository.shown.directory).toBe(mine);
+    expect(standings(board)).toEqual(['mine ready']);
+  });
+});
+
 describe('a disk that does not answer', () => {
+  test('for a few seconds fails no agent that was to start: it starts once the disk is back', async ({
+    disk,
+    board,
+  }) => {
+    const slow = await trust(board, await disk.repository('slow'));
+    const { worktree } = await slow.tools.worktrees.make({
+      title: 'Bump Node',
+      issue: null,
+      branch: null,
+    });
+    const works = { find: () => ({ repository: slow.id }) as never };
+    const permit = new BoardPermit(board.repositories, works);
+    const answers = slow.isTheCopyAtItsPlace.bind(slow);
+    const answersAt = performance.now() + 4_500;
+    slow.isTheCopyAtItsPlace = async () => {
+      await sleep(Math.max(0, answersAt - performance.now()));
+      return answers();
+    };
+
+    const [isReady] = await Promise.all([
+      board.repositories.isReady(slow.id),
+      permit.toWorkOn({ work: 'w1', worktree }),
+    ]);
+
+    expect(isReady).toBe(true);
+    expect(performance.now()).toBeGreaterThan(answersAt);
+  }, 15_000);
+
   test('holds up neither the others nor its own agents, and takes nothing new meanwhile', async ({
     disk,
     board,
@@ -183,6 +289,24 @@ describe('whose work is shown as it stands', () => {
     await rm(second, { recursive: true });
     await board.repositories.lookAtAll();
     expect(board.repositories.notOnHold).toEqual(['first']);
+  });
+});
+
+describe('two folders whose names differ in nothing but their letters’ case', () => {
+  test('get two ids that no disk takes for one: agents read the files of their own alone', async ({
+    disk,
+    board,
+  }) => {
+    for (const name of ['a/App', 'b/app', 'c/APP', 'd/Straße', 'e/STRASSE']) {
+      await board.open(await disk.repository(name));
+    }
+
+    const ids = board.repositories.all.map(({ id }) => id);
+
+    expect(ids).toEqual(['App', 'app-2', 'APP-3', 'Straße', 'STRASSE-2']);
+    const folders = ids.map((id) => board.files.openFor(id));
+    const places = await Promise.all(folders.map(async (folder) => (await stat(folder)).ino));
+    expect(new Set(places).size).toBe(5);
   });
 });
 

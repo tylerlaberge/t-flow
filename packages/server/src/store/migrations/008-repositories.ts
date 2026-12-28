@@ -6,6 +6,9 @@ import type { Migration } from './migration.js';
  * folder. `board_taken` tells the board that a repository kept itself before, by the digest of its
  * file, once all of it is here. `board_to_check` says what has to be here then, until it was read
  * back from the disk and found to be so: only from then on may the old board be deleted.
+ *
+ * `over_limit`: the human had the agent of this work started beyond the limit. With boards that arrive
+ * from elsewhere, more may be at work than there are places, and those are not of the human's doing.
  */
 export const repositories: Migration = {
   id: 8,
@@ -23,6 +26,9 @@ export const repositories: Migration = {
     );
 
     ALTER TABLE work ADD COLUMN repository TEXT NOT NULL DEFAULT '';
+    ALTER TABLE work ADD COLUMN over_limit INTEGER NOT NULL DEFAULT 0;
+
+    CREATE INDEX usage_at ON usage (at);
 
     DROP TABLE trust;
     CREATE TABLE trust (

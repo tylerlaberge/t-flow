@@ -41,10 +41,18 @@ export class AgentRun {
 
   /**
    * Sets the agent going with the place it now has. It is told its briefing, unless it had
-   * asked a question: then it goes back to waiting for the answer.
+   * asked a question: then it gets the answer, or goes back to waiting for it.
    */
   start(): void {
-    if (this.record.question) {
+    const { question } = this.record;
+    if (question?.answer !== undefined) {
+      const { answer, entry: _entry, ...asked } = question;
+      this.followUps.add({ kind: 'answer', work: this.record.id, question: asked, answer });
+      this.record.question = null;
+      this.standing.become('working');
+      return;
+    }
+    if (question) {
       this.standing.become('asking');
       return;
     }
@@ -59,7 +67,23 @@ export class AgentRun {
   /** Starts queued work at once, over the limit. */
   startNow(): void {
     this.standing.mustBe(['queued'], 'not_queued', 'Only queued work can be started now.');
+    this.record.overLimit = this.places.running >= this.places.limit;
     this.start();
+  }
+
+  /**
+   * The human answered. The agent goes on with that in the place it holds. Where more hold one than
+   * there may be, the work queues with the answer, and goes on with it in its turn.
+   */
+  hasAnAnswer(): void {
+    if (this.record.question?.answer === undefined) return;
+    if (this.standing.keepsItsPlace) this.start();
+    else this.queue();
+  }
+
+  /** Puts the work in the queue, with whatever its agent is to be told. */
+  queue(): void {
+    this.standing.queue();
   }
 
   /** Holds the work back until it is resumed, whether its agent is at it or it waits for one. */
@@ -169,14 +193,20 @@ export class AgentRun {
   /**
    * Picks the work up after the server stopped. An agent that was in the middle of a command
    * waits for the human: the command is not run again unasked. Any other agent goes on by
-   * itself, and one that had asked still waits for its answer.
+   * itself, and one that had asked still waits for its answer. `hasPlace`: whether there is a place
+   * for an agent that works. With none, it goes on in its turn, with what it is to be told now.
    */
-  recover(): void {
+  recover(hasPlace: boolean): void {
     this.transcript.interruptRunningTools();
     // Work found interrupted by an earlier stop still waits, with the command it was cut off in.
     if (this.standing.is('interrupted')) return;
     // An agent that waited for a limit still does. It is told to go on once the limit has reset.
-    if (this.record.planLimit === 'waits') return;
+    if (this.record.planLimit === 'waits') {
+      if (hasPlace) return;
+      this.record.briefing = this.instructions.afterLimit(this.standing.place);
+      this.queue();
+      return;
+    }
     const wasInACommand = this.record.command !== null;
     if (!this.standing.is('working') || !wasInACommand) this.record.command = null;
     if (!this.standing.is('working', 'asking')) return;
@@ -186,19 +216,19 @@ export class AgentRun {
       return;
     }
     this.record.resumed = true;
-    if (this.standing.is('working')) {
-      this.takeUp(this.instructions.afterRestart(this.record, this.standing.place));
+    if (!this.standing.is('working')) return;
+    const briefing = this.instructions.afterRestart(this.record, this.standing.place);
+    if (hasPlace) {
+      this.takeUp(briefing);
+      return;
     }
+    this.record.briefing = briefing;
+    this.queue();
   }
 
   /** Ends the agent: its work is finished, or taken off the board. */
   dismiss(): void {
     this.followUps.add({ kind: 'dismiss', work: this.record.id });
-  }
-
-  private queue(): void {
-    this.standing.become('queued');
-    this.record.queueTicket ??= this.places.ticket();
   }
 
   /** Stops the agent where it is: its running tool calls are cut off. */

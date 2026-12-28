@@ -22,7 +22,9 @@ export class Mailbox {
 
   /** Hands the work's agent every message it can read now, oldest first. */
   deliver(work: Work, news: News): void {
-    for (const message of this.messages.queuedOf(work.id)) {
+    const queued = this.messages.queuedOf(work.id);
+    if (queued.length > 0) work.hasMail();
+    for (const message of queued) {
       if (!work.canRead) return;
       const attachments = this.attachments.withIds(message.attachments);
       const files = attachments.map((attachment) =>

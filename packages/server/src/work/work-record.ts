@@ -1,4 +1,5 @@
 import type {
+  Answer,
   ContextUsage,
   Flow,
   PullRequest,
@@ -13,6 +14,8 @@ import type { Instruction, KeptQuestion } from '../agents/agent-runtime.js';
 export interface OpenQuestion extends KeptQuestion {
   /** The id of the transcript entry that shows the question. `null`: the agent simply stopped. */
   entry: string | null;
+  /** What the human answered, while the work waits for a place to go on with it. */
+  answer?: Answer | undefined;
 }
 
 /** When a step began and was completed, in the current cycle. */
@@ -57,6 +60,8 @@ export interface WorkRecord {
    * reset, or trying all the same. `null`: neither.
    */
   planLimit: 'waits' | 'tries' | null;
+  /** True while its agent holds a place that the human gave it beyond the limit. */
+  overLimit: boolean;
   /** Its place in the queue: the lowest starts first. `null`: not queued. */
   queueTicket: number | null;
   branch: string;

@@ -5,28 +5,54 @@ import { z } from 'zod';
 import { readWork } from '../board/work.repository.js';
 import { OpenQuestionSchema } from '../board/work.schema.js';
 import { FlowCourse } from '../flows/flow-course.js';
+import type { BoardToCheck } from '../repositories/register.repository.js';
 import { type EntryBody, EntryBodySchema } from '../session/entry.schema.js';
 import type { Database } from '../store/database.js';
-import { type IdGenerator, RandomIds } from '../system/id-generator.js';
-import { CannotTakeBoard } from './old-board.js';
+import type { IdGenerator } from '../system/id-generator.js';
+import { inOneLine } from '../text/in-one-line.js';
+import { CannotTakeBoard } from './cannot-take-board.js';
 import { rehearse } from './rehearsal.js';
 
 type Row = Record<string, SQLInputValue>;
 
-/** The ids T-Flow makes, which are names of folders as well. */
-const Id = z.string().regex(/^[\w-]{1,64}$/);
+/**
+ * The ids T-Flow makes. They are names of folders as well, and many a disk takes two that differ only
+ * in the case of a letter for one: so none has a capital.
+ */
+const Id = z.string().regex(/^[a-z0-9-]{1,64}$/);
 const Commit = z.string().regex(/^[0-9a-f]{40,64}$/);
 /** A branch as git may be given it: never an option, and one word. */
 const Branch = z.string().regex(/^(?!-)[^\s~^:?*[\\]+$/);
 
-/** What work cost. The sum of a day is shown with everything else, so it has to be one. */
-const Cost = z.number().min(0).max(1e12);
+/** A time as T-Flow writes one. Times are compared as text, so no other way to write one will do. */
+const Moment = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+
+/**
+ * Numbers that T-Flow adds to, or adds up. SQLite holds larger ones than JavaScript can, and one that
+ * is too large to read is on the board for good. So each is far from that, and so is what an old
+ * board has of them together.
+ */
+const Count = z.number().int().min(0).max(1e9);
+const MOST_SPENT = 1e13;
+const Cost = z.number().min(0).max(MOST_SPENT);
 const Spent = z.object({
   work_id: Id,
-  at: z.string(),
+  at: Moment,
   input_tokens: Cost,
   output_tokens: Cost,
   cost_usd: Cost,
+});
+const WorkNumbers = z.object({
+  cycle: Count,
+  queue_ticket: z.number().nullable(),
+  input_tokens: Cost,
+  output_tokens: Cost,
+  cost_usd: Cost,
+  context_tokens: Cost.nullable(),
+  context_window: Cost.nullable(),
+  added_at: Moment,
+  done_at: Moment.nullable(),
+  needs_you_since: Moment.nullable(),
 });
 
 /** After how many rows whoever else waits gets a turn: one server serves every repository. */
@@ -59,8 +85,8 @@ export interface ArrivingFile {
   name: string;
 }
 
-/** What becomes of the worktree a row names: the same, or `null` when it is not the repository's. */
-export type WorktreeCheck = (worktree: string, branch: string) => Promise<string | null>;
+/** Whether the worktree a row names is one of the repository's. */
+export type WorktreeCheck = (worktree: string) => Promise<boolean>;
 
 /**
  * The rows of a board that a repository kept itself, made ready to be rows of the one board. They come
@@ -72,6 +98,8 @@ export type WorktreeCheck = (worktree: string, branch: string) => Promise<string
 export class ArrivingBoard {
   readonly files: ArrivingFile[] = [];
   works = 0;
+  /** The names of the work that had a worktree, and comes without it. */
+  readonly withoutWorktree: string[] = [];
   /** The id each thing gets in place of the one it had. */
   private readonly ids = new Map<string, string>();
   /** The work each attachment and each handoff belongs to, by the ids they had. */
@@ -83,16 +111,18 @@ export class ArrivingBoard {
     private readonly arriving: Database,
     /** `null`: everything keeps its id. Otherwise all of it gets new ones, being on the board already. */
     private readonly newIds: IdGenerator | null,
+    /** The time it is. Nothing was done or spent after that. */
+    private readonly now: string,
   ) {}
 
-  async make(worktreeOf: WorktreeCheck): Promise<void> {
+  async make(isOwn: WorktreeCheck): Promise<void> {
     this.arriving.run('PRAGMA foreign_keys = OFF');
     for (const table of ['attachments', 'handoffs'] as const) {
       for (const row of this.old.each(`SELECT id, work_id FROM ${table}`)) {
         this.owners.set(`${table} ${row.id}`, String(row.work_id));
       }
     }
-    await this.bringWork(worktreeOf);
+    await this.bringWork(isOwn);
     await this.bringEach('handoffs', (row) => ({
       ...row,
       id: this.idOf(row.id),
@@ -114,31 +144,61 @@ export class ArrivingBoard {
       body: this.bodyOf(row),
       handoff_id: this.ownHandoff(row.handoff_id, row.work_id),
     }));
-    await this.bringEach('usage', (row) => Spent.parse(row));
-    rehearse(this.arriving, new RandomIds());
+    await this.bringEach('usage', (row) => this.spent(row));
+    // Nothing was spent after now. A clock that was wrong once may say so, and somebody who lies.
+    this.arriving.run('DELETE FROM usage WHERE at > ?', this.now);
+    rehearse(this.arriving, '', ['']);
   }
 
-  private async bringWork(worktreeOf: WorktreeCheck): Promise<void> {
+  /** How much was spent so far, over every row. */
+  private readonly sums = { input_tokens: 0, output_tokens: 0, cost_usd: 0 };
+
+  private spent(row: Row): Row {
+    const spent = Spent.safeParse(row);
+    if (!spent.success) throw new CannotTakeBoard('what its work cost cannot be read');
+    for (const what of ['input_tokens', 'output_tokens', 'cost_usd'] as const) {
+      this.sums[what] += spent.data[what];
+      if (this.sums[what] > MOST_SPENT) {
+        throw new CannotTakeBoard('its work cost more than there can be');
+      }
+    }
+    return spent.data;
+  }
+
+  private async bringWork(isOwn: WorktreeCheck): Promise<void> {
     const taken = new Set<string>();
+    const places = this.queue();
     for (const row of this.old.all(`SELECT ${WORK} FROM work ORDER BY seq`)) {
       const work = this.valid(row);
-      const worktree = work.worktree === null ? null : await worktreeOf(work.worktree, work.branch);
-      const isFirst = worktree !== null && !taken.has(worktree);
-      if (worktree !== null) taken.add(worktree);
+      const { worktree } = work;
+      const comesAlong = worktree !== null && !taken.has(worktree) && (await isOwn(worktree));
+      if (comesAlong) taken.add(worktree);
+      else if (worktree !== null) this.withoutWorktree.push(work.title);
       const question = OpenQuestionSchema.nullable().parse(work.question);
       this.put('work', {
         ...(row as Row),
         id: this.idOf(row.id),
-        worktree: isFirst ? worktree : null,
+        worktree: comesAlong ? worktree : null,
+        queue_ticket: places.get(row.id) ?? null,
         gate_handoff: this.ownHandoff(work.gateHandoff, row.id),
         question:
           question &&
-          JSON.stringify({ ...question, entry: question.entry && this.idOf(question.entry) }),
+          JSON.stringify({
+            ...question,
+            entry: question.entry && this.idOf(question.entry),
+            answer: undefined,
+          }),
         // An agent goes on with one piece of work: that which is on the board already.
         agent_reference: this.newIds === null ? work.agentReference : null,
       });
       this.works += 1;
     }
+  }
+
+  /** The places in its queue, given out anew: first to last, from one on. */
+  private queue(): Map<unknown, number> {
+    const queued = "SELECT id FROM work WHERE state = 'queued' ORDER BY queue_ticket, seq";
+    return new Map(this.old.all(queued).map(({ id }, index) => [id, index + 1]));
   }
 
   /** Every row of a table that belongs to work of this board, each as `change` makes it. */
@@ -147,6 +207,10 @@ export class ArrivingBoard {
       `SELECT ${TABLES[table]} FROM ${table}${table === 'usage' ? '' : ' WHERE work_id IN (SELECT id FROM work)'} ORDER BY rowid`,
     );
     for (const row of found) {
+      const { cycle = 0, seq = 0 } = row;
+      if (!Count.safeParse(cycle).success || !Count.safeParse(seq).success) {
+        throw new CannotTakeBoard('it holds a number that T-Flow never counted to');
+      }
       const changed = change(row as Row);
       this.put(table, { ...changed, work_id: this.idOf(row.work_id) });
       this.rows += 1;
@@ -166,13 +230,16 @@ export class ArrivingBoard {
     try {
       Branch.parse(row.branch);
       Commit.parse(row.base_commit);
-      const work = readWork({ ...row, repository: '' });
+      WorkNumbers.parse(row);
+      const work = readWork({ ...row, repository: '', over_limit: 0 });
       // Work is on a step of its flow until it is done, and on none from then on.
       if (work.position !== null) new FlowCourse(work.flow).at(work.position);
       if ((work.position === null) !== (work.state === 'done')) throw new Error('It is nowhere.');
       return work;
     } catch {
-      throw new CannotTakeBoard(`it holds work that cannot be read: ${String(row.title)}`);
+      throw new CannotTakeBoard(
+        `it holds work that cannot be read: ${inOneLine(String(row.title))}`,
+      );
     }
   }
 
@@ -240,8 +307,12 @@ function parsed(text: string): unknown {
   }
 }
 
-/** Puts the rows of the board that is at hand as `arriving` among those of a repository, in one go. */
-export function takeIn(board: Database, repository: string): void {
+/**
+ * Puts the rows of the board that is at hand as `arriving` among those of a repository, in one go.
+ * Gives which rows say what its work cost.
+ */
+export function takeIn(board: Database, repository: string): BoardToCheck['spent'] {
+  const after = lastSpent(board);
   board.run(
     `INSERT INTO work (${WORK}, repository) SELECT ${WORK.replace(
       'queue_ticket',
@@ -259,17 +330,24 @@ export function takeIn(board: Database, repository: string): void {
       `INSERT INTO ${table} (${TABLES[table]}) SELECT ${TABLES[table]} FROM arriving.${table} ORDER BY rowid`,
     );
   }
+  return { after, upTo: lastSpent(board) };
 }
+
+const lastSpent = (board: Database) =>
+  z
+    .object({ seq: z.number() })
+    .parse(board.first('SELECT COALESCE(MAX(seq), 0) AS seq FROM main.usage')).seq;
 
 /** Whether something that arrives has an id that is taken on the board. */
 export function clashes(board: Database): boolean {
   // The folder of an uploaded file is named as that of an attached one is.
-  const uploaded = 'SELECT id FROM arriving.attachments WHERE id IN (SELECT id FROM main.uploads)';
+  const uploaded =
+    'SELECT id FROM arriving.attachments WHERE id COLLATE NOCASE IN (SELECT id FROM main.uploads)';
   if (board.first(uploaded) !== undefined) return true;
   return WITH_IDS.some(
     (table) =>
       board.first(
-        `SELECT a.id FROM arriving.${table} a WHERE a.id IN (SELECT id FROM main.${table}) LIMIT 1`,
+        `SELECT a.id FROM arriving.${table} a WHERE a.id COLLATE NOCASE IN (SELECT id FROM main.${table}) LIMIT 1`,
       ) !== undefined,
   );
 }

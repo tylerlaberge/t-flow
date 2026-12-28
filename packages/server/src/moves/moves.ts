@@ -52,6 +52,8 @@ export class Moves {
 
   private placesNow(ready: readonly string[]): Places {
     const { running } = new Headcount(this.parts.works.countByState(ready));
-    return new Places(this.limit, running, this.parts.works.lastTicket(), this.holds.find());
+    const { works } = this.parts;
+    const beyond = works.countOverLimit(ready);
+    return new Places(this.limit, running, works.lastTicket(), this.holds.find(), beyond);
   }
 }

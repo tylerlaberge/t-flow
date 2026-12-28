@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { KnownRepository, RepositoryStanding } from '@t-flow/contract';
 import { Refusal } from '../errors/refusal.js';
 import type { Clock } from '../system/clock.js';
@@ -10,6 +11,10 @@ import type { RepositoryOnBoard } from './repository-on-board.js';
 
 /** How often the repositories are looked at, whatever else happens: a disk is plugged in unasked. */
 const LOOK_EVERY_MS = 15_000;
+/** How soon a disk is asked again that somebody waits for. */
+const LOOK_AGAIN_MS = 250;
+/** How long a disk gets to have a mark written on it. */
+const LEAVES_MARK_WITHIN_MS = 10_000;
 /** How long a server that starts waits for the agents that it takes up. */
 const TAKES_UP_WITHIN_MS = 5_000;
 
@@ -43,6 +48,7 @@ export class Repositories {
   /** The last answer that each repository is trusted, until it was taken. */
   private readonly answers = new Map<string, Promise<void>>();
   private lookingAgain: NodeJS.Timeout | undefined;
+  private isOver = false;
 
   constructor(
     private readonly register: RegisterRepository,
@@ -180,6 +186,7 @@ export class Repositories {
 
   /** From here on nothing is taken up and nobody is let go: the server ends. */
   stop(): void {
+    this.isOver = true;
     this.follower = null;
     clearInterval(this.lookingAgain);
   }
@@ -203,13 +210,19 @@ export class Repositories {
   }
 
   /**
-   * Whether agents run in a repository, after a look at it. What is held back when they do not is
-   * taken up later, with everything else that was left there.
+   * Whether agents run in a repository, once that is certain: a disk that may only be slow is waited
+   * for, for as long as it may only be that. So nothing is held back, and nothing fails, because of a
+   * few seconds. What is held back when it is no longer ready is taken up later, with everything else
+   * that was left there.
    */
   async isReady(id: string): Promise<boolean> {
     const repository = this.known.get(id);
-    if (repository) await this.notice(repository);
-    return repository?.standing === 'ready';
+    while (repository && !this.isOver) {
+      const { found } = await this.notice(repository);
+      if (found === repository.standing) return found === 'ready';
+      await sleep(LOOK_AGAIN_MS);
+    }
+    return false;
   }
 
   /** Looks how one stands. `followed`: what the board does about it, once that is done. */
@@ -273,7 +286,10 @@ export class Repositories {
     const found = await this.lookAt(repository);
     this.refuseGone(repository, found);
     if (found === 'ready') return;
-    this.keepTrust(repository, await repository.state.leaveMark());
+    const mark = await inTimeOr(repository.state.leaveMark(), LEAVES_MARK_WITHIN_MS, null);
+    // A mark that is left later is of no use: only one that is kept here says that it is trusted.
+    if (mark === null) this.refuseGone(repository, 'not-there');
+    else this.keepTrust(repository, mark);
     await this.lookAt(repository);
   }
 

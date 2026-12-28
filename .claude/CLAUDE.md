@@ -84,15 +84,33 @@ is done there meanwhile.
 agents, starts them or walks over all work asks for `Repositories.ready` and passes it to the
 `WorkRepository`, which has no such query without it. The work of the others is on hold: it is shown,
 holds no place, and waits on nobody. `notOnHold` is for showing. One repository may not harm another:
-none is waited for longer than a moment, and what goes wrong with one is told in the log.
+none is waited for longer than a moment, and what goes wrong with one is told in the log. An agent
+that was to start on a disk that may only be slow starts once that answers: `Repositories.isReady`
+waits, and an order that comes too late is dropped (`NotNow`), since its work is taken up again later.
+
+**No more agents work at once than the limit,** whatever comes together: a start, a board that arrives, a
+repository that is trusted or is back. `Restoration` counts those that ask first, since a question stays
+in front of the human, then lets those go on that worked, oldest first, and queues the rest. Where more
+ask than there are places, whoever is answered queues with the answer (`Standing.keepsItsPlace`). The
+one exception is the human's own: Start now gives a place beyond the limit, `overLimit`, which costs
+nobody else theirs.
 
 **A board from before moves whole, or stays.** An earlier version kept a board in each repository, in
-`.git/t-flow`. `BoardMove` holds that file so that nobody can open it, puts all of it together beside
-the board, takes it in by one transaction, reads it back from the disk, and only then deletes the old
-one. It can be cut off at any moment: `putRight` sees to what is left at the next start. The rows came
-out of a repository, so `ArrivingBoard` believes none of them: each belongs to the repository it came
-from, a worktree is one of that, a file is the work's own, trust is in that one place, and `rehearse`
-reads all of it as the server will, before it is let in. An id that is taken gets everything new ids.
+`.git/t-flow`. `BoardMove` holds that file so that nobody can open it (`OldBoard`), puts all of it
+together beside the board, takes it in by one transaction, reads it back from the disk, and only then
+deletes the old one. It can be cut off at any moment: `putRight` sees to what is left at the next start.
+
+**What lies in a git folder may be anybody's.** No commit brings it, but a folder that was packed up with
+its `.git` does. So nothing in `.git/t-flow` is followed (`StateFolder.refuseLinks`) or believed. A
+program of its own opens an old board first, with a time limit (`lookFirst`), and one that is made of
+anything but the tables T-Flow makes is refused before a row is read (`old-schema`). `ArrivingBoard`
+takes no row at its word: each belongs to the repository it came from, a worktree is one of that, a file
+is the work's own, no number is larger than T-Flow can add to, and `rehearse` reads the one board as the
+server will, with all of it in place and before it is saved. An id that is taken gets everything new
+ids. The note of an earlier server gets no key of today's, and nobody is ended by it unless the system
+says that the process is that server (`ProcessLook`). One thing is believed, as it was before there was
+one board: an old board that says it is trusted at this very place. Whoever packs up such a folder and
+guesses the path it will be unpacked at is trusted there.
 
 **Flows and settings are the developer's, and no repository's.** They hold for every repository. The
 home folder is refused inside a checkout of one, where a commit could bring it. `flows.yaml` and
@@ -253,9 +271,18 @@ claude plugin validate .
 16. **Whatever runs over all work says for which repositories.** One server serves all of them, so a
     query, a loop or a wait that forgets this reaches work it may not touch, or holds up everybody.
     git and `gh` always have a time limit, and to have none left is no answer: it throws.
+17. **An error is no answer.** That nothing is there is one thing, and that the disk would not say is
+    another. Ask through `system/what-is-there.ts`, which throws on the second: taken for the first, it
+    has a board begun anew beside the one there is, or the developer's flows written over. A file that
+    somebody else may have made is read with `readAsItLies`: no link, no pipe, and only so large.
+18. **An id that names a folder is compared as disks do:** two that differ only in case are one folder
+    on a Mac (`asDisksSeeIt`).
 
 ## Gotchas
 
+- The system forgets every lock a process has on a file as soon as the process closes that file once,
+  those of SQLite included. So nothing may open and close a database that this process holds, not even
+  to read it: `OldBoard` reads by the one handle that it opened before the lock.
 - `packages/server/bin/t-flow.js` loads `dist`, and the server serves `packages/web/dist`: build
   before running the end-to-end tests, or they test the last build.
 - Two Playwright runs at once clear each other's results: give each its own `--output`.

@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import type {
   Brought,
   KnownRepository,
@@ -9,6 +8,7 @@ import type {
 import type { Issues } from '../github/issues.js';
 import { StateFolder } from '../server/state-folder.js';
 import { inTimeOr } from '../system/in-time.js';
+import { isFolder } from '../system/what-is-there.js';
 import type { Inventory } from '../trust/inventory.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
 import type { BaseBranch } from '../workspace/base-branch.js';
@@ -43,8 +43,9 @@ export class RepositoryOnBoard {
   /** Whether worktrees can be made in it, as was found last. */
   private canHaveWorktrees = true;
   private brought: Brought | null = null;
-  private looking: Promise<RepositoryStanding> | null = null;
-  /** When its disk first did not answer in time. `null`: it has answered since. */
+  /** `null`, once it is known: the disk answered with an error, which says nothing of the repository. */
+  private looking: Promise<RepositoryStanding | null> | null = null;
+  /** When its disk first gave no answer, or none in time. `null`: it has answered since. */
   private silentSince: number | null = null;
 
   constructor(
@@ -90,10 +91,15 @@ export class RepositoryOnBoard {
 
   /** Looks how it stands, and changes nothing. A disk that does not answer is asked once at a time. */
   async look(): Promise<RepositoryStanding> {
-    this.looking ??= this.find().finally(() => {
-      this.looking = null;
-      this.silentSince = null;
-    });
+    this.looking ??= this.find()
+      .then((found) => {
+        this.silentSince = null;
+        return found;
+      })
+      .catch(() => null)
+      .finally(() => {
+        this.looking = null;
+      });
     const found = await inTimeOr(this.looking, ANSWERS_WITHIN_MS, null);
     if (found !== null) return found;
     // Not the time of day: a machine that sleeps meanwhile has not been waiting.
@@ -166,13 +172,5 @@ export class RepositoryOnBoard {
     const trusted = this.trusts.find(this.id);
     if (trusted === null) return true;
     return trusted.gitFolder === gitFolder && trusted.mark === (await this.state.mark());
-  }
-}
-
-async function isFolder(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
   }
 }

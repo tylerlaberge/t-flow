@@ -1,18 +1,12 @@
-import { constants } from 'node:fs';
-import { type FileHandle, lstat, open } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FlowsFile } from '../flows/flows-file.js';
 import type { DevelopersFile, HomeFolder } from '../server/home-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
+import { isThere, readAsItLies } from '../system/what-is-there.js';
+import { inOneLine } from '../text/in-one-line.js';
 
 /** Far more than any of the two files holds. What is larger is no file of a developer's. */
 const MOST_BYTES = 1024 * 1024;
-
-/**
- * The file itself and never what a link in its place leads to, and without waiting for one that
- * only looks like a file.
- */
-const AS_IT_LIES = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
 
 /** What becomes of a file that is found in a checkout. */
 type Fate =
@@ -53,7 +47,7 @@ export class FilesFromBefore {
     const fateOf = async (file: DevelopersFile, mayCome: boolean, orElse: 'added' | 'left') => {
       const path = join(folder.path, file);
       if (!(await isThere(path))) return null;
-      const bytes = mayCome ? await bytesOf(path) : null;
+      const bytes = mayCome ? await readAsItLies(path, MOST_BYTES) : null;
       if (bytes === null) return { kind: 'left' } as const;
       if (!(await home.has(file))) return { kind: 'copied', bytes } as const;
       return orElse === 'left'
@@ -96,7 +90,7 @@ export class FilesFromBefore {
       ...(settings?.kind === 'copied' ? [named('settings.yaml')] : []),
     ];
     const them = copied.length === 1 ? 'it' : 'them';
-    const added = flows?.kind === 'added' ? (flows.flows ?? []) : [];
+    const added = flows?.kind === 'added' ? (flows.flows ?? []).map((name) => inOneLine(name)) : [];
     const isUnread = (fate: Fate | null) => fate?.kind === 'left';
     return [
       ...(copied.length === 0
@@ -126,28 +120,3 @@ export class FilesFromBefore {
 
 const named = (file: string) => `${TFlowFolder.NAME}/${file}`;
 const textOf = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-
-async function isThere(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** What a file holds. `null`: it is a link, no file at all, too large, or cannot be opened. */
-async function bytesOf(path: string): Promise<Uint8Array | null> {
-  let file: FileHandle;
-  try {
-    file = await open(path, AS_IT_LIES);
-  } catch {
-    return null;
-  }
-  try {
-    const found = await file.stat();
-    return found.isFile() && found.size <= MOST_BYTES ? await file.readFile() : null;
-  } finally {
-    await file.close();
-  }
-}

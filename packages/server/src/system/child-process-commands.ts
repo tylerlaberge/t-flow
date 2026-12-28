@@ -7,13 +7,14 @@ const MOST_OUTPUT_BYTES = 32 * 1024 * 1024;
 /** Runs each program as a child process and waits for it to end, or for its time to be up. */
 export class ChildProcessCommands extends Commands {
   run(program: string, args: readonly string[], options: RunOptions): Promise<CommandResult> {
-    const { cwd, within } = options;
+    const { cwd, within, environment } = options;
+    const env = { ...process.env, ...environment };
     return new Promise((resolve) => {
       let tooLong: NodeJS.Timeout | undefined;
       const child = execFile(
         program,
         [...args],
-        { cwd, maxBuffer: MOST_OUTPUT_BYTES },
+        { cwd, env, maxBuffer: MOST_OUTPUT_BYTES },
         (error, stdout, stderr) => {
           clearTimeout(tooLong);
           if (error?.code === 'ENOENT') {

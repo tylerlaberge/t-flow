@@ -94,8 +94,10 @@ export class WorkViews {
   }
 
   /** The question without what T-Flow and the runtime keep of it for themselves. */
-  private asked({ entry: _entry, reference: _reference, ...question }: OpenQuestion): Question {
-    return question;
+  private asked(open: OpenQuestion): Question | null {
+    const { entry: _entry, reference: _reference, answer, ...question } = open;
+    // One that is answered is no longer asked, though its agent has yet to hear it.
+    return answer === undefined ? question : null;
   }
 
   private boardNow(): BoardNow {

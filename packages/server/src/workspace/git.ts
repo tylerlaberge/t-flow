@@ -30,7 +30,8 @@ export class Git {
 
   /** Runs git where its failing is an answer too. That it did not end in time is none: that throws. */
   attempt(...args: string[]): Promise<GitResult> {
-    return this.run(args, A_LOOK_MS);
+    // What went wrong is told apart by git's words, so these have to be the ones that T-Flow knows.
+    return this.run(args, A_LOOK_MS, { LC_ALL: 'C' });
   }
 
   /** Runs git where it writes or deletes a whole worktree, which may take long. Throws when it fails. */
@@ -48,8 +49,13 @@ export class Git {
     return result.stdout.trim();
   }
 
-  private async run(args: string[], within: number): Promise<GitResult> {
-    const result = await this.commands.run('git', args, { cwd: this.directory, within });
+  private async run(
+    args: string[],
+    within: number,
+    environment: Record<string, string> = {},
+  ): Promise<GitResult> {
+    const options = { cwd: this.directory, within, environment };
+    const result = await this.commands.run('git', args, options);
     if (!result.ran) throw new CannotStart('T-Flow needs git, and git is not installed.');
     // To say nothing is no answer, and must not be taken for one: that something is not there, say.
     if (result.exitCode === TOOK_TOO_LONG) throw new GitFailure(args, result.stderr);

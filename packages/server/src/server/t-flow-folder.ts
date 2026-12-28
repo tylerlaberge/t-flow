@@ -1,12 +1,15 @@
-import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
+import { isLink, readAsItLies } from '../system/what-is-there.js';
 
 /**
  * What git is told to ignore: the worktrees T-Flow makes by default, and the state an earlier
  * version kept here, so that nobody commits what is left of it by accident.
  */
 const IGNORED = 'state/\nworktrees/\n';
+/** Far more than that file holds. */
+const MOST_BYTES = 64 * 1024;
 
 /**
  * The `.t-flow` folder of a checkout. By default it holds the agents' worktrees. It comes with the
@@ -56,7 +59,7 @@ export class TFlowFolder {
       })),
     ];
     for (const { name, path } of written) {
-      if (!(await this.isLink(path))) continue;
+      if (!(await isLink(path))) continue;
       throw new CannotStart(
         [
           `T-Flow did not start: ${name} is a symbolic link.`,
@@ -71,26 +74,16 @@ export class TFlowFolder {
   /** Makes the folder ready for a server, with the file that hides from git what git must not have. */
   async prepare(): Promise<void> {
     await mkdir(this.path, { recursive: true });
-    if ((await this.ignored()) !== IGNORED) await writeFile(this.ignoreFile, IGNORED);
+    const ignored = await readAsItLies(this.ignoreFile, MOST_BYTES);
+    if (ignored?.toString('utf8') === IGNORED) return;
+    // Put in the place of whatever is there: something that only looks like a file is never written to.
+    const written = `${this.ignoreFile}.new`;
+    await rm(written, { force: true });
+    await writeFile(written, IGNORED, { flag: 'wx' });
+    await rename(written, this.ignoreFile);
   }
 
   private get ignoreFile(): string {
     return join(this.path, '.gitignore');
-  }
-
-  private async ignored(): Promise<string | null> {
-    try {
-      return await readFile(this.ignoreFile, 'utf8');
-    } catch {
-      return null;
-    }
-  }
-
-  private async isLink(path: string): Promise<boolean> {
-    try {
-      return (await lstat(path)).isSymbolicLink();
-    } catch {
-      return false;
-    }
   }
 }

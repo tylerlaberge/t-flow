@@ -1,3 +1,4 @@
+import { NotNow } from '../agents/not-now.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
 import type { Permit } from '../trust/trusted-runtime.js';
@@ -18,7 +19,7 @@ export class BoardPermit implements Permit {
     const work = this.works.find(id);
     if (!work) throw new Refusal('not_found', `There is no work "${id}".`);
     const repository = this.repositories.of(work);
-    this.repositories.refuseUnlessReady(repository, await repository.look());
+    if (!(await this.repositories.isReady(repository.id))) throw new NotNow(repository.record.name);
     // What the board says of a worktree was written long ago, and may have come from an old board.
     const fate = await repository.tools.worktrees.fateOf(worktree);
     if (fate === 'gone') {

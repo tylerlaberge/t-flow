@@ -1,9 +1,38 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
-/** A server: its process, and the address it serves. */
-const NotedServer = z.object({ pid: z.number().int().positive(), url: z.url() });
+/** The names of this machine itself, by which T-Flow is served and nothing beyond it is reached. */
+const THIS_MACHINE = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * Whether an address is one that a T-Flow may serve. Whoever is asked there is shown a key, so no
+ * note may send that anywhere else.
+ */
+function isOfThisMachine(address: string): boolean {
+  const { protocol, hostname, port, username, password } = new URL(address);
+  const isPlain = protocol === 'http:' && port !== '' && username === '' && password === '';
+  return isPlain && THIS_MACHINE.includes(hostname);
+}
+
+/** A server: its process, and the address it serves. Process 1 is the system itself. */
+const NotedServer = z.object({
+  pid: z
+    .number()
+    .int()
+    .min(2)
+    .max(2 ** 31),
+  url: z.url().refine(isOfThisMachine, { abort: true }),
+});
 export type NotedServer = z.output<typeof NotedServer>;
+
+/** The server that a note tells of. `null`: it is no such note, or none at all. */
+export function readNote(written: string | null): NotedServer | null {
+  try {
+    return NotedServer.safeParse(JSON.parse(written ?? '')).data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** What a server notes of itself. */
 export interface ServerNote extends NotedServer {
@@ -32,12 +61,7 @@ export class ServerFile {
 
   /** The server that is noted. `null`: none is, or the note cannot be read. */
   async read(): Promise<NotedServer | null> {
-    try {
-      const note = NotedServer.safeParse(JSON.parse(await readFile(this.path, 'utf8')));
-      return note.success ? note.data : null;
-    } catch {
-      return null;
-    }
+    return readNote(await readFile(this.path, 'utf8').catch(() => null));
   }
 }
 

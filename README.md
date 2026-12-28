@@ -94,7 +94,8 @@ To remove T-Flow, run `claude plugin uninstall t-flow@t-flow` and then
 **Add work** by picking a flow and giving it what it takes: a GitHub issue, or the work in your
 own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own and an agent, and
 starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
-change it); the rest queue.
+change it); the rest queue. An agent that asks you something keeps its place meanwhile. **Start now**
+runs queued work at once, over that limit.
 
 **An issue is quoted to the agent**, since anyone can write one on a public repository. Every line
 of it is marked as its author's, and the agent is told that it describes the work and is not a
@@ -366,7 +367,11 @@ in that repository ends that one.
 **The board** moves from `.git/t-flow` to `~/.t-flow`: every piece of work, its session and its files,
 whole or not at all. `t-flow start` says how much it moved. The old board is deleted once all of it was
 read back from its new place. If anything goes wrong it stays as it was, and `t-flow start` says why.
-Files that you sent ahead and never attached to anything do not come along.
+Files that you sent ahead and never attached to anything do not come along. `t-flow start` names the
+work whose worktree does not either, because something else is in its place.
+
+Boards that come together may have more agents at work than you let run at once. Then those that found
+no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.
 
 **Flows and settings** used to be in the `.t-flow` folder of each repository. If you trusted the
 repository, they come along to `~/.t-flow`, for every repository from then on:

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { access, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -66,6 +66,15 @@ class Checkout {
     );
   }
 
+  /** Closes a folder, to its owner as well. */
+  close(path: string): Promise<void> {
+    return chmod(join(this.root, path), 0o000);
+  }
+
+  open(path: string): Promise<void> {
+    return chmod(join(this.root, path), 0o700);
+  }
+
   remove(): Promise<void> {
     return rm(this.folder, { recursive: true, force: true });
   }
@@ -112,6 +121,17 @@ describe('a state folder in the checkout', () => {
     await checkout.tracks('.t-flow', 'repository');
 
     expect(await checkout.refusal()).toContain(`.t-flow ${COMMITTED}`);
+  });
+
+  test('is not taken for none because of an error: a board would be begun beside it', async ({
+    checkout,
+  }) => {
+    await checkout.close('.t-flow');
+
+    expect(await checkout.refusal()).toContain('EACCES');
+
+    await checkout.open('.t-flow');
+    expect(await checkout.refusal()).toContain(EARLIER);
   });
 
   test('is moved by the command told, whatever the folder is called', async ({ checkout }) => {

@@ -58,6 +58,11 @@ export class Move {
     return this.parts.works.inStates(this.ready, states).map(({ id }) => this.work(id));
   }
 
+  /** How many places there are for some that hold one each, beside all others that do. */
+  roomFor(some: number): number {
+    return this.places.roomFor(some);
+  }
+
   /** Puts a new piece of work on the board. */
   add(record: WorkRecord): Work {
     this.parts.works.insert(record);

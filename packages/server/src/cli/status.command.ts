@@ -11,8 +11,9 @@ export class StatusCommand {
   async run(): Promise<Outcome> {
     const { environment, userHome, terminal } = this.setting;
     const repository = await repositoryAt(this.setting);
-    const running = await new ServerFinder(HomeFolder.of(environment, userHome)).find();
-    if (running === null) return this.sayEarlier(repository);
+    const home = HomeFolder.of(environment, userHome);
+    const running = await new ServerFinder(home).find();
+    if (running === null) return this.sayEarlier(repository, home);
     if (!(running instanceof RunningServer)) {
       const where = running.noted === null ? '' : ` at ${running.noted.url}`;
       terminal.say(`T-Flow is running${where}, and does not answer. It may only be starting.`);
@@ -28,9 +29,9 @@ export class StatusCommand {
   }
 
   /** Where no T-Flow runs, an earlier version may, for this repository alone. */
-  private async sayEarlier(repository: Repository | null): Promise<Outcome> {
-    const { terminal } = this.setting;
-    const earlier = repository && (await new EarlierServer(repository).find());
+  private async sayEarlier(repository: Repository | null, home: HomeFolder): Promise<Outcome> {
+    const { terminal, commands } = this.setting;
+    const earlier = repository && (await new EarlierServer(repository, home, commands).find());
     if (!earlier) {
       terminal.say(NOT_RUNNING);
       return 1;

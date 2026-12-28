@@ -145,7 +145,7 @@ describe('the queue of a board that arrives', () => {
 });
 
 describe('a board that a stranger wrote', () => {
-  test('names no other repository: every row is in the one it came from', async ({
+  test('names no other repository: a board of before has no place for that, and none is taken', async ({
     disk,
     board,
   }) => {
@@ -157,9 +157,9 @@ describe('a board that a stranger wrote', () => {
     old.board.run("UPDATE work SET repository = 'mine'");
     old.close();
 
-    await board.open(theirs);
+    await expect(board.open(theirs)).rejects.toThrow('it was not made by T-Flow');
 
-    expect(board.works.find('x1')?.repository).toBe('theirs');
+    expect(board.works.find('x1')).toBeUndefined();
     expect(board.works.ofRepository('mine').map(({ id }) => id)).toEqual(['w1']);
   });
 
@@ -342,19 +342,8 @@ describe('a server that was cut off right after a board was taken in', () => {
   /** The home folder as a kill leaves it: the rows are in, nobody read them back, the old board is there. */
   async function cutOff(disk: Disk, root: string): Promise<void> {
     const board = await OpenedBoard.in(disk);
-    const kept = join(disk.path, 'kept');
-    await cp(join(root, '.git/t-flow'), kept, { recursive: true });
-    await board.open(root);
-    const files = board.rows('attachments').map(({ id, name }) => ({ id, name }));
-    const check = JSON.stringify({ rows: await digestIn(board), files });
-    board.database.run('UPDATE repositories SET board_to_check = ?', check);
+    await board.beCutOffBeforeReadingBack(root);
     board.close();
-    await cp(kept, join(root, '.git/t-flow'), { recursive: true });
-  }
-
-  async function digestIn(board: OpenedBoard): Promise<string> {
-    const { digestOfRows } = await import('../../src/upgrade/arriving-board.js');
-    return digestOfRows(board.database, 'switchyard');
   }
 
   test('reads it back at the next start, and then deletes the old one', async ({ disk }) => {

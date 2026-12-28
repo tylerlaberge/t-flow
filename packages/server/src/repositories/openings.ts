@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import type { WorkRepository } from '../board/work.repository.js';
 import { CannotStart } from '../errors/cannot-start.js';
 import type { FlowsFile } from '../flows/flows-file.js';
@@ -8,13 +7,16 @@ import { StateFolder } from '../server/state-folder.js';
 import { TFlowFolder } from '../server/t-flow-folder.js';
 import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
-import { freeId } from '../text/free-id.js';
+import { isFolder } from '../system/what-is-there.js';
+import { asDisksSeeIt, freeId } from '../text/free-id.js';
+import { inOneLine } from '../text/in-one-line.js';
 import type { TrustRepository } from '../trust/trust.repository.js';
 import type { BoardMove, Moved, Registering } from '../upgrade/board-move.js';
+import { toldOf } from '../upgrade/cannot-take-board.js';
 import { EarlierServer } from '../upgrade/earlier-server.js';
 import { FilesFromBefore } from '../upgrade/files-from-before.js';
-import { CannotTakeBoard } from '../upgrade/old-board.js';
 import { TrustFromBefore } from '../upgrade/trust-from-before.js';
+import { onDisk } from '../workspace/on-disk.js';
 import { Repository } from '../workspace/repository.js';
 import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
 import type { RegisterRepository, RepositoryRecord } from './register.repository.js';
@@ -62,7 +64,7 @@ export class Openings {
   async open(directory: string, withFiles?: FilesFromBefore): Promise<Opened> {
     const repository = await Repository.open(this.parts.commands, directory);
     const before = this.lines.get(repository.gitFolder) ?? Promise.resolve();
-    const opened = before.then(() => this.openNow(repository, withFiles));
+    const opened = before.then(() => this.openNow(repository, withFiles)).catch(couldNotOpen);
     this.lines.set(
       repository.gitFolder,
       opened.catch(() => undefined),
@@ -71,18 +73,18 @@ export class Openings {
   }
 
   private async openNow(repository: Repository, withFiles?: FilesFromBefore): Promise<Opened> {
-    const { home, flows, repositories } = this.parts;
+    const { home, commands, flows, repositories } = this.parts;
     const state = new StateFolder(repository.gitFolder);
     const folder = new TFlowFolder(repository.root);
     const known = await repositories.at(repository.gitFolder);
-    const notRead = await refuseWhatIsWrong(repository, home, known !== null);
+    const notRead = await refuseWhatIsWrong(repository, home, commands, known !== null);
 
     const files =
       withFiles ??
       (await FilesFromBefore.find(
         folder,
         home,
-        known === null && new TrustFromBefore(state).covers(repository.gitFolder),
+        known === null && (await this.wasTrusted(repository)),
         false,
       ));
     await files.copy();
@@ -94,6 +96,10 @@ export class Openings {
     await Promise.all([onBoard.checkGit(), onBoard.readAnew()]);
     await repositories.lookAt(onBoard);
     return { repository: onBoard, told: [...(notRead ? [notRead] : []), ...files.lines, ...told] };
+  }
+
+  private wasTrusted({ gitFolder }: Repository): Promise<boolean> {
+    return new TrustFromBefore(new StateFolder(gitFolder), this.parts.commands).covers(gitFolder);
   }
 
   private async openAgain(
@@ -141,24 +147,24 @@ export class Openings {
     try {
       return await boardMove.bring(repository, worktreesOf(repository), registering);
     } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
-      throw new CannotStart(
-        [
-          `${STILL_THERE}: ${error instanceof CannotTakeBoard ? why : `it could not be moved: ${why}`}.`,
-          '',
-          'Nothing of it is lost. T-Flow moves it once that is put right, when you start it here again.',
-        ].join('\n'),
-      );
+      throw toldOf(error);
     }
   }
 
-  private tellOf({ works, lost }: Moved): string[] {
+  private tellOf({ works, lost, withoutWorktree }: Moved): string[] {
     const { name } = this.parts.home;
-    const pieces = works === 1 ? '1 piece of work' : `${works} pieces of work`;
+    const pieces = (count: number) => (count === 1 ? '1 piece of work' : `${count} pieces of work`);
     const missing = lost === 1 ? '1 attached file was' : `${lost} attached files were`;
+    const theirs = withoutWorktree.length === 1 ? 'it had' : 'they had';
+    const names = withoutWorktree.map((title) => `"${inOneLine(title)}"`).join(', ');
     return [
-      `Moved the board of this repository from .git/t-flow to ${name}: ${pieces}.`,
+      `Moved the board of this repository from .git/t-flow to ${name}: ${pieces(works)}.`,
       ...(lost === 0 ? [] : [`${missing} lost there before, and so did not come along.`]),
+      ...(withoutWorktree.length === 0
+        ? []
+        : [
+            `${pieces(withoutWorktree.length)} came without the worktree ${theirs}, since what is there is not theirs: ${names}.`,
+          ]),
     ];
   }
 
@@ -169,9 +175,10 @@ export class Openings {
     mark: string | null,
   ): RepositoryRecord {
     const { register, trusts, clock } = this.parts;
-    const taken = new Set(register.all().map(({ id }) => id));
+    const taken = register.all().map((known) => known.id);
     const { root, name, gitFolder, remote } = repository;
-    const id = freeId(idFrom(repository.folder), taken);
+    // It names a folder as well, of files that the agents of this repository alone may read.
+    const id = freeId(idFrom(repository.folder), taken, asDisksSeeIt);
     const record = { id, root, name, gitFolder, remote, boardTaken };
     register.insert(record);
     if (mark !== null) trusts.keep(id, { gitFolder, mark }, clock.timestamp());
@@ -190,6 +197,9 @@ export class Openings {
     const usual = known?.record.root ?? repository.mainCheckout;
     if (usual === null || usual === repository.root || !(await isFolder(usual))) return repository;
     const fromThere = repository.seenFrom(usual);
+    // A folder whose `.git` leads into this repository is none of its checkouts, unless git says so.
+    const checkouts = await Promise.all((await fromThere.checkouts()).map(onDisk));
+    if (!checkouts.includes(repository.root)) return fromThere;
     const isAnAgents =
       (await worktreesOf(fromThere).isUnder(repository.root)) ||
       (known !== null &&
@@ -198,9 +208,6 @@ export class Openings {
   }
 }
 
-/** What the developer is told first, whatever kept an old board from moving. */
-export const STILL_THERE = 'The board of this repository is still in .git/t-flow, as it was';
-
 /**
  * Everything that keeps T-Flow from opening a repository, looked at before anything is written. Gives
  * what is to be told of a state folder in the checkout.
@@ -208,12 +215,15 @@ export const STILL_THERE = 'The board of this repository is still in .git/t-flow
 export async function refuseWhatIsWrong(
   repository: Repository,
   home: HomeFolder,
+  commands: Commands,
   isOnBoard: boolean,
 ): Promise<string | null> {
   const folder = new TFlowFolder(repository.root);
+  const state = new StateFolder(repository.gitFolder);
   await home.refuseIn(repository);
   await folder.refuseLinks();
-  const earlier = await new EarlierServer(repository).find();
+  await state.refuseLinks();
+  const earlier = await new EarlierServer(repository, home, commands).find();
   if (earlier !== null) {
     throw new CannotStart(
       [
@@ -224,9 +234,11 @@ export async function refuseWhatIsWrong(
       ].join('\n'),
     );
   }
-  const state = new StateFolder(repository.gitFolder);
   return new FormerState(repository, folder, state, home.name).check(isOnBoard);
 }
+
+/** A folder's name may be longer, and has to have room for a number after it. */
+const MOST_LETTERS = 60;
 
 /** An id that is a word in an address and the name of a folder: the repository's own, mostly. */
 function idFrom(folder: string): string {
@@ -234,13 +246,13 @@ function idFrom(folder: string): string {
     .normalize('NFC')
     .replaceAll(/[^\p{L}\p{N}._-]+/gu, '-')
     .replace(/^[.-]+/, '');
-  return word || 'repository';
+  return word.slice(0, MOST_LETTERS) || 'repository';
 }
 
-async function isFolder(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
+/** An error of the disk is told as why the repository was not opened, and by whom it was not. */
+export function couldNotOpen(error: unknown): never {
+  if (error instanceof CannotStart || !(error instanceof Error)) throw error;
+  throw new CannotStart(`T-Flow could not open this repository: ${error.message}`, {
+    cause: error,
+  });
 }

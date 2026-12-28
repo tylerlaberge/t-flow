@@ -3,11 +3,7 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, open } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-
-/** How files are read here: the file itself, and never what a link in its place leads to. */
-const AS_IT_LIES = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
-
-const NOT_THERE = ['ENOENT', 'ENOTDIR'];
+import { openAsItLies, saysNothingIsThere } from '../system/what-is-there.js';
 
 /**
  * The attached files of a board that a repository kept itself. Each is copied, written to the disk
@@ -50,16 +46,14 @@ export class OldFiles {
       );
       return Boolean(folder?.isDirectory() && own?.isDirectory() && found?.isFile());
     } catch (error) {
-      if (error instanceof Error && 'code' in error && NOT_THERE.includes(String(error.code))) {
-        return false;
-      }
+      if (saysNothingIsThere(error)) return false;
       throw error;
     }
   }
 }
 
 async function digestOf(path: string): Promise<string> {
-  const file = await open(path, AS_IT_LIES);
+  const file = await openAsItLies(path);
   const hash = createHash('sha256');
   await pipeline(file.createReadStream(), hash);
   return hash.digest('hex');

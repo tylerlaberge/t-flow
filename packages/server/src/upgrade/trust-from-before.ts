@@ -1,6 +1,9 @@
-import { existsSync } from 'node:fs';
 import type { StateFolder } from '../server/state-folder.js';
 import { Database } from '../store/database.js';
+import type { Commands } from '../system/commands.js';
+import { toldOf } from './cannot-take-board.js';
+import { lookFirst } from './first-look.js';
+import { refuseIfNotOurs } from './old-schema.js';
 
 /**
  * The trust that a version of T-Flow was given which kept a board in the repository. It asked about
@@ -8,28 +11,31 @@ import { Database } from '../store/database.js';
  * question of today says nothing of them, so trust given since does not count.
  */
 export class TrustFromBefore {
-  constructor(private readonly folder: StateFolder) {}
+  constructor(
+    private readonly folder: StateFolder,
+    private readonly commands: Commands,
+  ) {}
 
   /**
-   * Whether it covers the repository whose git folder is at this place. A board that cannot be read
-   * covers nothing: what is wrong with it is told where it is to be moved.
+   * Whether it covers the repository whose git folder is at this place. It does not without a board,
+   * and one that is not to be had is refused right here: nothing may come of what it says.
    */
-  covers(gitFolder: string): boolean {
-    if (!existsSync(this.folder.database)) return false;
+  async covers(gitFolder: string): Promise<boolean> {
+    if (!(await this.folder.hasBoard())) return false;
     try {
+      await this.folder.refuseLinks();
+      await lookFirst(this.commands, this.folder);
       const board = new Database(this.folder.database, { readOnly: true });
       try {
-        return (
-          board.has('trust') &&
-          // One of today says which repository it is in, and is none of an earlier version's.
-          !board.has('repositories') &&
-          board.first('SELECT 1 FROM trust WHERE git_folder = ?', gitFolder) !== undefined
-        );
+        refuseIfNotOurs(board);
+        const trusted = 'SELECT 1 FROM trust WHERE git_folder = ?';
+        // The first versions did not ask, and have no place for an answer.
+        return board.has('trust') && board.first(trusted, gitFolder) !== undefined;
       } finally {
         board.close();
       }
-    } catch {
-      return false;
+    } catch (error) {
+      throw toldOf(error);
     }
   }
 }

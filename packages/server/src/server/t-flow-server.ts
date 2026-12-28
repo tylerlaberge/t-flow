@@ -185,7 +185,7 @@ export class TFlowServer {
       };
     };
     const register = new RegisterRepository(database);
-    const boardMove = new BoardMove(home, database, files, register, ids);
+    const boardMove = new BoardMove(home, database, files, register, commands, clock, ids, log);
     // Before anything is read of the board: a move may have been cut off.
     await boardMove.putRight();
     const trusts = new TrustRepository(database);

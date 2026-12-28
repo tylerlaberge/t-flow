@@ -1,6 +1,6 @@
-import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
+import { isThere } from '../system/what-is-there.js';
 import { shellWord } from '../text/shell-word.js';
 import type { Repository } from '../workspace/repository.js';
 import type { StateFolder } from './state-folder.js';
@@ -27,22 +27,13 @@ export class FormerState {
    * this one is not read. `null`: there is no such folder.
    */
   async check(isOnBoard: boolean): Promise<string | null> {
-    if (!(await this.isThere())) return null;
+    if (!(await isThere(this.folder.formerState))) return null;
     const name = this.folder.named('state');
     if (isOnBoard || (await this.state.exists())) {
       return `T-Flow does not read ${name}: it keeps its state in ${this.homeName}`;
     }
     const committed = await this.committedAs();
     throw new CannotStart(committed === null ? this.howToMove(name) : this.howToRemove(committed));
-  }
-
-  private async isThere(): Promise<boolean> {
-    try {
-      await lstat(this.folder.formerState);
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   /**

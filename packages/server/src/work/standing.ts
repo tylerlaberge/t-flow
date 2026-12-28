@@ -64,8 +64,8 @@ export class Standing {
   /** Changes the state, and with it who holds a place and since when the human is waited on. */
   become(next: WorkState): void {
     const before = this.record.state;
-    if (HOLDS_A_PLACE[before] && !HOLDS_A_PLACE[next]) this.places.give();
-    if (!HOLDS_A_PLACE[before] && HOLDS_A_PLACE[next]) this.places.take();
+    if (HOLDS_A_PLACE[before] && !HOLDS_A_PLACE[next]) this.vacate();
+    if (!HOLDS_A_PLACE[before] && HOLDS_A_PLACE[next]) this.places.take(this.record.overLimit);
     this.record.state = next;
     if (next !== 'queued') this.record.queueTicket = null;
     // Whoever is set to work while a limit is reached tries whether Claude answers all the same.
@@ -107,8 +107,21 @@ export class Standing {
     this.become('done');
   }
 
-  /** Gives up the place the work's agent holds, when the work itself is taken off the board. */
+  /** Whether the agent may work on in the place it holds: there are enough, or the human gave it one. */
+  get keepsItsPlace(): boolean {
+    return this.record.overLimit || this.places.areEnough;
+  }
+
+  /** Puts the work at the back of the queue, unless it has its place in that. */
+  queue(): void {
+    this.become('queued');
+    this.record.queueTicket ??= this.places.ticket();
+  }
+
+  /** Gives up the place the work's agent holds, if it holds one. */
   vacate(): void {
-    if (HOLDS_A_PLACE[this.record.state]) this.places.give();
+    if (!HOLDS_A_PLACE[this.record.state]) return;
+    this.places.give(this.record.overLimit);
+    this.record.overLimit = false;
   }
 }

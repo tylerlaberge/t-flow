@@ -36,3 +36,31 @@ describe('the git folder of a repository', () => {
     );
   });
 });
+
+describe('a folder of no repository', () => {
+  /** A git that says only this, and that it failed. */
+  class RefusingGit extends Commands {
+    constructor(private readonly stderr: string) {
+      super();
+    }
+
+    override async run(): Promise<CommandResult> {
+      return { ran: true, exitCode: 128, stdout: '', stderr: this.stderr };
+    }
+  }
+
+  const find = (stderr: string) => Repository.find(new RefusingGit(stderr), '/folder');
+
+  test('is known by git’s saying so, and by no other failure of git', async () => {
+    expect(
+      await find('fatal: not a git repository (or any of the parent directories): .git'),
+    ).toBeNull();
+    expect(await find('fatal: this operation must be run in a work tree')).toBeNull();
+
+    await expect(find('fatal: detected dubious ownership in repository')).rejects.toThrow(
+      'dubious',
+    );
+    await expect(find('fatal: Unable to create a thread')).rejects.toThrow('thread');
+    await expect(find('')).rejects.toThrow('git could not say');
+  });
+});

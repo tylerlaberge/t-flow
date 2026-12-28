@@ -115,6 +115,7 @@ describe('what is kept in the home folder', () => {
     await symlink(dotfiles, home.settingsFile);
 
     await home.prepare();
+    await home.closeAll();
 
     expect(await modeOf(home.path)).toBe('700');
     expect(await modeOf(home.flowsFile)).toBe('600');
@@ -140,5 +141,45 @@ describe('what is kept in the home folder', () => {
     await symlink(join(disk, 'nowhere'), home.flowsFile);
 
     expect(await home.has('flows.yaml')).toBe(true);
+  });
+});
+
+describe('a home folder that a server uses at this moment', () => {
+  test('is made ready by a second start all the same, though files in it come and go', async ({
+    disk,
+  }) => {
+    const home = HomeFolder.of({}, join(disk, 'dana'));
+    await home.prepare();
+    let isOver = false;
+    const comeAndGo = async (nth: number) => {
+      const beside = join(home.arriving, String(nth), 'files');
+      while (!isOver) {
+        await mkdir(beside, { recursive: true });
+        await Promise.all(['a', 'b', 'c'].map((name) => writeFile(join(beside, name), 'x')));
+        await rm(join(home.arriving, String(nth)), { recursive: true, force: true });
+      }
+    };
+    const others = [0, 1, 2, 3].map(comeAndGo);
+
+    for (let nth = 0; nth < 150; nth += 1) await home.prepare();
+    isOver = true;
+    await Promise.all(others);
+
+    expect(await modeOf(home.path)).toBe('700');
+  });
+
+  test('is never taken to have no flows because of an error: those would be written over', async ({
+    disk,
+  }) => {
+    const home = HomeFolder.of({}, join(disk, 'dana'));
+    await home.prepare();
+    await writeFile(home.flowsFile, 'flows: {}\n');
+    await chmod(home.path, 0o000);
+
+    await expect(home.has('flows.yaml')).rejects.toThrow('EACCES');
+
+    await chmod(home.path, 0o700);
+    expect(await home.has('flows.yaml')).toBe(true);
+    expect(await home.has('settings.yaml')).toBe(false);
   });
 });

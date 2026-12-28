@@ -9,6 +9,7 @@ import { FlowsFile } from '../../src/flows/flows-file.js';
 import { FlowsReader } from '../../src/flows/flows-reader.js';
 import { GitHubCli } from '../../src/github/github-cli.js';
 import { Issues } from '../../src/github/issues.js';
+import { UsageRepository } from '../../src/project/usage.repository.js';
 import { type Opened, Openings } from '../../src/repositories/openings.js';
 import {
   RegisterRepository,
@@ -20,6 +21,7 @@ import { HomeFolder } from '../../src/server/home-folder.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
+import { SystemClock } from '../../src/system/clock.js';
 import { RandomIds } from '../../src/system/id-generator.js';
 import { Inventory } from '../../src/trust/inventory.js';
 import { RepositoryFiles } from '../../src/trust/repository-files.js';
@@ -72,6 +74,7 @@ export class OpenedBoard {
     readonly openings: Openings,
     readonly works: WorkRepository,
     readonly files: FileStore,
+    readonly usage: UsageRepository,
   ) {}
 
   static async in(disk: Disk): Promise<OpenedBoard> {
@@ -84,7 +87,16 @@ export class OpenedBoard {
     const files = new FileStore(home.files, home.filesForAgents);
     const register = new RegisterRepository(database);
     const trusts = new TrustRepository(database);
-    const boardMove = new BoardMove(home, database, files, register, new RandomIds());
+    const boardMove = new BoardMove(
+      home,
+      database,
+      files,
+      register,
+      commands,
+      new SystemClock(),
+      new RandomIds(),
+      { error: () => {} },
+    );
     await boardMove.putRight();
     const worktreesOf = (repository: Repository) =>
       new WorktreeKeeper(repository, resolve(repository.root, '.t-flow/worktrees'));
@@ -124,11 +136,23 @@ export class OpenedBoard {
       worktreesOf,
       clock,
     });
-    return new OpenedBoard(home, database, repositories, openings, works, files);
+    const usage = new UsageRepository(database);
+    return new OpenedBoard(home, database, repositories, openings, works, files, usage);
   }
 
   open(root: string): Promise<Opened> {
     return this.openings.open(root);
+  }
+
+  /**
+   * Opens a repository, and leaves the home folder as a kill does right after its board was taken in:
+   * all is there, and nobody has read it back.
+   */
+  async beCutOffBeforeReadingBack(root: string): Promise<void> {
+    this.database.execute(`CREATE TEMP TRIGGER cut_off BEFORE UPDATE OF board_to_check ON repositories
+      WHEN NEW.board_to_check IS NULL BEGIN SELECT RAISE(ABORT, 'cut off'); END;`);
+    await this.open(root).catch(() => undefined);
+    this.database.execute('DROP TRIGGER cut_off');
   }
 
   /** Follows the repositories as a server does, and notes in `told` what it would do. */

@@ -153,9 +153,9 @@ export class Work {
     this.run.goOnAfterLimit(sure);
   }
 
-  /** Picks the work up after the server stopped. */
-  recover(): void {
-    this.run.recover();
+  /** Picks the work up after the server stopped. `hasPlace`: whether there is one for an agent at work. */
+  recover(hasPlace = true): void {
+    this.run.recover(hasPlace);
   }
 
   /** The work leaves the board: its agent goes, with the place it held, and its worktree. */
@@ -213,6 +213,15 @@ export class Work {
 
   answer(answer: Answer): void {
     this.exchange.answer(answer);
+    this.run.hasAnAnswer();
+  }
+
+  /**
+   * There is something for its agent to read. An agent that stopped and waited for just that goes on
+   * with it, or queues for a place to do so.
+   */
+  hasMail(): void {
+    if (this.state === 'asking' && !this.canRead) this.run.queue();
   }
 
   get canRead(): boolean {
@@ -221,6 +230,7 @@ export class Work {
 
   read(message: MessageToRead): void {
     this.exchange.read(message);
+    this.run.hasAnAnswer();
     this.run.triesAgain();
   }
 

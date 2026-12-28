@@ -3,7 +3,7 @@ import { CannotStart } from '../errors/cannot-start.js';
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
 import { FreePort } from '../http/free-port.js';
-import { refuseWhatIsWrong, STILL_THERE } from '../repositories/openings.js';
+import { couldNotOpen, refuseWhatIsWrong } from '../repositories/openings.js';
 import { isRegistered } from '../repositories/register.repository.js';
 import { HomeFolder } from '../server/home-folder.js';
 import { HomeLock } from '../server/home-lock.js';
@@ -15,6 +15,7 @@ import { type Machine, type StartedIn, TFlowServer } from '../server/t-flow-serv
 import type { Settings } from '../settings/settings.js';
 import { SettingsFile } from '../settings/settings-file.js';
 import { StartConsent } from '../settings/start-consent.js';
+import { STILL_THERE } from '../upgrade/cannot-take-board.js';
 import { FilesFromBefore } from '../upgrade/files-from-before.js';
 import { TrustFromBefore } from '../upgrade/trust-from-before.js';
 import { Repository } from '../workspace/repository.js';
@@ -110,7 +111,8 @@ export class StartCommand {
     { allowsBypass }: StartOptions,
   ): Promise<InOrder> {
     const { home } = this;
-    const files = repository === null ? null : await this.filesFromBefore(repository);
+    const files =
+      repository === null ? null : await this.filesFromBefore(repository).catch(couldNotOpen);
     // Settings that come along hold from this start on, so they need the same consent as any.
     const brought = files?.settingsText ?? null;
     const place = repository !== null && brought !== null ? new TFlowFolder(repository.root) : home;
@@ -128,10 +130,11 @@ export class StartCommand {
 
   private async filesFromBefore(repository: Repository): Promise<FilesFromBefore> {
     const { home } = this;
+    const { commands } = this.setting;
     const isOnBoard = isRegistered(home.database, repository.gitFolder);
-    await refuseWhatIsWrong(repository, home, isOnBoard);
-    const before = new TrustFromBefore(new StateFolder(repository.gitFolder));
-    const wereTrusted = !isOnBoard && before.covers(repository.gitFolder);
+    await refuseWhatIsWrong(repository, home, commands, isOnBoard);
+    const before = new TrustFromBefore(new StateFolder(repository.gitFolder), commands);
+    const wereTrusted = !isOnBoard && (await before.covers(repository.gitFolder));
     return FilesFromBefore.find(new TFlowFolder(repository.root), home, wereTrusted, true);
   }
 
@@ -143,6 +146,7 @@ export class StartCommand {
     const { home, machine } = this;
     const { terminal } = this.setting;
     const serverFile = new ServerFile(home.serverFile);
+    await home.closeAll();
     // A server that was killed left its note, and whoever reads that now would take it for this one's.
     await serverFile.remove();
     // The folder T-Flow was started in may be deleted while it runs, and no program starts in one that is.

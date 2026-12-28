@@ -1,6 +1,7 @@
-import { closeSync, existsSync, openSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { makeForOwnerAlone } from '../store/database.js';
 
 /** How long to wait for a lock that somebody only looks at, which takes them a moment. */
 const LOOKED_AT_MS = 500;
@@ -18,8 +19,7 @@ export class HomeLock {
 
   /** Takes the lock. `null`: a server has it. */
   static take(file: string): HomeLock | null {
-    // Made first, so that it is for the developer alone from the start.
-    closeSync(openSync(file, 'a', 0o600));
+    makeForOwnerAlone(file);
     const database = new DatabaseSync(file, { timeout: LOOKED_AT_MS });
     try {
       database.exec('BEGIN EXCLUSIVE');

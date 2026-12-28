@@ -1,6 +1,21 @@
-import { chmodSync, closeSync, openSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, openSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import type { Migration } from './migrations/migration.js';
+
+/**
+ * Makes an empty file, for the developer alone from the start, as those that SQLite puts beside it
+ * will be. A file that is there is not even opened: the system forgets every lock that a process has
+ * on a file as soon as the process closes it once, those of SQLite included.
+ */
+export function makeForOwnerAlone(file: string): void {
+  if (existsSync(file)) return;
+  try {
+    closeSync(openSync(file, 'wx', 0o600));
+  } catch (error) {
+    // Somebody was a moment quicker.
+    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+  }
+}
 
 /**
  * T-Flow's SQLite database. Every write is on disk before the call that made it returns, so a
@@ -13,8 +28,7 @@ export class Database {
 
   /** `readOnly`: to look at a board, and leave it as it is. */
   constructor(file: string, { readOnly = false } = {}) {
-    // A new file is for the developer alone from the start, and so are those SQLite puts beside it.
-    if (!readOnly && file !== ':memory:') closeSync(openSync(file, 'a', 0o600));
+    if (!readOnly && file !== ':memory:') makeForOwnerAlone(file);
     this.connection = new DatabaseSync(file, { readOnly });
     if (readOnly) return;
     this.connection.exec(
@@ -35,6 +49,11 @@ export class Database {
         this.run('INSERT INTO migrations (id, name) VALUES (?, ?)', migration.id, migration.name);
       });
     }
+  }
+
+  /** Runs statements as they are written, one after the other. */
+  execute(sql: string): void {
+    this.connection.exec(sql);
   }
 
   /** Whether it has a table of this name. */

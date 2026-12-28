@@ -437,3 +437,100 @@ describe('work that is paused while it is queued', () => {
     expect(refusalOf(() => bench.work.pause())).toBe('not_running');
   });
 });
+
+describe('when more agents hold a place than there may be, as when boards come together', () => {
+  const options = [{ label: 'Per key', description: null }];
+  const question = { kind: 'question', question: 'Per key?', detail: null, options } as const;
+
+  test('work that an agent was on queues, and goes on in its turn as after any restart', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.recover(false);
+    const found = { ...bench.work.record };
+    const heldThen = bench.places.running;
+    bench.work.start();
+
+    expect(found).toMatchObject({ state: 'queued', resumed: true, queueTicket: 1 });
+    expect(heldThen).toBe(0);
+    expect(bench.transcript.of('marker')).toContain('server-restarted');
+    expect(bench.told.at(-1)).toContain('restarted');
+    expect(bench.work.state).toBe('working');
+  });
+
+  test('one that waited for a limit of the plan queues too, with what it is told after the limit', () => {
+    const bench = WorkBench.begun();
+    bench.work.reachedLimit({ which: '5-hour', resetsAt: '2999-01-01T00:00:00.000Z' });
+
+    bench.work.recover(false);
+    const { state, planLimit } = bench.work.record;
+    bench.places.open();
+    bench.work.start();
+
+    expect([state, planLimit]).toEqual(['queued', null]);
+    expect(bench.told.at(-1)).toContain('limit');
+  });
+
+  test('a question stays in front of the human', () => {
+    const bench = WorkBench.begun();
+    bench.work.asks(question);
+
+    bench.work.recover(false);
+
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.openQuestion().question).toBe('Per key?');
+  });
+
+  test('an answer waits with the work in the queue, and reaches the agent when its turn comes', () => {
+    const bench = WorkBench.begun(1);
+    bench.work.asks(question);
+    bench.places.take();
+
+    bench.work.answer({ option: 'Per key' });
+    const waiting = { state: bench.work.state, held: bench.places.running };
+    const reachedIt = bench.followed.includes('answer');
+    const again = refusalOf(() => bench.work.answer({ option: 'Per key' }));
+    bench.work.start();
+
+    expect(waiting).toEqual({ state: 'queued', held: 1 });
+    expect(reachedIt).toBe(false);
+    expect(again).toBe('no_question');
+    expect(bench.transcript.of('answered')).toEqual(['Per key']);
+    expect(bench.work.state).toBe('working');
+    expect(bench.followUps.all.at(-1)).toMatchObject({
+      kind: 'answer',
+      question: { question: 'Per key?' },
+      answer: { option: 'Per key' },
+    });
+    expect(bench.work.record.question).toBeNull();
+  });
+
+  test('a reply waits as well, and is read once there is a place', () => {
+    const bench = WorkBench.begun(1);
+    bench.work.agentStopped();
+    bench.places.take();
+
+    const couldRead = bench.work.canRead;
+    bench.work.hasMail();
+    const whileQueued = bench.work.state;
+    bench.places.give();
+    bench.work.start();
+
+    expect([couldRead, whileQueued]).toEqual([false, 'queued']);
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.canRead).toBe(true);
+  });
+
+  test('an agent that the human started beyond the limit keeps its place, and costs nobody theirs', () => {
+    const bench = WorkBench.begun(0);
+    bench.work.startNow();
+    bench.work.asks(question);
+
+    bench.work.answer({ option: 'Per key' });
+
+    expect(bench.work.record).toMatchObject({ state: 'working', overLimit: true });
+    expect(bench.places.areEnough).toBe(true);
+    bench.work.pause();
+    expect(bench.work.record.overLimit).toBe(false);
+    expect(bench.places.running).toBe(0);
+  });
+});

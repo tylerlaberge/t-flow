@@ -5,6 +5,7 @@ import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
 import type { WorkRecord } from '../work/work-record.js';
 import type { AgentListener, AgentRuntime, AgentSession } from './agent-runtime.js';
+import { NotNow } from './not-now.js';
 
 /** What the pool must know of a piece of work to staff it. */
 type StaffedWork = Pick<
@@ -62,6 +63,7 @@ export class AgentPool {
       await this.perform(order);
       return null;
     } catch (error) {
+      if (error instanceof NotNow) return null;
       const why = error instanceof Error ? error.message : String(error);
       if (order.kind === 'interrupt') {
         this.couldNotStop(order.work, error);

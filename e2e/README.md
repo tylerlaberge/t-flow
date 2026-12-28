@@ -20,6 +20,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
 | `test/api/upgrade.e2e.ts` | How the boards of earlier versions, one in each repository, become part of the one board |
+| `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when boards come together, a repository comes back, or one is trusted later |
 | `test/api/not-there.e2e.ts` | Repositories whose folder is not there: their work can be read, and the rest goes on |
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
 | `test/api/settings-from-others.e2e.ts` | What the settings file cannot put in force alone: no permission checks, and puppets |

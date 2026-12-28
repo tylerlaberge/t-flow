@@ -1,6 +1,7 @@
-import { lstat, mkdir, realpath, rmdir } from 'node:fs/promises';
+import { mkdir, realpath, rmdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { Refusal } from '../errors/refusal.js';
+import { isThere } from '../system/what-is-there.js';
 import { BranchName } from './branch-name.js';
 import { onDisk } from './on-disk.js';
 import type { Repository } from './repository.js';
@@ -97,11 +98,7 @@ export class WorktreeKeeper {
    * about the files in it, so what the board says is looked at before each agent starts.
    */
   async fateOf(worktree: string): Promise<WorktreeFate> {
-    try {
-      await lstat(worktree);
-    } catch {
-      return 'gone';
-    }
+    if (!(await isThere(worktree))) return 'gone';
     const [place, main] = await Promise.all([
       onDisk(worktree),
       this.repository.mainCheckout === null ? null : onDisk(this.repository.mainCheckout),
