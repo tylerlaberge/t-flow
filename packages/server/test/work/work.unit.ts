@@ -1,0 +1,367 @@
+import { describe, expect, test } from 'vitest';
+import { Refusal } from '../../src/errors/refusal.js';
+import { WorkBench } from './work-bench.js';
+
+/** The code of the refusal that `act` is met with. */
+function refusalOf(act: () => void): string | undefined {
+  try {
+    act();
+  } catch (error) {
+    if (error instanceof Refusal) return error.code;
+    throw error;
+  }
+  return undefined;
+}
+
+describe('new work', () => {
+  test('starts on its first step, and its agent is told the work and the step', () => {
+    const { work, told, places } = WorkBench.begun();
+
+    expect(work.state).toBe('working');
+    expect(places.running).toBe(1);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('Rate-limit the events API');
+    expect(told[0]).toContain('Hold each key to 600 requests a minute.');
+    expect(told[0]).toContain('Build · Write it');
+    expect(told[0]).toContain('Write the change.');
+  });
+
+  test('queues when no place is free, and its agent is told nothing until it starts', () => {
+    const bench = WorkBench.begun(0);
+    const whileQueued = { state: bench.work.state, told: [...bench.told] };
+
+    bench.work.start();
+
+    expect(whileQueued).toEqual({ state: 'queued', told: [] });
+    expect(bench.work.state).toBe('working');
+    expect(bench.told[0]).toContain('Build · Write it');
+  });
+});
+
+describe('a handoff', () => {
+  test('before another step of the agent’s moves straight on to it', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.handOver({ id: 'handoff-1', title: 'Written' });
+
+    expect(bench.work.state).toBe('working');
+    expect(bench.step).toBe('Check it');
+    expect(bench.told.at(-1)).toContain('Run the checks.');
+    expect(bench.work.record.gateHandoff).toBeNull();
+  });
+
+  test('before a step of the human’s opens a gate on what was handed over, and frees the place', () => {
+    const bench = WorkBench.atTheGate();
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.step).toBe('Judge it');
+    expect(bench.work.record.gateHandoff).toBe('handoff-2');
+    expect(bench.places.running).toBe(0);
+  });
+
+  test('is refused while the human is deciding', () => {
+    const { work } = WorkBench.atTheGate();
+
+    expect(refusalOf(() => work.handOver({ id: 'handoff-3', title: 'Again' }))).toBe('not_working');
+  });
+});
+
+describe('approving', () => {
+  test('gives the handoff that was judged, and moves on to a step of the human’s own', () => {
+    const bench = WorkBench.atTheGate();
+
+    const judged = bench.work.approve('Good.');
+
+    expect(judged).toBe('handoff-2');
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.step).toBe('Ship it');
+    expect(bench.work.record.gateHandoff).toBeNull();
+  });
+
+  test('the last step finishes the work: its agent goes, and its worktree', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.approve(null);
+
+    bench.work.approve(null);
+
+    expect(bench.work.state).toBe('done');
+    expect(bench.work.record).toMatchObject({ position: null, worktree: null });
+    expect(bench.transcript.of('marker').at(-1)).toBe('done');
+    expect(bench.followed.slice(-2)).toEqual(['dismiss', 'release-worktree']);
+  });
+
+  test('is refused when no step of the human’s is open', () => {
+    const { work } = WorkBench.begun();
+
+    expect(refusalOf(() => work.approve(null))).toBe('not_waiting');
+  });
+});
+
+describe('requesting changes', () => {
+  test('goes back to the stage the gate names, as the next cycle, and tells the agent why', () => {
+    const bench = WorkBench.atTheGate();
+
+    bench.work.requestChanges('Use a token bucket.');
+
+    expect(bench.work.record).toMatchObject({
+      state: 'working',
+      cycle: 2,
+      sentBack: { from: 'Judge it', to: 'Build', inCycle: 1 },
+    });
+    expect(bench.step).toBe('Write it');
+    expect(bench.told.at(-1)).toContain('Use a token bucket.');
+    expect(bench.told.at(-1)).toContain('Judge it');
+  });
+
+  test('leaves the steps of the new cycle still to do', () => {
+    const bench = WorkBench.atTheGate();
+
+    bench.work.requestChanges('Use a token bucket.');
+
+    const started = bench.work.record.stepTimes.map((times) => times !== null);
+    expect(started).toEqual([true, false, false, false]);
+  });
+
+  test('needs a note, and a step that may go back', () => {
+    const atGate = WorkBench.atTheGate();
+    const atLastStep = WorkBench.atTheGate();
+    atLastStep.work.approve(null);
+
+    expect(refusalOf(() => atGate.work.requestChanges('  '))).toBe('note_required');
+    expect(refusalOf(() => atLastStep.work.requestChanges('Not yet.'))).toBe('cannot_go_back');
+    expect(atGate.work.state).toBe('waiting');
+  });
+});
+
+describe('pausing and resuming', () => {
+  test('pausing frees the place and stops the agent; resuming tells it to carry on', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.pause();
+    const whilePaused = { state: bench.work.state, running: bench.places.running };
+    bench.work.resume();
+
+    expect(whilePaused).toEqual({ state: 'paused', running: 0 });
+    expect(bench.work.state).toBe('working');
+    expect(bench.told.at(-1)).toContain('paused');
+    expect(bench.followed).toEqual(['instruct', 'interrupt', 'instruct']);
+  });
+
+  test('an agent paused while it asks goes back to asking, and is told nothing new', () => {
+    const bench = WorkBench.begun();
+    bench.work.asks({ kind: 'question', question: 'Per key?', detail: null, options: [] });
+    const toldBefore = bench.told.length;
+
+    bench.work.pause();
+    bench.work.resume();
+
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.openQuestion().question).toBe('Per key?');
+    expect(bench.told).toHaveLength(toldBefore);
+  });
+
+  test('a resume queues when the place has gone to other work', () => {
+    const bench = WorkBench.begun();
+    bench.work.pause();
+    bench.places.take();
+
+    bench.work.resume();
+
+    expect(bench.work.record).toMatchObject({ state: 'queued', queueTicket: 1 });
+  });
+
+  test('only an agent that runs can be paused, and only held work resumed', () => {
+    const atGate = WorkBench.atTheGate();
+    const working = WorkBench.begun();
+
+    expect(refusalOf(() => atGate.work.pause())).toBe('not_running');
+    expect(refusalOf(() => working.work.resume())).toBe('not_paused');
+  });
+});
+
+describe('a failure', () => {
+  test('stops the work with its error and frees the place; a retry tells the agent the error', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.fail('API error 529: overloaded.');
+    const failed = { ...bench.work.record };
+    bench.work.retry();
+
+    expect(failed).toMatchObject({ state: 'failed', failure: 'API error 529: overloaded.' });
+    expect(bench.work.record).toMatchObject({ state: 'working', failure: null });
+    expect(bench.told.at(-1)).toContain('API error 529: overloaded.');
+    expect(bench.transcript.of('marker').slice(-2)).toEqual([
+      'failed (API error 529: overloaded.)',
+      'retried',
+    ]);
+  });
+
+  test('only failed work can be retried', () => {
+    const { work } = WorkBench.begun();
+
+    expect(refusalOf(() => work.retry())).toBe('not_failed');
+  });
+});
+
+describe('between the agent and the human', () => {
+  test('a question holds the place until it is answered with one of its options', () => {
+    const bench = WorkBench.begun();
+    const options = [{ label: 'Per key', description: null }];
+    bench.work.asks({ kind: 'question', question: 'Per key?', detail: null, options });
+
+    const refused = refusalOf(() => bench.work.answer({ option: 'Something else' }));
+    bench.work.answer({ option: 'Per key' });
+
+    expect(refused).toBe('invalid_input');
+    expect(bench.places.running).toBe(1);
+    expect(bench.work.state).toBe('working');
+    expect(bench.transcript.of('answered')).toEqual(['Per key']);
+    expect(bench.followed.at(-1)).toBe('answer');
+  });
+
+  test('a message is the answer while the agent asks', () => {
+    const bench = WorkBench.begun();
+    bench.work.asks({ kind: 'question', question: 'Per key?', detail: null, options: [] });
+
+    bench.work.read({ id: 'message-1', text: 'Per key.', attachments: [], files: [] });
+
+    expect(bench.work.state).toBe('working');
+    expect(bench.transcript.of('answered')).toEqual(['Per key.']);
+    expect(bench.transcript.of('message')).toEqual([]);
+  });
+
+  test('an agent that stops before its step is done waits for a reply, with the last thing it said', () => {
+    const bench = WorkBench.begun();
+    bench.work.says('One request per letter, or one for all?');
+
+    bench.work.agentStopped();
+    const asked = bench.work.openQuestion();
+    bench.work.read({ id: 'message-1', text: 'One for all.', attachments: [], files: [] });
+
+    expect(asked).toMatchObject({
+      kind: 'reply',
+      question: 'One request per letter, or one for all?',
+    });
+    expect(bench.work.state).toBe('working');
+    expect(bench.transcript.of('message')).toEqual(['One for all.']);
+  });
+
+  test('an agent cannot read while a tool call runs, and can again once it ends', () => {
+    const bench = WorkBench.begun();
+    const call = { call: 'call-1', tool: 'Bash', title: 'pnpm test', parent: null };
+
+    bench.work.startsTool(call);
+    const whileRunning = bench.work.canRead;
+    bench.work.finishesTool({
+      call: 'call-1',
+      result: null,
+      output: null,
+      diff: null,
+      failed: false,
+    });
+
+    expect(whileRunning).toBe(false);
+    expect(bench.work.canRead).toBe(true);
+  });
+
+  test('interrupting leaves the work waiting for the human’s next message', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.interrupt();
+
+    expect(bench.work.state).toBe('asking');
+    expect(bench.work.openQuestion()).toMatchObject({ kind: 'reply', options: [] });
+    expect(bench.transcript.of('marker').at(-1)).toBe('interrupted');
+  });
+});
+
+describe('after the server stopped', () => {
+  test('an agent that was working goes on by itself, and is told that the server restarted', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.recover();
+
+    expect(bench.work.record).toMatchObject({ state: 'working', resumed: true });
+    expect(bench.told.at(-1)).toContain('restarted');
+    expect(bench.told.at(-1)).toContain('Write it');
+  });
+
+  test('an agent in the middle of a command waits for the human, and names the command when resumed', () => {
+    const bench = WorkBench.begun();
+    bench.work.startsTool({ call: 'call-1', tool: 'Bash', title: 'docker build .', parent: null });
+
+    bench.work.recover();
+    const found = { state: bench.work.state, running: bench.places.running };
+    bench.work.resume();
+
+    expect(found).toEqual({ state: 'interrupted', running: 0 });
+    expect(bench.work.record).toMatchObject({ state: 'working', resumed: true, command: null });
+    expect(bench.told.at(-1)).toContain('Bash docker build .');
+  });
+
+  test('a tool call cut off at a gate holds no message back afterwards', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.read({ id: 'message-1', text: 'Why Redis?', attachments: [], files: [] });
+    bench.work.startsTool({ call: 'call-1', tool: 'Read', title: 'src/limiter.ts', parent: null });
+
+    bench.work.recover();
+
+    expect(bench.work.state).toBe('waiting');
+    expect(bench.work.canRead).toBe(true);
+  });
+
+  test('work at a gate is left as it was', () => {
+    const bench = WorkBench.atTheGate();
+    const toldBefore = bench.told.length;
+
+    bench.work.recover();
+
+    expect(bench.work.record).toMatchObject({ state: 'waiting', resumed: false });
+    expect(bench.told).toHaveLength(toldBefore);
+  });
+});
+
+describe('a limit of the plan that is reached', () => {
+  const limit = { which: '5-hour', resetsAt: '2999-01-01T00:00:00.000Z' } as const;
+
+  test('cuts off nothing the agent was told: it carries on with its step once the limit has reset', () => {
+    const bench = WorkBench.begun();
+
+    bench.work.reachedLimit(limit);
+    bench.places.open();
+    bench.work.goOnAfterLimit(true);
+
+    expect(bench.work.record).toMatchObject({ state: 'working', planLimit: null });
+    expect(bench.told.at(-1)).toContain('Write it');
+  });
+
+  test('is not taken for open again because an agent that was not refused is still talking', () => {
+    const bench = WorkBench.begun();
+    bench.places.close(limit, new Date());
+
+    bench.work.says('The limiter is in place.');
+
+    expect(bench.places.hold).not.toBeNull();
+  });
+
+  test('is open again as soon as an agent that was refused does something', () => {
+    const bench = WorkBench.begun();
+    bench.work.reachedLimit(limit);
+
+    bench.work.startsTool({ call: 'call-1', tool: 'Read', title: 'src/limiter.ts', parent: null });
+
+    expect(bench.places.hold).toBeNull();
+    expect(bench.work.record.planLimit).toBeNull();
+  });
+
+  test('at a gate leaves the gate open, and says that the message was not answered', () => {
+    const bench = WorkBench.atTheGate();
+    bench.work.read({ id: 'message-1', text: 'Why Redis?', attachments: [], files: [] });
+
+    bench.work.reachedLimit(limit);
+
+    expect(bench.work.record).toMatchObject({ state: 'waiting', planLimit: null });
+    expect(bench.transcript.of('marker').at(-1)).toContain('your message was not answered');
+    expect(bench.places.hold).not.toBeNull();
+  });
+});

@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// The `t-flow` command, as the plugin offers it.
+//
+// Claude Code installs a plugin as a plain copy of this repository: nothing is installed and
+// nothing is built. So the first run does both, which takes about a minute, and every run then
+// hands over to the server's own command with the same arguments.
+
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const builtFiles = ['packages/server/dist/main.js', 'packages/web/dist/index.html'];
+const packages = ['@t-flow/contract', '@t-flow/web', '@t-flow/server'];
+
+const isBuilt = () => builtFiles.every((file) => existsSync(new URL(`../${file}`, import.meta.url)));
+
+/** Runs npm in the repository. Its output goes to stderr, so stdout stays the command's own. */
+function npm(...args) {
+  const { status } = spawnSync('npm', args, {
+    cwd: root,
+    stdio: ['ignore', process.stderr, process.stderr],
+    shell: process.platform === 'win32',
+  });
+  if (status !== 0) {
+    console.error(`T-Flow could not be set up: "npm ${args.join(' ')}" failed in ${root}`);
+    process.exit(1);
+  }
+}
+
+if (!isBuilt()) {
+  console.error('T-Flow: first run. Installing and building, about a minute…');
+  const only = packages.flatMap((name) => ['--workspace', name]);
+  npm('ci', ...only, '--include-workspace-root', '--no-audit', '--no-fund');
+  npm('run', 'build', ...only);
+}
+
+await import(new URL('../packages/server/bin/t-flow.js', import.meta.url).href);

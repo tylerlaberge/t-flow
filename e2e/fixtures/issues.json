@@ -1,0 +1,35 @@
+{
+  "repository": "quietloop/switchyard",
+  "issues": [
+    {
+      "number": 412,
+      "title": "Rate-limit the events API per API key",
+      "body": "One customer's retry storm took `POST /v1/events` to 40× its normal rate last week and slowed everyone.\n\n## Wanted\n\n- Hold each API key to 600 requests a minute.\n- Over the limit, answer 429 with `Retry-After`.",
+      "state": "OPEN",
+      "url": "https://github.com/quietloop/switchyard/issues/412",
+      "labels": ["area:api", "enhancement"],
+      "comments": 1,
+      "createdAt": "2026-12-20T09:14:00Z"
+    },
+    {
+      "number": 451,
+      "title": "Endpoint health: mark an endpoint degraded after 5 consecutive failures",
+      "body": "When an endpoint fails five deliveries in a row we keep hammering it at full rate. Customers only find out from their own alerts.\n\n## Wanted\n\n- After 5 consecutive failures, set the endpoint's status to `degraded` and slow deliveries to one probe a minute.\n- The first success clears it.\n- Show the status on the endpoint list and send the `endpoint.degraded` event.",
+      "state": "OPEN",
+      "url": "https://github.com/quietloop/switchyard/issues/451",
+      "labels": ["area:delivery", "enhancement"],
+      "comments": 3,
+      "createdAt": "2026-12-24T16:40:00Z"
+    },
+    {
+      "number": 377,
+      "title": "Flaky: delivery-worker integration test times out on CI",
+      "body": "",
+      "state": "CLOSED",
+      "url": "https://github.com/quietloop/switchyard/issues/377",
+      "labels": [],
+      "comments": 0,
+      "createdAt": "2026-12-01T11:02:00Z"
+    }
+  ]
+}

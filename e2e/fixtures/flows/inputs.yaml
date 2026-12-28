@@ -1,0 +1,50 @@
+# Flows that differ in what they take: a GitHub issue, a description, or nothing said.
+
+flows:
+  from-issue:
+    name: From an issue
+    description: For work that is tracked in a GitHub issue.
+    default: true
+    input: issue
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Do the work
+            guidance: Do what the issue asks.
+          - by: human
+            name: Check the work
+            guidance: You check the result.
+
+  one-off:
+    name: One-off task
+    description: For a small task that needs no issue.
+    input: description
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Do the task
+            guidance: Do what was described.
+      - id: review
+        name: Review
+        steps:
+          - by: human
+            name: Confirm the result
+            guidance: You confirm the result.
+
+  chore:
+    name: Chore
+    description: It names no input, so it takes a description.
+    stages:
+      - id: work
+        name: Work
+        steps:
+          - by: agent
+            name: Do the chore
+            guidance: Do the chore.
+          - by: human
+            name: Check the chore
+            guidance: You check the result.

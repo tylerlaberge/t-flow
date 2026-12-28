@@ -1,0 +1,125 @@
+/* T-Flow design tokens.
+   Every color, size, radius and duration the app uses is named here and nowhere else.
+   Dark only. Contrast ratios in comments are against --tf-bg-2, the surface most text sits on. */
+
+:root {
+  color-scheme: dark;
+
+  /* ── Surfaces: cool gunmetal, darkest at the back ───────────────────────── */
+  --tf-bg-0: #06080c; /* the void behind every panel */
+  --tf-bg-1: #0b0f15; /* panels: top bar, panes, transcript */
+  --tf-bg-2: #10151d; /* raised: rows, cards, tool calls */
+  --tf-bg-3: #171e29; /* hover, inputs, code */
+  --tf-bg-4: #202938; /* pressed, selected */
+
+  --tf-line-1: #1b2330; /* hairlines between things on one surface */
+  --tf-line-2: #2b3648; /* borders of cards and inputs */
+  --tf-line-3: #43516a; /* borders that must be noticed; hover */
+
+  /* ── Text ───────────────────────────────────────────────────────────────── */
+  --tf-fg-0: #eef2f8; /* 16.3:1  titles, body */
+  --tf-fg-1: #b9c4d6; /* 10.4:1  secondary text, transcript prose */
+  --tf-fg-2: #8a97ad; /*  6.2:1  meta, labels, timestamps */
+  --tf-fg-3: #606d85; /*  3.5:1  decoration and disabled only, never a sentence */
+
+  /* ── Signal: one meaning per hue ────────────────────────────────────────── */
+  --tf-agent: #3de0ff; /* 11.6:1  the Agent: its turn, its work, its voice */
+  --tf-you: #ffc23d; /* 11.4:1  the Human: a gate, a question, anything waiting on you */
+  --tf-fail: #ff5d78; /*  6.2:1  failed, destructive, removed lines */
+  --tf-ok: #3ddc97; /* 10.4:1  passing tests, added lines. Never "done": done is chrome */
+  --tf-neon: #ff5fdc; /*  6.9:1  the brand's wink: the model plate, text selection. Nothing else */
+
+  /* Chrome: liquid metal. The wordmark's scan lines, finished steps, the neutral primary button. */
+  --tf-chrome: #cfd8e6; /* 12.7:1 */
+  --tf-chrome-hi: #f6f9fd;
+  --tf-chrome-lo: #7f8da3;
+  --tf-chrome-fill: linear-gradient(180deg, #f6f9fd 0%, #d3dbe7 47%, #b3bfd0 53%, #e4eaf2 100%); /* plates: buttons, the play button */
+  --tf-chrome-line: #9aa7bb; /* the lit part of a timeline's rail */
+
+  /* Ink: text on a filled signal color */
+  --tf-ink-you: #1a1300; /* 11.5:1 on --tf-you */
+  --tf-ink-agent: #031216; /* 12.1:1 on --tf-agent */
+  --tf-ink-chrome: #0b0f15; /* 13.4:1 on --tf-chrome */
+  --tf-ink-fail: #1c0308; /*  6.7:1 on --tf-fail */
+
+  /* Tints: a signal color washed over a surface */
+  --tf-agent-tint: rgb(61 224 255 / 0.08);
+  --tf-you-tint: rgb(255 194 61 / 0.09);
+  --tf-you-tint-strong: rgb(255 194 61 / 0.16);
+  --tf-fail-tint: rgb(255 93 120 / 0.1);
+  --tf-ok-tint: rgb(61 220 151 / 0.13);
+  --tf-del-tint: rgb(255 93 120 / 0.14);
+  --tf-neon-tint: rgb(255 95 220 / 0.14);
+
+  /* Timeline */
+  --tf-node-idle: #66748f; /* 3.9:1  outline of a step not started */
+  --tf-rail-idle: #2b3648;
+
+  /* ── Type ───────────────────────────────────────────────────────────────── */
+  --tf-font-display: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif; /* labels, buttons, the model plate */
+  --tf-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; /* titles, prose */
+  --tf-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* transcripts, code, numbers */
+
+  --tf-text-2xs: 10px; /* stage names, micro labels: display caps, tracked */
+  --tf-text-xs: 11px; /* tags, meta in mono */
+  --tf-text-sm: 12px; /* secondary UI, tool lines, code */
+  --tf-text-md: 13px; /* UI base */
+  --tf-text-lg: 14px; /* prose: agent text, handoff, descriptions */
+  --tf-text-xl: 16px; /* panel titles */
+  --tf-text-2xl: 20px; /* a work's title */
+  --tf-text-3xl: 28px; /* empty state */
+
+  --tf-leading-tight: 1.25;
+  --tf-leading-ui: 1.4;
+  --tf-leading-prose: 1.6;
+  --tf-leading-code: 1.55;
+
+  --tf-track-caps: 0.1em; /* letter-spacing of display caps */
+  --tf-track-wide: 0.16em; /* section heads */
+
+  /* ── Space: a 4px grid ──────────────────────────────────────────────────── */
+  --tf-s-1: 2px;
+  --tf-s-2: 4px;
+  --tf-s-3: 8px;
+  --tf-s-4: 12px;
+  --tf-s-5: 16px;
+  --tf-s-6: 20px;
+  --tf-s-7: 24px;
+  --tf-s-8: 32px;
+  --tf-s-9: 40px;
+  --tf-s-10: 56px;
+
+  /* ── Shape ──────────────────────────────────────────────────────────────── */
+  --tf-radius-0: 0;
+  --tf-radius-1: 2px; /* chips, tags, inputs */
+  --tf-radius-2: 4px; /* cards, panels, media */
+  --tf-notch: 7px; /* the cut corner on buttons and plates */
+  --tf-notch-sm: 5px;
+
+  /* ── Layout ─────────────────────────────────────────────────────────────── */
+  --tf-topbar-h: 48px;
+  --tf-statusbar-h: 26px;
+  --tf-gutter: 24px;
+  --tf-rail-w: 272px; /* the board as a rail, beside an open piece of work */
+  --tf-rail-w-min: 56px;
+  --tf-side-w: 416px; /* the side pane on Details and History */
+  --tf-measure: 72ch; /* longest line of prose */
+
+  /* ── Motion ─────────────────────────────────────────────────────────────── */
+  --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tf-dur-1: 120ms; /* hover, press */
+  --tf-dur-2: 200ms; /* a tab, a disclosure, a popover */
+  --tf-dur-3: 320ms; /* a row changing section, a pane resizing */
+  --tf-loop-spin: 1.1s; /* an agent working */
+  --tf-loop-flow: 2.2s; /* metal moving along the rail */
+  --tf-loop-caret: 1.06s; /* the streaming caret */
+
+  /* ── Depth ──────────────────────────────────────────────────────────────── */
+  --tf-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 1px var(--tf-line-2);
+  --tf-focus: 0 0 0 2px var(--tf-bg-0), 0 0 0 4px var(--tf-chrome-hi);
+
+  --tf-z-sticky: 10;
+  --tf-z-bar: 20;
+  --tf-z-pop: 40;
+  --tf-z-modal: 60;
+}

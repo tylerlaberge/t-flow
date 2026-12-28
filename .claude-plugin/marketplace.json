@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "t-flow",
+  "description": "T-Flow: staged work for several Claude Code agents, with a human at every gate.",
+  "owner": {
+    "name": "tylerlaberge"
+  },
+  "plugins": [
+    {
+      "name": "t-flow",
+      "description": "Run several Claude Code agents at once, each taking one piece of work through the stages you configure and stopping at every gate until you approve.",
+      "author": {
+        "name": "tylerlaberge"
+      },
+      "category": "development",
+      "source": "./"
+    }
+  ]
+}

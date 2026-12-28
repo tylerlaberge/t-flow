@@ -1,0 +1,59 @@
+import { observer } from 'mobx-react-lite';
+import { Icon } from '../../../components/icon/icon';
+import { StepNode } from '../../../components/node/step-node';
+import { TurnTag } from '../../../components/turn/turn-tag';
+import { useWork } from '../work-context';
+
+/** A step that is the human's alone: the flow's guidance, and one thing to do. */
+export const OwnStep = observer(function OwnStep() {
+  const { gate, work } = useWork();
+  if (!work) return null;
+  const pullRequest = work.pullRequest;
+  return (
+    <div className="tf-handoff">
+      <header className="tf-handoff__head">
+        <p className="tf-caps tf-handoff__kicker">
+          <StepNode doer="human" stateClass="is-waiting" size="xs" />
+          {gate.kicker}
+        </p>
+        <h2 className="tf-handoff__title">{work.step}</h2>
+        <p className="tf-handoff__meta">
+          <TurnTag label="You" tone="you" />{' '}
+          <span>This step is yours. The agent does nothing here.</span>
+        </p>
+      </header>
+      <div className="tf-handoff__body">
+        <p className="tf-handoff__guide" role="note" aria-label="From the flow">
+          {gate.guidance}
+        </p>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a form's frame; this is the footer of the handoff. */}
+      <footer className="tf-decide" role="group" aria-label="Your decision">
+        {gate.refusal && <p className="tf-decide__refusal">{gate.refusal}</p>}
+        <div className="tf-decide__row">
+          <p className="tf-decide__then">
+            <b>Mark as done</b> {gate.approveLeads}
+          </p>
+          <div className="tf-decide__acts">
+            {pullRequest && (
+              <a className="tf-btn" href={pullRequest.url} target="_blank" rel="noreferrer">
+                <Icon name="pr" />
+                Open #{pullRequest.number}
+                <Icon name="external" size="sm" />
+              </a>
+            )}
+            <button
+              className="tf-btn tf-btn--you"
+              type="button"
+              disabled={!gate.canAct}
+              onClick={gate.approve}
+            >
+              <Icon name="check" />
+              Mark as done
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+});

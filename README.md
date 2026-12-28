@@ -5,28 +5,218 @@ work through the stages you configure, and stopping at every gate until you say 
 
 T-Flow is a local app: a small server and a page in your browser. Each piece of work is a row with
 a timeline of its stages. A step is done by the **Agent** or by **You**: the agent writes a plan
-and you approve it, the agent writes the tests and you review them, and so on to the merge. You can
-open any row to watch its agent work, as in a Claude Code session, and talk to it.
+and you approve it, the agent writes the tests and you review them, and so on to the merge. Open
+any row to watch its agent work, as in a Claude Code session, and talk to it.
 
 The stages, the gates and what the agent is told at each step are configuration, not code.
 
-> **Status: being built.** This is T-Flow 1000, the first version. The approved design is in
-> [`design/mockup`](design/mockup/index.html): open `index.html` in a browser.
+This is T-Flow 1000, the first version.
 
-## What is here
+## Start it
 
-| Path          | What it holds                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| `design/`     | The approved design: a clickable mockup, and the tools that screenshot it                  |
-| `skills/tdd/` | A Claude Code skill for building a change test-first, used by the default flow's TDD stage |
-| `e2e/`        | The end-to-end tests of the server's API and of the app, which say what T-Flow does        |
+T-Flow is a Claude Code plugin. Install it once:
 
-## Working on it
+```
+/plugin install t-flow --marketplace tylerlaberge/t-flow
+```
+
+Then, in a Claude Code session in any git repository, say **"enter flow state"**. T-Flow starts
+for that repository and opens in your browser. The first start sets itself up, which takes about a
+minute. Say "exit flow state" to stop it.
+
+It needs:
+
+- **Node 24** or later, and **git**.
+- **A sign-in to Claude.** Agents use the one Claude Code has on this machine, so on a Claude plan
+  they count against that plan's usage limits. Or set `ANTHROPIC_API_KEY` in the environment T-Flow
+  is started in, and the API account of that key is billed. Agents run
+  through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), and T-Flow
+  has no sign-in of its own.
+- **The GitHub CLI**, `gh`, signed in, if you add work from GitHub issues. Without it you can
+  still describe work in words.
+
+## How it works
+
+**Add work** by picking a flow and giving it what it takes: a GitHub issue, or the work in your
+own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own and an agent, and
+starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
+change it); the rest queue.
+
+**An agent's step** ends when the agent hands its work over: a title, a summary, links and
+attachments, such as a recording of the feature working. If the next step is yours, the work stops
+there. That is a gate.
+
+**At a gate** you read the handoff and approve it, or request changes with a note. A request for
+changes sends the work back to the stage the flow names, as the next cycle, and the agent is told
+why.
+
+**At any time** you can message an agent, answer its questions and its requests for permission,
+interrupt it, pause it and resume it.
+
+**Nothing is lost when it stops.** Everything is kept in a SQLite database in the repository.
+Stop T-Flow, or lose power, and the next start puts every piece of work back where it was: gates
+stay open, agents go on with their steps, and an agent that was in the middle of a command asks
+before it runs it again.
+
+## Flows
+
+The first start writes `.t-flow/flows.yaml` with two flows, for you to edit: one for work from a
+GitHub issue, and one for a task you describe. T-Flow reads the file again whenever you save it.
+Work already on the board keeps the flow it started with.
+
+```yaml
+flows:
+  github-issue:
+    name: GitHub issue
+    default: true
+    input: issue                   # what you give it when you add work: issue | description
+    # model: opus                  # the model its agents run with. Left out: the default
+    changes_return_to: plan        # where a request for changes sends the work
+    stages:
+      - id: plan
+        name: Plan
+        steps:
+          - by: agent              # the agent is told the guidance, and hands over when done
+            name: Write the plan
+            guidance: |
+              Read the issue and the code it touches. Write a plan. Change no code.
+          - by: human              # a gate: the work waits here for you
+            name: Approve the plan
+            guidance: You judge the plan the agent hands over.
+      - id: merge
+        name: Merge
+        steps:
+          - by: human
+            name: Merge
+            guidance: You merge the pull request, then mark the work done.
+            changes_return_to: none   # this step never sends work back
+```
+
+A file can hold several flows, and you pick one when you add work. Each flow names its `input`,
+and the Add work form asks for that alone: an issue's link or number, or a description. A flow
+that names none takes a description.
+
+A flow may have any number of stages, and a stage any number of steps, in any order of agent and
+human. The default flow is Plan, TDD, Develop, Review and Merge, and comes with two helpers that
+every agent can use:
+
+- the **`t-flow:tdd` skill**: write the tests first, as Given/When/Then features you can read
+  without reading code, commit them alone, stop for approval, then build without weakening them;
+- the **`t-flow:code-reviewer` agent**, which reviews a branch before you do.
+
+## Models
+
+Every agent runs with the model Claude Code uses by default, unless you name another. The nearest
+to the work wins:
+
+1. the model you pick in the Add work form, for that piece of work alone;
+2. the `model` of its flow in `flows.yaml`;
+3. `agents.model` in `settings.yaml`, for every agent;
+4. Claude Code's own default.
+
+The form lists what your account offers, by exact version. In the two files a model is an id
+(`claude-opus-5-6`), or a short name for the newest of its kind (`opus`). The board shows the
+model each agent says it runs with, and a work's Details say who asked for it.
+
+## Usage
+
+On a Claude plan, the bar along the bottom of the app shows how much of the plan's 5-hour and
+weekly limits is used, and when each resets. Everything you do with Claude counts against them, not
+only T-Flow's agents. The figures come from Claude Code and are read every two minutes, or every
+ten while no agent runs. On an API key there are no such limits, and nothing is shown.
+
+When a limit is reached, Claude refuses every agent until it resets. T-Flow waits with them:
+
+- An agent that was refused keeps its place and says `Waits for your 5-hour Claude limit to reset.`
+  It has not failed, and it goes on by itself after the reset.
+- Nothing else is started meanwhile. Queued work says so too, and starts after the reset.
+- To go on sooner, as when you have bought more usage, send a waiting agent a message. It tries at
+  once, and when Claude answers it, all the others go on as well.
+- When Claude does not say when the limit resets, the agents try again every 15 minutes.
+- None of this needs the board open, and a T-Flow that was stopped picks it up when it starts.
+
+A piece of work shows how full its agent's context is, as `ctx 23%`.
+
+## Settings
+
+`.t-flow/settings.yaml` is optional. These are the defaults:
+
+```yaml
+agents:
+  limit: 4                   # how many agents run at once
+  permissions: auto          # what an agent may do without asking you: see below
+  # model: claude-sonnet-5-6 # the model agents run with. Left out: Claude Code's own default
+  # heavy:                   # commands that take turns. Left out: none does
+  #   limit: 2
+  #   commands: [npm test, npm run build]
+worktrees:
+  directory: .t-flow/worktrees
+```
+
+`permissions` is one of:
+
+| Setting        | What an agent does without asking                                              |
+| -------------- | ------------------------------------------------------------------------------ |
+| `auto`         | Whatever Claude Code's auto mode finds safe. It asks you only what it cannot decide |
+| `accept-edits` | Edits to files of its own worktree. Every command that changes something asks  |
+| `ask`          | Nothing that changes something                                                 |
+| `bypass`       | Everything, with no check at all                                               |
+
+Whatever the setting, an agent's own questions to you still reach you.
+
+### Heavy commands
+
+Agents themselves cost the machine little. What fills it are the builds and the test suites they
+run. Name those under `heavy`, and only `limit` of them run at once, over all agents and one at a
+time for each. The others wait for their turn, in the order they asked, so more agents can work
+side by side.
+
+- A command is the name of a program and any first arguments that make it heavy: `npm test` covers
+  `npm test -- --watch`, and `npm` alone covers all that npm does.
+- It is recognized however an agent starts it: straight, in the background or from a script. Only
+  a program called by its whole path is not.
+- What a heavy command starts itself belongs to its turn.
+- A turn lasts until the command ends. Do not name one that starts a server and stays up.
+- When T-Flow stops, a command that runs goes on, and one that waits ends with exit code 75
+  without having run.
+
+The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
+work whose agent waits says so.
+
+T-Flow keeps its own state in `.t-flow/state`, which git ignores. Commit `flows.yaml` and
+`settings.yaml` to share them with your team.
+
+## The command
+
+The plugin runs these for you, and you can run them yourself in a repository:
+
+```
+t-flow start [--port <number>] [--no-open]   start the server, and open the app
+t-flow status                                say where the server is
+t-flow stop                                  stop the server
+t-flow settings                              print the settings in force
+```
+
+## Working on T-Flow
 
 T-Flow is built test-first: the tests of a change are its first commit, and are read and approved
 before the change is implemented.
 
 ```sh
 npm install
-npm run check     # lint, typecheck, build, unit tests, end-to-end tests
+npx playwright install chromium
+npm run check                     # lint, typecheck, build, unit tests, end-to-end tests
+npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cents
 ```
+
+| Path                | What it holds                                                                |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `packages/contract` | The shapes the server and the app share: what the API takes and answers with |
+| `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
+| `packages/web`      | The app: a React page built from the approved design                         |
+| `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
+| `skills`, `agents`  | What the plugin gives Claude Code: `flow-state`, `tdd`, the code reviewer    |
+| `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
+
+To try a checkout without installing the plugin, run `claude --plugin-dir .` in it, or start the
+server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`.

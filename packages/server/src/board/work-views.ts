@@ -1,0 +1,103 @@
+import type { Question, Work } from '@t-flow/contract';
+import type { Attachments } from '../attachments/attachments.js';
+import { FlowCourse } from '../flows/flow-course.js';
+import type { Handoffs } from '../handoffs/handoffs.js';
+import type { HeavyTurns } from '../heavy/heavy-turns.js';
+import type { PlanHold } from '../limits/plan-hold.js';
+import type { PlanHoldRepository } from '../limits/plan-hold.repository.js';
+import type { ModelChoice } from '../models/model-choice.js';
+import { Headcount } from '../work/headcount.js';
+import { LiveLine, type PlacesNow } from '../work/live-line.js';
+import { Progress } from '../work/progress.js';
+import { NEEDS_YOU } from '../work/standing.js';
+import type { OpenQuestion, WorkRecord } from '../work/work-record.js';
+import type { WorkRepository } from './work.repository.js';
+
+/** The board as it stands, for showing work: who queues in what order, and how many agents run. */
+interface BoardNow {
+  queue: string[];
+  places: PlacesNow;
+  hold: PlanHold | null;
+}
+
+/** Each piece of work as the API shows it: what is kept of it, and what follows from that. */
+export class WorkViews {
+  constructor(
+    private readonly works: WorkRepository,
+    private readonly handoffs: Handoffs,
+    private readonly attachments: Attachments,
+    private readonly modelChoice: ModelChoice,
+    private readonly heavy: Pick<HeavyTurns, 'of' | 'count'>,
+    private readonly holds: Pick<PlanHoldRepository, 'find'>,
+    /** How many agents may run at once. */
+    private readonly limit: number,
+  ) {}
+
+  of(work: WorkRecord): Work {
+    return this.shown(work, this.boardNow());
+  }
+
+  /** Every piece of work, in the order it was added. */
+  all(): Work[] {
+    const board = this.boardNow();
+    return this.works.all().map((work) => this.shown(work, board));
+  }
+
+  private shown(work: WorkRecord, board: BoardNow): Work {
+    const place = work.position === null ? null : new FlowCourse(work.flow).at(work.position);
+    const handoff = work.gateHandoff === null ? null : this.handoffs.find(work.gateHandoff);
+    const queued = board.queue.indexOf(work.id);
+    const heavy = this.heavy.of(work.id);
+    return {
+      id: work.id,
+      title: work.title,
+      description: work.description,
+      note: work.note,
+      source: work.source,
+      flow: work.flow,
+      state: work.state,
+      needsYou: NEEDS_YOU[work.state],
+      needsYouSince: work.needsYouSince,
+      addedAt: work.addedAt,
+      doneAt: work.doneAt,
+      cycle: work.cycle,
+      stage: place?.stage.name ?? null,
+      step: place?.step.name ?? null,
+      steps: new Progress(work).steps,
+      sentBack: work.sentBack,
+      live: new LiveLine(
+        work,
+        handoff,
+        board.places,
+        { own: heavy, all: this.heavy.count },
+        board.hold,
+      ).text,
+      queuePosition: queued === -1 ? null : queued + 1,
+      resumed: work.resumed,
+      failure: work.failure,
+      question: work.question === null ? null : this.asked(work.question),
+      handoff,
+      branch: work.branch,
+      worktree: work.worktree,
+      pullRequest: work.pullRequest,
+      attachments: this.attachments.countOfWork(work.id),
+      model: { ...this.modelChoice.of(work), running: work.modelRunning },
+      usage: work.usage,
+      context: work.context,
+      heavy,
+    };
+  }
+
+  private asked({ entry: _entry, ...question }: OpenQuestion): Question {
+    return question;
+  }
+
+  private boardNow(): BoardNow {
+    const { running } = new Headcount(this.works.countByState());
+    return {
+      queue: this.works.queue().map((work) => work.id),
+      places: { running, limit: this.limit },
+      hold: this.holds.find(),
+    };
+  }
+}

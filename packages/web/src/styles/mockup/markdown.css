@@ -1,0 +1,35 @@
+/* Markdown: what an agent writes, wherever it is shown. The transcript, a handoff, an issue's body. */
+
+.tf-md { font: 400 var(--tf-text-lg) / var(--tf-leading-prose) var(--tf-font-sans); color: var(--tf-fg-1); max-width: var(--tf-measure); overflow-wrap: anywhere; }
+.tf-md > * + * { margin-top: 0.75em; }
+.tf-md h1, .tf-md h2, .tf-md h3, .tf-md h4 { color: var(--tf-fg-0); font-family: var(--tf-font-sans); font-weight: 600; line-height: var(--tf-leading-tight); }
+.tf-md h1 { font-size: var(--tf-text-2xl); letter-spacing: -0.01em; }
+.tf-md h2 { font-size: var(--tf-text-xl); margin-top: 1.5em; padding-bottom: 6px; border-bottom: 1px solid var(--tf-line-1); }
+.tf-md h3 { font-size: var(--tf-text-lg); margin-top: 1.3em; }
+.tf-md h4 { font: 600 var(--tf-text-xs) / 1.2 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase; color: var(--tf-fg-2); margin-top: 1.4em; }
+.tf-md strong { color: var(--tf-fg-0); font-weight: 600; }
+.tf-md a { color: var(--tf-fg-0); text-decoration: underline; text-decoration-color: var(--tf-line-3); text-underline-offset: 3px; }
+.tf-md a:hover { text-decoration-color: var(--tf-chrome); }
+.tf-md ul, .tf-md ol { padding-left: 1.5em; display: grid; gap: 0.3em; }
+.tf-md ul { list-style: square; }
+.tf-md ol { list-style: decimal; }
+.tf-md li::marker { color: var(--tf-fg-3); font-family: var(--tf-font-mono); font-size: 0.9em; }
+.tf-md li > ul, .tf-md li > ol { margin-top: 0.3em; }
+.tf-md code { padding: 1px 5px; font-size: 0.88em; color: var(--tf-fg-0); background: var(--tf-bg-3); border-radius: var(--tf-radius-1); }
+.tf-md pre { padding: 10px 12px; overflow: auto; font: 400 var(--tf-text-sm) / var(--tf-leading-code) var(--tf-font-mono); color: var(--tf-fg-1); background: var(--tf-bg-0); border: 1px solid var(--tf-line-1); border-radius: var(--tf-radius-1); }
+.tf-md pre code { padding: 0; background: none; font-size: inherit; color: inherit; }
+.tf-md blockquote { padding: 2px 0 2px 12px; border-left: 2px solid var(--tf-line-3); color: var(--tf-fg-2); }
+.tf-md hr { border: 0; border-top: 1px solid var(--tf-line-1); margin: 1.2em 0; }
+.tf-md table { border-collapse: collapse; width: 100%; font-size: var(--tf-text-md); }
+.tf-md th { text-align: left; font: 600 var(--tf-text-2xs) / 1.2 var(--tf-font-display); letter-spacing: var(--tf-track-caps); text-transform: uppercase; color: var(--tf-fg-2); }
+.tf-md th, .tf-md td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--tf-line-1); vertical-align: top; }
+.tf-md td code { white-space: nowrap; }
+.tf-md input[type="checkbox"] { accent-color: var(--tf-chrome); margin-right: 6px; }
+.tf-md--sm { font-size: var(--tf-text-md); line-height: 1.55; }
+
+/* Syntax: four quiet tones, no rainbow. */
+.tf-tok-k { color: #c3a6ff; } /* keyword */
+.tf-tok-s { color: #9ee6b8; } /* string */
+.tf-tok-c { color: var(--tf-fg-2); font-style: italic; } /* comment */
+.tf-tok-n { color: #ffd08a; } /* number, constant */
+.tf-tok-f { color: #8fd3ff; } /* function, type */

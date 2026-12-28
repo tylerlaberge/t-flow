@@ -1,0 +1,143 @@
+# T-Flow
+
+A local app that runs several Claude Code agents at once, each taking one piece of work through
+configured stages and stopping at every gate until the human approves. It is a Node server, a
+React page, and a Claude Code plugin that starts them.
+
+- `README.md`: what it is, and how to run and configure it. Keep its commands working.
+- `e2e/README.md`: how the end-to-end tests work, and the order to read them in.
+- This file: how T-Flow is designed and the rules for changing it. Keep it to what holds now.
+
+## Design
+
+**The flow is configuration.** `.t-flow/flows.yaml` names what a flow takes as its input (a
+GitHub issue or a description), the stages, the steps, who does each (`agent` or `human`), what
+the agent is told, and where a request for changes returns. The Add work form asks only for what
+the chosen flow takes. A piece of work keeps the flow it was added with.
+
+**The nearest model wins.** The one picked for the work, its flow's, the settings', then Claude
+Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a
+piece of work shows is the one its agent reports, which may be another.
+
+**Usage is what Claude Code says it is.** The plan's limits and an agent's context are asked of an
+agent's own process, with no call to the model. The SDK does not promise the shape of the limits:
+`PlanLimits` reads what it knows and otherwise tells of none, so nothing else may depend on them.
+
+**Heavy commands take turns.** The settings name the commands that fill the machine and how many run
+at once. T-Flow does not read an agent's tool calls for them, since a script or a background job
+would slip by: `HeavyPrograms` puts a stand-in for each program first on the PATH of an agent's
+shell, and `take-turn` holds a connection to the server for as long as the real one runs. The
+connection is the turn, so `HeavyTurns` stores nothing and a killed command frees its place.
+
+**The server owns the agents.** Each piece of work gets a branch, a git worktree and one agent,
+run through the Claude Agent SDK. The Claude Code session that starts T-Flow only starts the
+server: it runs no agent itself, so agents outlive it and are picked up again after a restart.
+
+**An agent may wait for its own command.** One that ends its turn while something it started still
+runs in the background is at work, not stopped: Claude Code wakes it when that ends, and `Turns`
+tells such a turn from one T-Flow asked for. `WakeWatch` tells the human when it never wakes.
+
+**A reached limit of the plan holds every agent up, and is no failure.** One `PlanHold` stands, in
+the database, until the limit resets: `Places` gives out no place while it does, and `HoldWatch`
+ends it. A piece of work whose agent was refused is still `working`, with `planLimit` saying that
+it waits. An agent set to work all the same `tries`: the first thing it does proves that Claude
+answers again, and ends the hold for all.
+
+**Every change is a move.** A human approves, an agent hands over, the server takes over what an
+earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one
+SQLite transaction, then the app is told through the stream of events, then agents and worktrees
+are told. Whoever asked for the move waits for all of it.
+
+**The agent runtime is a port.** `AgentRuntime`, `AgentSession` and `AgentListener` are all
+T-Flow knows of an agent. `claude` fills the port with the Agent SDK. `puppet` fills it for the
+tests, which say what each agent does.
+
+**The contract is the API.** `packages/contract` holds every shape the API takes and answers
+with. The server fills them and the app reads them.
+
+**The app is drawn from the approved design.** Components draw what stores say, stores decide and
+use services, and services wrap the API, the stream of events and the browser. Nothing polls.
+
+**State lives in the repository.** `.t-flow/state` holds the database and attached files, and git
+ignores it. `flows.yaml` and `settings.yaml` beside it are the developer's to edit and commit.
+
+## Layout
+
+```
+packages/contract   the API's shapes, shared by the server and the app
+packages/server     the server and the `t-flow` command
+  src/work          the domain: a piece of work and every rule of what may happen to it
+  src/moves         the unit of change: decide, save, announce, follow through
+  src/board         what the human does to work; src/session, handoffs, attachments beside it
+  src/agents        the runtime port, the pool, and the `claude` and `puppet` runtimes
+  src/flows         the flows file: read, validated, watched
+  src/limits        the hold a reached limit of the Claude plan puts on every agent
+  src/models        which model an agent is started with, and the ones there are
+  src/workspace     git: branches and worktrees; src/github: the `gh` command
+  src/store         SQLite and its numbered migrations
+  src/http          the one HTTP server; src/events: the stream; src/cli: the command
+  src/server        the composition root
+packages/web        the app
+  src/services      the API, the stream of events, the browser
+  src/stores        one store per view or part of one, and the pure classes they decide with
+  src/views         the board, a piece of work, flows, add work, the frame around them
+  src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
+e2e                 end-to-end tests: test/api, test/ui, test/live, and testers/ (the harness)
+skills, agents, bin, .claude-plugin   the Claude Code plugin
+design              the approved mockup
+```
+
+## Commands
+
+```sh
+npm install && npx playwright install chromium
+npm run check                          # lint, typecheck, build, unit tests, api and ui tests
+npm run build                          # the end-to-end tests run the built server and app
+npm run e2e:api -w @t-flow/e2e         # or e2e:ui; add -- test/api/cycles.e2e.ts for one file
+npm run e2e:live -w @t-flow/e2e        # a real agent on a cheap model: a few cents
+npm test -w @t-flow/server             # unit tests; also -w @t-flow/web
+npx biome check --write .
+claude plugin validate .
+```
+
+## Rules
+
+1. **Tests first.** A change to what T-Flow does starts with its tests, committed alone as the
+   first commit and approved before anything is implemented (`skills/tdd`). An approved test is
+   never deleted, skipped or loosened to pass: when one is wrong, raise it.
+2. **No hard-coded stages.** Nothing may depend on a stage's or a step's name, id or count. The
+   test flows are shaped differently on purpose.
+3. **The domain decides, the edges translate.** `src/work` knows nothing of HTTP, SQL or
+   processes. A route parses its input, calls one method and maps the answer to the contract. A
+   refusal is a `Refusal` with an `ErrorCode`, mapped to a status in `http/error-replies.ts` alone.
+4. **Repositories own the SQL**, and migrations are numbered files. Never edit one that shipped.
+5. **Everything is saved before it is answered.** The server may be killed at any moment and
+   must come back with every piece of work where it was.
+6. **Logic lives in classes** with constructor-injected dependencies, one responsibility each,
+   named for what they are. An abstract class is a port. One composition root per package. Inject
+   `Clock` and `IdGenerator`; never read the time or make an id directly.
+7. **`src/` holds one entry file and folders named for what their files share.** No `utils`, no
+   `helpers`, no flat list of files.
+8. **TypeScript:** strict, no `any`, no `as` or `!` except right after a runtime check. Variants
+   are discriminated unions with exhaustive `switch`es. Everything from outside is validated at
+   the boundary with zod: HTTP bodies, both YAML files, what `gh`, `git` and the SDK give back.
+   The server's relative imports end in `.js`; the app's carry no extension.
+9. **The Agent SDK stays inside `agents/claude`.** No SDK type crosses the port.
+10. **Only this machine may call the server.** `http/own-address.ts` refuses a request addressed
+    to another host or sent from another site's page, because the server starts agents that run
+    commands. Keep every route behind it.
+11. **In the app, components use stores and stores use services.** A component never calls a
+    service. A store never touches the DOM, `fetch` or the router, and every decision a screen
+    makes is a computed value on a store. Find things in tests as a person does, by role and name.
+12. **The design's CSS is not edited in the app.** What the app adds goes in `styles/app`.
+
+## Gotchas
+
+- `packages/server/bin/t-flow.js` loads `dist`, and the server serves `packages/web/dist`: build
+  before running the end-to-end tests, or they test the last build.
+- Two Playwright runs at once clear each other's results: give each its own `--output`.
+- The live tests use this machine's own Claude sign-in and count against its usage. At a usage
+  limit they stall until they time out, and do not fail fast.
+- Biome leaves Markdown alone: it breaks a skill's frontmatter.
+- The plugin is installed as a plain copy of this repository. `bin/t-flow` installs and builds it
+  on the first run, so a new workspace or build step must work from a clean copy.

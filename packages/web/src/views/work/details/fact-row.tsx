@@ -1,0 +1,58 @@
+import { observer } from 'mobx-react-lite';
+import { Icon } from '../../../components/icon/icon';
+import type { Fact } from '../../../stores/work/details-reading';
+import { useWork } from '../work-context';
+
+/** What stands after a fact's name: words, a link out, something to copy, or nothing yet. */
+const FactValue = observer(function FactValue({ fact }: { fact: Fact }) {
+  const work = useWork();
+  switch (fact.kind) {
+    case 'words':
+      return (
+        <>
+          {fact.mono ? <span className="tf-mono">{fact.words}</span> : fact.words}
+          {fact.small && (
+            <>
+              {' '}
+              <small>{fact.small}</small>
+            </>
+          )}
+        </>
+      );
+    case 'link':
+      return (
+        <>
+          <a className="tf-ref" href={fact.href} target="_blank" rel="noreferrer">
+            <Icon name={fact.icon} />
+            <span>{fact.text}</span>
+            <Icon name="external" size="xs" />
+          </a>
+          {fact.tag && <span className="tf-tag">{fact.tag}</span>}
+        </>
+      );
+    case 'copy':
+      return (
+        <button className="tf-ref" type="button" title="Copy" onClick={() => work.copy(fact.text)}>
+          <Icon name={fact.icon} />
+          <span>{fact.text}</span>
+          <Icon name="copy" size="xs" />
+        </button>
+      );
+    case 'none':
+      return <small>{fact.small}</small>;
+    default:
+      return fact satisfies never;
+  }
+});
+
+/** One fact of a piece of work: its name, and its value. */
+export function FactRow({ fact }: { fact: Fact }) {
+  return (
+    <>
+      <dt>{fact.name}</dt>
+      <dd>
+        <FactValue fact={fact} />
+      </dd>
+    </>
+  );
+}

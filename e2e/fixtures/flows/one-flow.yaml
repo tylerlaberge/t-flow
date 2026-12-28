@@ -1,0 +1,17 @@
+# A repository with a single flow: there is nothing to pick between.
+
+flows:
+  quick-fix:
+    name: Quick fix
+    description: "For a small, obvious change: one look before it merges."
+    default: true
+    stages:
+      - id: fix
+        name: Fix
+        steps:
+          - by: agent
+            name: Make the fix
+            guidance: Make the smallest change that does what was asked.
+          - by: human
+            name: Look it over
+            guidance: You judge the diff.

@@ -1,0 +1,30 @@
+{
+  "name": "@t-flow/server",
+  "version": "1000.0.0",
+  "private": true,
+  "description": "The T-Flow server: it runs each agent, keeps its state, and serves the API and the app.",
+  "type": "module",
+  "bin": {
+    "t-flow": "./bin/t-flow.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
+    "@fastify/multipart": "10.1.10",
+    "@fastify/static": "11.0.0",
+    "@t-flow/contract": "1000.0.0",
+    "@t-flow/web": "1000.0.0",
+    "fastify": "5.12.10",
+    "mime": "4.1.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

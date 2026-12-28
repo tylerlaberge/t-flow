@@ -1,0 +1,228 @@
+{
+  "edit": [
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000001",
+      "message": {
+        "id": "msg_edit",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_edit",
+            "name": "Edit",
+            "input": {
+              "file_path": "/worktrees/tf-rate-limit/src/dlq/dlq.repository.ts",
+              "old_string": "return this.db.query(LIST_BY_ENDPOINT, [filter.endpointId.value]);",
+              "new_string": "if (!filter.endpointId) return this.db.query(LIST_ALL, []);\nreturn this.db.query(LIST_BY_ENDPOINT, [filter.endpointId.value]);"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 3,
+          "output_tokens": 40,
+          "cache_creation_input_tokens": 100,
+          "cache_read_input_tokens": 30000
+        }
+      }
+    },
+    {
+      "type": "user",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "message": {
+        "role": "user",
+        "content": [
+          { "type": "tool_result", "tool_use_id": "toolu_edit", "content": "The file was updated." }
+        ]
+      },
+      "tool_use_result": {
+        "filePath": "/worktrees/tf-rate-limit/src/dlq/dlq.repository.ts",
+        "structuredPatch": [
+          {
+            "oldStart": 54,
+            "oldLines": 3,
+            "newStart": 54,
+            "newLines": 4,
+            "lines": [
+              "   async list(filter: DlqFilter = {}) {",
+              "-    return this.db.query(LIST_BY_ENDPOINT, [filter.endpointId.value]);",
+              "+    if (!filter.endpointId) return this.db.query(LIST_ALL, []);",
+              "+    return this.db.query(LIST_BY_ENDPOINT, [filter.endpointId.value]);",
+              "   }"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "failedCommand": [
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000002",
+      "message": {
+        "id": "msg_test",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_test",
+            "name": "Bash",
+            "input": {
+              "command": "pnpm vitest run src/dlq",
+              "description": "Run the dead-letter tests"
+            }
+          }
+        ],
+        "usage": { "input_tokens": 2, "output_tokens": 12 }
+      }
+    },
+    {
+      "type": "user",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "toolu_test",
+            "is_error": true,
+            "content": "Exit code 1\nFAIL  src/dlq/dlq.repository.test.ts > list"
+          }
+        ]
+      },
+      "tool_use_result": "Error: Exit code 1\nFAIL  src/dlq/dlq.repository.test.ts > list"
+    }
+  ],
+  "subagent": [
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000003",
+      "message": {
+        "id": "msg_review",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_review",
+            "name": "Task",
+            "input": {
+              "description": "Review the diff",
+              "prompt": "Review the diff against main.",
+              "subagent_type": "t-flow:code-reviewer"
+            }
+          }
+        ],
+        "usage": { "input_tokens": 2, "output_tokens": 30 }
+      }
+    },
+    {
+      "type": "assistant",
+      "parent_tool_use_id": "toolu_review",
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000004",
+      "message": {
+        "id": "msg_inside",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_read",
+            "name": "Read",
+            "input": { "file_path": "/worktrees/tf-rate-limit/src/export/csv-stream.ts" }
+          }
+        ],
+        "usage": { "input_tokens": 2, "output_tokens": 9 }
+      }
+    }
+  ],
+  "todos": [
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000005",
+      "message": {
+        "id": "msg_task",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_task",
+            "name": "TaskCreate",
+            "input": {
+              "subject": "Add the token bucket",
+              "description": "A bucket per API key, in Redis."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "user",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "message": {
+        "role": "user",
+        "content": [
+          { "type": "tool_result", "tool_use_id": "toolu_task", "content": "Task #1 created" }
+        ]
+      },
+      "tool_use_result": { "task": { "id": "1", "subject": "Add the token bucket" } }
+    },
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000006",
+      "message": {
+        "id": "msg_update",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_update",
+            "name": "TaskUpdate",
+            "input": { "taskId": "1", "status": "in_progress" }
+          }
+        ]
+      }
+    }
+  ],
+  "notSignedIn": [
+    {
+      "type": "assistant",
+      "parent_tool_use_id": null,
+      "error": "authentication_failed",
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000007",
+      "message": {
+        "id": "msg_error",
+        "role": "assistant",
+        "content": [{ "type": "text", "text": "Invalid API key · Please run /login" }]
+      }
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": true,
+      "num_turns": 1,
+      "result": "Invalid API key · Please run /login",
+      "stop_reason": null,
+      "total_cost_usd": 0,
+      "usage": {},
+      "modelUsage": {},
+      "permission_denials": [],
+      "user_message_uuids": ["0a000000-0000-4000-8000-00000000000a"],
+      "session_id": "5b3f2c1a-8d4e-4f6b-9a7c-2e1d0f9b8a6c",
+      "uuid": "0a000000-0000-4000-8000-000000000008"
+    }
+  ]
+}

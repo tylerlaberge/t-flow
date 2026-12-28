@@ -1,0 +1,20 @@
+{
+  "name": "@t-flow/contract",
+  "version": "1000.0.0",
+  "private": true,
+  "description": "What T-Flow's API takes and answers with: the shapes the server and the app share.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  }
+}

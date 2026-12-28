@@ -1,0 +1,58 @@
+---
+name: flow-state
+description: Start T-Flow in the current repository and open its board, where several Claude Code agents each take one piece of work through configured stages and stop at every gate for the human. Use when the user says "enter flow state", "start T-Flow", "open the flow board" or runs /t-flow:flow-state. Also use to check on it or stop it ("is T-Flow running", "exit flow state", "leave flow state", "stop T-Flow").
+argument-hint: "[status | stop]"
+allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/t-flow:*), Bash(git rev-parse:*)
+---
+
+# flow-state
+
+T-Flow is a small local server and a page in the browser. You are the host: **you start the
+server, and nothing more.** The human adds work on the board, and T-Flow gives each piece of work
+an agent of its own, in a worktree of its own. Do not plan, write or review any of that work in
+this session, and do not answer for those agents: they are reached on the board.
+
+The command, wherever it appears below:
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
+```
+
+## Start it
+
+1. **Find the repository.** T-Flow serves one git repository, from its root:
+   `git rev-parse --show-toplevel`. Outside a repository, say that T-Flow needs one and stop.
+2. **See whether it is already running:** run `status` at the root. Exit code 0 prints its
+   address: give the human that address and stop here.
+3. **Start it in the background.** Run `start` at the root as a background command, since it
+   keeps running: it is the server. The first start after an install or an update sets T-Flow up,
+   which takes about a minute. Say so before you wait.
+4. **Wait until it listens.** Read the background command's output until it prints
+   `listening at http://localhost:<port>`. If it stopped instead, show the human what it printed:
+   a flows file that is not valid is refused with each problem and where it is.
+5. **Tell the human, briefly:**
+   - the address, which has opened in their browser;
+   - that the stages, the gates and what each agent is told live in `.t-flow/flows.yaml`, written
+     on the first start with a default flow, and theirs to edit;
+   - that agents are limited and configured in `.t-flow/settings.yaml`;
+   - that saying "exit flow state" stops it, and that nothing is lost when it stops.
+
+Then end your turn. The work happens on the board.
+
+## Check on it, or stop it
+
+- `status` prints the address, or says that T-Flow is not running here.
+- `stop` ends the server. Every agent stops with it. All of it is kept in `.t-flow/state`: the
+  next start picks each piece of work up where it was, and an agent that was in the middle of a
+  command asks before it runs it again.
+- `settings` prints the settings in effect.
+
+## When something is wrong
+
+- **`start` fails while setting up:** it needs Node 24 or later and npm on the path. Show the
+  error; do not try to repair the plugin's folder.
+- **Agents cannot start:** `checks` in `<address>/api/project` says which start-up check failed; the
+  board shows them only while it is empty. Agents use Claude Code's own sign-in on this machine, a
+  Claude plan included: if it is missing, the human signs in with `/login`. Or they set
+  `ANTHROPIC_API_KEY` in the environment the server is started in, which bills that key's API
+  account. Work from GitHub issues needs the `gh` command, signed in.

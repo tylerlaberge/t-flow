@@ -1,0 +1,42 @@
+import { observer } from 'mobx-react-lite';
+import type { ReactNode } from 'react';
+import type { Route } from '../stores/router/route';
+import { AddWorkDialog } from '../views/add-work/add-work-dialog';
+import { BoardView } from '../views/board/board-view';
+import { FlowsView } from '../views/flows/flows-view';
+import { Banners } from '../views/shell/banners';
+import { KeysSheet } from '../views/shell/keys-sheet';
+import { StatusBar } from '../views/shell/status-bar';
+import { TopBar } from '../views/shell/top-bar';
+import { WorkView } from '../views/work/work-view';
+import { StoresContext } from './app-context';
+import type { AppStores } from './app-stores';
+
+function viewOf(route: Route): ReactNode {
+  switch (route.view) {
+    case 'board':
+      return <BoardView />;
+    case 'flows':
+      return <FlowsView />;
+    case 'work':
+      return <WorkView />;
+    default:
+      return route satisfies never;
+  }
+}
+
+/** The app: the frame that is the same on every view, the view the address names, and the dialogs. */
+export const App = observer(function App({ stores }: { stores: AppStores }) {
+  return (
+    <StoresContext value={stores}>
+      <div className="tf-app">
+        <TopBar />
+        <Banners />
+        {viewOf(stores.router.route)}
+        <StatusBar />
+      </div>
+      <AddWorkDialog />
+      <KeysSheet />
+    </StoresContext>
+  );
+});

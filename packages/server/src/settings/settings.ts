@@ -1,0 +1,34 @@
+/** What runs as an agent: Claude, or a puppet that a test drives. */
+export type RuntimeName = 'claude' | 'puppet';
+
+/**
+ * What a real agent may do without asking the human: what Claude Code's auto mode lets through,
+ * nothing, edits to its own files, or anything.
+ */
+export type Permissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
+
+/** The commands that fill the machine, such as a build or a test suite. */
+export interface HeavySetting {
+  /** How many of them may run at once, over all agents. */
+  limit: number;
+  /** How each begins: a program, and any first arguments that make it heavy. `npm test`. */
+  commands: string[];
+}
+
+/** A repository's settings, with every default filled in. */
+export interface Settings {
+  agents: {
+    runtime: RuntimeName;
+    /** How many agents may run at once. */
+    limit: number;
+    /** The model a Claude agent uses. `null`: the one Claude Code picks. */
+    model: string | null;
+    permissions: Permissions;
+    /** `null`: no command is heavy, and none waits for another. */
+    heavy: HeavySetting | null;
+  };
+  worktrees: {
+    /** The folder each piece of work gets its worktree under, as a whole path. */
+    directory: string;
+  };
+}

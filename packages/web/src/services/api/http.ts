@@ -1,0 +1,89 @@
+import { ApiRefusal, ServerUnreachable } from './api-refusal';
+
+interface RefusalBody {
+  error: { code: string; message: string; issues?: string[] };
+}
+
+function isRefusalBody(body: unknown): body is RefusalBody {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return false;
+  const { error } = body;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  );
+}
+
+/**
+ * Requests to the server the app was served from, as JSON. A refusal is thrown as an
+ * `ApiRefusal`, and a server that does not answer as `ServerUnreachable`.
+ */
+export class Http {
+  get<Body>(path: string): Promise<Body> {
+    return this.json(path, { method: 'GET' });
+  }
+
+  post<Body>(path: string, body?: unknown): Promise<Body> {
+    if (body === undefined) return this.json(path, { method: 'POST' });
+    return this.json(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  delete<Body = void>(path: string): Promise<Body> {
+    return this.json(path, { method: 'DELETE' });
+  }
+
+  /** Sends one file as a form, the way a browser's file picker would. */
+  sendFile<Body>(path: string, file: File): Promise<Body> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.json(path, { method: 'POST', body: form });
+  }
+
+  /** Reads something the server serves as plain text: the bytes of a log, say. */
+  async text(path: string): Promise<string> {
+    const response = await this.send(path, { method: 'GET' });
+    const text = await response.text();
+    if (!response.ok) throw this.refusal(response, text);
+    return text;
+  }
+
+  private async json<Body>(path: string, request: RequestInit): Promise<Body> {
+    const response = await this.send(path, request);
+    const text = await response.text();
+    if (!response.ok) throw this.refusal(response, text);
+    // The one place the app takes the server at its word: the contract says what this body is.
+    return (text === '' ? undefined : JSON.parse(text)) as Body;
+  }
+
+  private async send(path: string, request: RequestInit): Promise<Response> {
+    try {
+      return await fetch(path, request);
+    } catch {
+      throw new ServerUnreachable();
+    }
+  }
+
+  private refusal(response: Response, text: string): ApiRefusal {
+    const body = this.parse(text);
+    if (!isRefusalBody(body)) {
+      return new ApiRefusal(response.status, 'unknown', text || response.statusText);
+    }
+    const { code, message, issues } = body.error;
+    return new ApiRefusal(response.status, code, message, issues);
+  }
+
+  private parse(text: string): unknown {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+  }
+}

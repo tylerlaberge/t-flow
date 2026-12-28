@@ -29,12 +29,11 @@
   --tf-ok: #3ddc97; /* 10.4:1  passing tests, added lines. Never "done": done is chrome */
   --tf-neon: #ff5fdc; /*  6.9:1  the brand's wink: the model plate, text selection. Nothing else */
 
-  /* Chrome: liquid metal. The wordmark, finished steps, the neutral primary button. */
+  /* Chrome: liquid metal. The wordmark's scan lines, finished steps, the neutral primary button. */
   --tf-chrome: #cfd8e6; /* 12.7:1 */
   --tf-chrome-hi: #f6f9fd;
   --tf-chrome-lo: #7f8da3;
   --tf-chrome-fill: linear-gradient(180deg, #f6f9fd 0%, #d3dbe7 47%, #b3bfd0 53%, #e4eaf2 100%); /* plates: buttons, the play button */
-  --tf-chrome-type: linear-gradient(180deg, #f6f9fd 0%, #c3cede 46%, #8b98ad 54%, #dfe6f0 100%); /* the wordmark: a harder horizon */
   --tf-chrome-line: #9aa7bb; /* the lit part of a timeline's rail */
 
   /* Ink: text on a filled signal color */
@@ -57,7 +56,7 @@
   --tf-rail-idle: #2b3648;
 
   /* ── Type ───────────────────────────────────────────────────────────────── */
-  --tf-font-display: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif; /* labels, buttons, the wordmark */
+  --tf-font-display: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif; /* labels, buttons, the model plate */
   --tf-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; /* titles, prose */
   --tf-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* transcripts, code, numbers */
 
@@ -69,7 +68,6 @@
   --tf-text-xl: 16px; /* panel titles */
   --tf-text-2xl: 20px; /* a work's title */
   --tf-text-3xl: 28px; /* empty state */
-  --tf-text-4xl: 44px; /* the wordmark at rest */
 
   --tf-leading-tight: 1.25;
   --tf-leading-ui: 1.4;
@@ -77,7 +75,7 @@
   --tf-leading-code: 1.55;
 
   --tf-track-caps: 0.1em; /* letter-spacing of display caps */
-  --tf-track-wide: 0.16em; /* the wordmark, section heads */
+  --tf-track-wide: 0.16em; /* section heads */
 
   /* ── Space: a 4px grid ──────────────────────────────────────────────────── */
   --tf-s-1: 2px;
