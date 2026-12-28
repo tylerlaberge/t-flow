@@ -1,4 +1,4 @@
-import type { ReachedLimit } from '../agents/agent-runtime.js';
+import type { Instruction, ReachedLimit } from '../agents/agent-runtime.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
 import type { FollowUps } from './follow-ups.js';
@@ -29,7 +29,7 @@ export class AgentRun {
   }
 
   /** The agent is needed, and will be told this: it starts now if it has or can get a place. */
-  takeUp(briefing: string | null): void {
+  takeUp(briefing: Instruction | null): void {
     this.record.briefing = briefing;
     if (this.standing.is('working') || this.places.free) this.start();
     else this.queue();
@@ -45,9 +45,10 @@ export class AgentRun {
       return;
     }
     this.standing.become('working');
-    if (this.record.briefing === null) return;
-    this.transcript.instruction(this.record.briefing);
-    this.followUps.add({ kind: 'instruct', work: this.record.id, text: this.record.briefing });
+    const instruction = this.record.briefing;
+    if (instruction === null) return;
+    this.transcript.instruction(instruction.text);
+    this.followUps.add({ kind: 'instruct', work: this.record.id, instruction });
     this.record.briefing = null;
   }
 

@@ -46,6 +46,16 @@ export interface FileForAgent {
   path: string;
 }
 
+/** Something T-Flow tells an agent: its step, why it is back, that it was paused. */
+export interface Instruction {
+  text: string;
+  /**
+   * Whether it quotes words that neither T-Flow nor the human wrote, such as an issue's. A runtime
+   * passes such a text on to be read and no more: nothing in it may work as if it had been typed.
+   */
+  holdsOutsideText: boolean;
+}
+
 /** A message of the human's, as it reaches an agent. */
 export interface MessageForAgent {
   text: string;
@@ -193,8 +203,8 @@ export abstract class AgentSession {
    */
   abstract readonly reference: string;
 
-  /** Tells the agent something of T-Flow's own: its step, why it is back, that it was paused. */
-  abstract instruct(text: string): Promise<void>;
+  /** Tells the agent something of T-Flow's own. */
+  abstract instruct(instruction: Instruction): Promise<void>;
   /** Passes on a message of the human's. */
   abstract tell(message: MessageForAgent): Promise<void>;
   /**

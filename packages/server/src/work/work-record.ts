@@ -8,6 +8,7 @@ import type {
   WorkSource,
   WorkState,
 } from '@t-flow/contract';
+import type { Instruction } from '../agents/agent-runtime.js';
 
 /** The question a piece of work waits on, and the line of its transcript that asks it, if one does. */
 export interface OpenQuestion extends Question {
@@ -42,7 +43,7 @@ export interface WorkRecord {
   gateHandoff: string | null;
   question: OpenQuestion | null;
   /** What its agent will be told once it has a place: set while the work waits for one. */
-  briefing: string | null;
+  briefing: Instruction | null;
   failure: string | null;
   /** The last thing its agent said on this step. */
   said: string | null;

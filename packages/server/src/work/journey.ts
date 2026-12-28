@@ -1,4 +1,4 @@
-import type { FileForAgent } from '../agents/agent-runtime.js';
+import type { FileForAgent, Instruction } from '../agents/agent-runtime.js';
 import { Refusal } from '../errors/refusal.js';
 import type { Place } from '../flows/flow-course.js';
 import type { Transcript } from '../session/transcript.js';
@@ -94,7 +94,7 @@ export class Journey {
   }
 
   /** The work comes to a step: the human's is waited on, the agent's is taken up by its agent. */
-  private arriveAt(place: Place, briefing: string): void {
+  private arriveAt(place: Place, briefing: Instruction): void {
     this.standing.arriveAt(place);
     if (place.step.by === 'human') {
       this.standing.become('waiting');

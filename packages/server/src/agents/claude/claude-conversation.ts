@@ -2,7 +2,7 @@ import { type Options, type Query, query, type SDKMessage } from '@anthropic-ai/
 import type { ContextUsage } from '@t-flow/contract';
 import { z } from 'zod';
 import type { OfferedModel } from './model-list.js';
-import { UserInput } from './user-input.js';
+import { type Delivery, UserInput } from './user-input.js';
 
 /** What Claude Code says of the account it would call the model with. */
 const Account = z.object({
@@ -102,8 +102,8 @@ export class ClaudeConversation {
   }
 
   /** Gives the agent a message to read. */
-  tell(id: string, text: string): void {
-    this.input.put(id, text);
+  tell(id: string, text: string, delivery: Delivery): void {
+    this.input.put(id, text, delivery);
   }
 
   /** Stops the turn that is running. The conversation stays open for what comes next. */

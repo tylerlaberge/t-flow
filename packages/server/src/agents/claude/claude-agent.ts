@@ -7,6 +7,7 @@ import {
   type AgentAssignment,
   type AgentListener,
   AgentSession,
+  type Instruction,
   type MessageForAgent,
 } from '../agent-runtime.js';
 import type { AgentReport } from './agent-report.js';
@@ -23,6 +24,7 @@ import { TFlowTools } from './t-flow-tools.js';
 import { ToolLines } from './tool-lines.js';
 import { Turns } from './turns.js';
 import { UsageMeter } from './usage-meter.js';
+import type { Delivery } from './user-input.js';
 import { WakeWatch } from './wake-watch.js';
 import { WordsForAgent } from './words-for-agent.js';
 import { WorktreeBounds } from './worktree-bounds.js';
@@ -105,12 +107,13 @@ export class ClaudeAgent extends AgentSession {
     return new SessionReference(this.session, this.meter?.mayBeKept ?? this.kept).toString();
   }
 
-  async instruct(text: string): Promise<void> {
-    this.say(text);
+  /** Outside text is sent as composed: were it typed, an `@path` in an issue would attach a file. */
+  async instruct({ text, holdsOutsideText }: Instruction): Promise<void> {
+    this.say(text, holdsOutsideText ? 'composed' : 'typed');
   }
 
   async tell(message: MessageForAgent): Promise<void> {
-    this.say(this.words.ofMessage(message));
+    this.say(this.words.ofMessage(message), 'typed');
   }
 
   /**
@@ -119,7 +122,7 @@ export class ClaudeAgent extends AgentSession {
    */
   async answer(question: Question, answer: Answer): Promise<void> {
     if (this.permissions.answer(question, answer)) return;
-    this.say(this.words.ofLateAnswer(question, answer, this.permissions.allows(answer)));
+    this.say(this.words.ofLateAnswer(question, answer, this.permissions.allows(answer)), 'typed');
   }
 
   /** Stops the turn that runs. An agent that waits for a command stays where it is, once told. */
@@ -142,12 +145,12 @@ export class ClaudeAgent extends AgentSession {
   }
 
   /** Tells the agent something, starting its process first if none is running. */
-  private say(text: string): void {
+  private say(text: string, delivery: Delivery): void {
     const conversation = this.conversation ?? this.open();
     const id = this.machine.ids.uuid();
     this.wakeWatch.end();
     this.turns.told(id);
-    conversation.tell(id, text);
+    conversation.tell(id, text, delivery);
   }
 
   /** Starts a process for the agent: on its session if Claude Code has it, else on a new one. */

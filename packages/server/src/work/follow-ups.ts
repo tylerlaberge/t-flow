@@ -1,10 +1,10 @@
 import type { Answer, Question } from '@t-flow/contract';
-import type { MessageForAgent } from '../agents/agent-runtime.js';
+import type { Instruction, MessageForAgent } from '../agents/agent-runtime.js';
 import type { Workspace } from '../workspace/workspace.js';
 
 /** Something to tell the agent of a piece of work, or to have it do. */
 export type AgentOrder =
-  | { kind: 'instruct'; work: string; text: string }
+  | { kind: 'instruct'; work: string; instruction: Instruction }
   | { kind: 'tell'; work: string; message: MessageForAgent }
   | { kind: 'answer'; work: string; question: Question; answer: Answer }
   | { kind: 'interrupt'; work: string }

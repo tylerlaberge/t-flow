@@ -74,7 +74,7 @@ export class AgentPool {
   private async perform(order: AgentOrder): Promise<void> {
     switch (order.kind) {
       case 'instruct':
-        return (await this.sessionOf(order.work)).instruct(order.text);
+        return (await this.sessionOf(order.work)).instruct(order.instruction);
       case 'tell':
         return (await this.sessionOf(order.work)).tell(order.message);
       case 'answer':

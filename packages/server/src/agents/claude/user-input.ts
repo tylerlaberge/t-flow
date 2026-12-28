@@ -9,6 +9,13 @@ function isMessageId(id: string): id is MessageId {
 }
 
 /**
+ * How Claude Code takes a message. A typed one it acts on, as it does when a person types it: an
+ * `@path` attaches that file with no question asked, and a `/name` runs a command or a skill. A
+ * composed one is delivered as it is written, for the agent to read.
+ */
+export type Delivery = 'typed' | 'composed';
+
+/**
  * What T-Flow tells a Claude agent, as the stream of user messages its process reads. The
  * stream stays open while the agent lives: a message put in while the agent works is read
  * between its tool calls, and one put in while it rests begins its next turn.
@@ -19,7 +26,7 @@ export class UserInput implements AsyncIterable<SDKUserMessage> {
   private closed = false;
 
   /** Puts in a message. Its id comes back on the turn that read it. */
-  put(id: string, text: string): void {
+  put(id: string, text: string, delivery: Delivery): void {
     if (!isMessageId(id))
       throw new TypeError(`A message to Claude Code needs a UUID for its id, not "${id}".`);
     this.unread.push({
@@ -27,6 +34,7 @@ export class UserInput implements AsyncIterable<SDKUserMessage> {
       uuid: id,
       message: { role: 'user', content: text },
       parent_tool_use_id: null,
+      ...(delivery === 'composed' ? { client_composed: true } : {}),
     });
     this.wake?.();
   }

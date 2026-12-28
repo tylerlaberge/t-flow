@@ -57,6 +57,13 @@ a stranger may have written. What would hand them the machine, `permissions: byp
 puppets, is refused at the start until whoever starts T-Flow says so too: `StartConsent` decides
 it, before anything is written or run. The status bar shows the permissions in force.
 
+**Outside words are quoted, and sent as composed.** Anyone can write an issue, so `Instructions`
+quotes its title and body, line by line, and marks the `Instruction` with `holdsOutsideText`, which
+travels through the queue and the port. The Claude runtime sends such a message as
+`client_composed`: typed, an `@path` in it would attach a file with no question asked, and a
+`/name` would count as the human's. Anything else that brings outside text to an agent does the
+same. What the human types is never marked.
+
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
 
@@ -153,6 +160,8 @@ claude plugin validate .
 - Two Playwright runs at once clear each other's results: give each its own `--output`.
 - The live tests use this machine's own Claude sign-in and count against its usage. At a usage
   limit they stall until they time out, and do not fail fast.
+- A message sent as `client_composed` comes without what Claude Code adds to a typed one, such as
+  the list of skills: that follows the agent's first tool call.
 - Biome leaves Markdown alone: it breaks a skill's frontmatter.
 - The plugin is installed as a plain copy of this repository. `bin/t-flow` installs and builds it
   on the first run, so a new workspace or build step must work from a clean copy.

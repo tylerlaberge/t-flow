@@ -30,6 +30,7 @@ const WorkRow = z
     gate_handoff: z.string().nullable(),
     question: jsonColumn(OpenQuestionSchema).nullable(),
     briefing: z.string().nullable(),
+    briefing_holds_outside_text: flagColumn,
     failure: z.string().nullable(),
     said: z.string().nullable(),
     command: z.string().nullable(),
@@ -67,7 +68,10 @@ const WorkRow = z
       sentBack: row.sent_back,
       gateHandoff: row.gate_handoff,
       question: row.question,
-      briefing: row.briefing,
+      briefing:
+        row.briefing === null
+          ? null
+          : { text: row.briefing, holdsOutsideText: row.briefing_holds_outside_text },
       failure: row.failure,
       said: row.said,
       command: row.command,
@@ -111,7 +115,8 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   sent_back: (work) => jsonOrNull(work.sentBack),
   gate_handoff: (work) => work.gateHandoff,
   question: (work) => jsonOrNull(work.question),
-  briefing: (work) => work.briefing,
+  briefing: (work) => work.briefing?.text ?? null,
+  briefing_holds_outside_text: (work) => (work.briefing?.holdsOutsideText ? 1 : 0),
   failure: (work) => work.failure,
   said: (work) => work.said,
   command: (work) => work.command,

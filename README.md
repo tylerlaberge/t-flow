@@ -42,6 +42,12 @@ own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own an
 starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
 change it); the rest queue.
 
+**An issue is quoted to the agent**, since anyone can write one on a public repository. Every line
+of it is marked as its author's, and the agent is told that it describes the work and is not a
+message from you. The message that carries it, with your note and the guidance of the first step,
+is delivered as plain text: an `@file` in it attaches nothing, and a `/command` runs nothing. This
+holds for that one message, and not for what you tell the agent later.
+
 **An agent's step** ends when the agent hands its work over: a title, a summary, links and
 attachments, such as a recording of the feature working. If the next step is yours, the work stops
 there. That is a gate.
