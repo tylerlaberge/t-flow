@@ -32,19 +32,9 @@ export const RowActionView = observer(function RowActionView({ row }: { row: Boa
       );
       return action.weight === 'quiet' ? <span className="tf-row__quick">{button}</span> : button;
     }
-    case 'quick':
+    case 'message':
       return (
         <span className="tf-row__quick">
-          <button
-            className="tf-btn tf-btn--sm tf-btn--icon"
-            type="button"
-            aria-label="Pause the agent"
-            title="Pause"
-            disabled={!board.canAct}
-            onClick={() => board.pause(row)}
-          >
-            <Icon name="pause" />
-          </button>
           <button
             className="tf-btn tf-btn--sm tf-btn--icon"
             type="button"
@@ -72,4 +62,22 @@ export const RowActionView = observer(function RowActionView({ row }: { row: Boa
     default:
       return action satisfies never;
   }
+});
+
+/** Pauses the row's own agent, or work that waits for one. It shows on every such row, always. */
+export const RowPauseView = observer(function RowPauseView({ row }: { row: BoardRow }) {
+  const { board } = useStores();
+  if (row.pauses === null) return null;
+  return (
+    <button
+      className="tf-btn tf-btn--sm tf-btn--icon"
+      type="button"
+      aria-label={`Pause ${row.pauses}`}
+      title="Pause"
+      disabled={!board.canAct}
+      onClick={() => board.pause(row)}
+    >
+      <Icon name="pause" />
+    </button>
+  );
 });

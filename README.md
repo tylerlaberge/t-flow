@@ -114,7 +114,9 @@ changes sends the work back to the stage the flow names, as the next cycle, and 
 why.
 
 **At any time** you can message an agent, answer its questions and its requests for permission,
-interrupt it, pause it and resume it.
+interrupt it, pause it and resume it. **Pause all**, in the top bar, pauses every agent and the
+queue behind them, and **Resume all** sets them going again. Work you add or approve in between
+starts as always.
 
 **Nothing is lost when it stops.** Everything is kept in a SQLite database in your home folder. Stop T-Flow, or lose power, and the next start puts every piece of work back where it was:
 gates stay open, agents go on with their steps, and an agent that was in the middle of a command

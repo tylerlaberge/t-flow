@@ -104,6 +104,16 @@ export class TFlowApp {
     return this.page.getByRole('status', { name: 'Agents' });
   }
 
+  /** Pauses every agent, and all work that waits for one. There while there is anything to pause. */
+  get pauseAll(): Locator {
+    return this.page.getByRole('banner').getByRole('button', { name: 'Pause all' });
+  }
+
+  /** Resumes all paused work. There while any is paused. */
+  get resumeAll(): Locator {
+    return this.page.getByRole('banner').getByRole('button', { name: 'Resume all' });
+  }
+
   /** The pill that counts what waits on the human: `2 need you`, `1 needs you`, `All clear`. */
   get attention(): Locator {
     return this.page.getByRole('button', { name: /need you|needs you|All clear/ });

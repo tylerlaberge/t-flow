@@ -206,6 +206,12 @@ export class WorkRepository {
     return this.readOf(repositories, "state <> 'done'", OLDEST_FIRST);
   }
 
+  /** The work of these repositories that is in any of these states, oldest first. */
+  inStates(repositories: readonly string[], states: readonly WorkState[]): WorkRecord[] {
+    const marks = states.map(() => '?').join(', ');
+    return this.readOf(repositories, `state IN (${marks})`, OLDEST_FIRST, ...states);
+  }
+
   /** The work of these repositories that waits for a free agent, in the order it starts. */
   queue(repositories: readonly string[]): WorkRecord[] {
     return this.readOf(repositories, "state = 'queued'", 'ORDER BY queue_ticket, seq');

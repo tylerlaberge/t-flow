@@ -33,7 +33,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/session.e2e.ts` | The transcript of an agent's work |
 | `test/api/messages.e2e.ts` | Messaging an agent: read at once, queued, taken back |
 | `test/api/questions.e2e.ts` | An agent's questions, permissions, and stopping for a reply |
-| `test/api/control.e2e.ts` | Pause, resume, interrupt, failure and retry, removing work |
+| `test/api/control.e2e.ts` | Pause and resume, one agent or all of them, interrupt, failure and retry, removing work |
 | `test/api/queue.e2e.ts` | The limit on running agents, and the queue behind it |
 | `test/api/heavy-commands.e2e.ts` | The commands of which only so many run at once, and how the others wait |
 | `test/api/restart.e2e.ts` | What survives a crash, and how each agent picks up again |

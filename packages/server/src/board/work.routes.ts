@@ -51,7 +51,10 @@ export interface BoardDesks {
   views: WorkViews;
 }
 
-/** `/api/work`: adding work, reading it, deciding at its gates and controlling its agent. */
+/**
+ * `/api/work`: adding work, reading it, deciding at its gates and controlling its agent. And
+ * `/api/agents`: controlling all agents at once.
+ */
 export class WorkRoutes extends Routes {
   constructor(
     private readonly desks: BoardDesks,
@@ -125,6 +128,24 @@ export class WorkRoutes extends Routes {
       '/api/work/:id/start-now',
       aboutWork,
       async (request): Promise<Work> => views.of(await controls.startNow(id(request.params))),
+    );
+
+    app.post(
+      '/api/agents/pause-all',
+      { config: { about: 'anywhere' } },
+      async (): Promise<{ work: Work[] }> => {
+        const paused = await controls.pauseAll();
+        return { work: paused.map((work) => views.of(work)) };
+      },
+    );
+
+    app.post(
+      '/api/agents/resume-all',
+      { config: { about: 'anywhere' } },
+      async (): Promise<{ work: Work[] }> => {
+        const resumed = await controls.resumeAll();
+        return { work: resumed.map((work) => views.of(work)) };
+      },
     );
 
     app.get('/api/work/:id/handoffs', (request): { handoffs: Handoff[] } => ({

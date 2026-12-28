@@ -118,6 +118,16 @@ export class TFlowApi {
     return this.http.post(`/api/work/${id}/resume`);
   }
 
+  /** Pauses every agent, and the work that waits for one. */
+  pauseAll(): Promise<void> {
+    return this.http.post('/api/agents/pause-all');
+  }
+
+  /** Resumes everything that is paused. */
+  resumeAll(): Promise<void> {
+    return this.http.post('/api/agents/resume-all');
+  }
+
   interrupt(id: string): Promise<Work> {
     return this.http.post(`/api/work/${id}/interrupt`);
   }

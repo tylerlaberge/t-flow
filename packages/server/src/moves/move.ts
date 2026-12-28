@@ -1,3 +1,4 @@
+import type { WorkState } from '@t-flow/contract';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
 import type { EntryRepository } from '../session/entry.repository.js';
@@ -47,6 +48,14 @@ export class Move {
     const record = this.parts.works.find(id);
     if (!record) throw new Refusal('not_found', `There is no work "${id}".`);
     return this.hold(record);
+  }
+
+  /**
+   * All the work that is in one of these states now, oldest first, to act on. Not that on hold: in a
+   * repository that is not ready nothing changes.
+   */
+  workIn(states: readonly WorkState[]): Work[] {
+    return this.parts.works.inStates(this.ready, states).map(({ id }) => this.work(id));
   }
 
   /** Puts a new piece of work on the board. */

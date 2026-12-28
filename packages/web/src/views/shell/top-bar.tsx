@@ -3,6 +3,7 @@ import { useStores } from '../../app/app-context';
 import { Icon } from '../../components/icon/icon';
 import { AppLink } from '../../components/link/app-link';
 import { AgentsMeter } from './agents-meter';
+import { AllAgents } from './all-agents';
 import { AttentionPill } from './attention-pill';
 import { Wordmark } from './wordmark';
 
@@ -42,6 +43,7 @@ export const TopBar = observer(function TopBar() {
       </nav>
       <span className="tf-topbar__spacer" />
       <AgentsMeter />
+      <AllAgents />
       <AttentionPill />
       <button
         className="tf-btn tf-btn--chrome"

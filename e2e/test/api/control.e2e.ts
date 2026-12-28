@@ -92,6 +92,220 @@ test.describe('resuming', () => {
   });
 });
 
+test.describe('pausing work that is queued', () => {
+  test.use({ agentLimit: 1 });
+
+  test('takes it out of the queue until it is resumed, and the next moves up', async ({
+    api,
+    works,
+  }) => {
+    await works.add('Rate-limit the events API per API key');
+    const second = await works.add('CSV export for the delivery log');
+    const third = await works.add('Bump Node to 22');
+
+    const paused = await api.pause(second.id);
+
+    expect(paused).toMatchObject({ state: 'paused', queuePosition: null });
+    expect((await api.work(third.id)).queuePosition).toBe(1);
+  });
+
+  test('lets it begin as it would have, once it is resumed and an agent is free', async ({
+    api,
+    works,
+    agents,
+  }) => {
+    const first = await works.add('Rate-limit the events API per API key');
+    const second = await works.add('CSV export for the delivery log');
+    await api.pause(second.id);
+    await agents.of(first).handsOver({ title: 'Plan written' });
+    expect((await api.work(second.id)).state).toBe('paused');
+
+    const resumed = await api.resume(second.id);
+
+    expect(resumed).toMatchObject({ state: 'working', step: 'Write the plan' });
+    const [told, ...more] = await agents.of(second).told();
+    expect(told).toContain('CSV export for the delivery log');
+    expect(more).toEqual([]);
+  });
+});
+
+// Pause all is one press for "stop everything". It pauses each piece of work that an agent is on or
+// waits for, as if each had been paused by hand. It is no mode: what is added or approved after it
+// starts as always, and any one of them can be resumed alone.
+
+test.describe('pausing every agent at once', () => {
+  test('pauses each that works, and each that asks, where it was', async ({
+    api,
+    works,
+    agents,
+  }) => {
+    const working = await works.addAt('Implement');
+    const asking = await works.add('CSV export for the delivery log');
+    await agents.of(asking).asks('Which delimiter?', ['Comma', 'Tab']);
+
+    const paused = await api.pauseAll();
+
+    expect(paused.map(({ id, state, step }) => [id, state, step])).toEqual([
+      [working.id, 'paused', 'Implement'],
+      [asking.id, 'paused', 'Write the plan'],
+    ]);
+    expect((await api.listWork()).map(({ state }) => state)).toEqual(['paused', 'paused']);
+    expect((await api.project()).agents.running).toBe(0);
+    for (const work of paused) {
+      expect(work.live).toContain('You paused it');
+      await expect(agents.of(work).says('Still going.')).rejects.toMatchObject({
+        code: 'not_working',
+      });
+    }
+  });
+
+  test('leaves the rest as it is: gates, failures, finished work', async ({
+    api,
+    works,
+    agents,
+  }) => {
+    await works.finish(await works.add('Bump Node to 22', { flow: 'quick-fix' }));
+    await works.addAt('Approve the plan');
+    const failed = await works.add('CSV export for the delivery log');
+    await agents.of(failed).fails('API error 529: overloaded.');
+    const before = await api.listWork();
+
+    expect(await api.pauseAll()).toEqual([]);
+
+    expect(await api.listWork()).toEqual(before);
+  });
+
+  test('is no mode: work that is added after it, or approved, starts as always', async ({
+    api,
+    works,
+  }) => {
+    const gate = await works.addAt('Approve the plan');
+    await works.add('CSV export for the delivery log');
+    await api.pauseAll();
+
+    const approved = await api.approve(gate.id);
+    const added = await works.add('Bump Node to 22');
+
+    expect(approved).toMatchObject({ state: 'working', step: 'Write the tests first' });
+    expect(added.state).toBe('working');
+  });
+
+  test('reaches the agents of every repository, and leaves work on hold as it is', async ({
+    api,
+    works,
+    ledger,
+  }) => {
+    const mine = await works.add('Rate-limit the events API per API key');
+    const gone = await ledger.works.add('Round half to even in the trial balance');
+    expect((await api.pauseAll()).map(({ id }) => id)).toEqual([mine.id, gone.id]);
+    expect((await api.resumeAll()).map(({ id }) => id)).toEqual([mine.id, gone.id]);
+    await ledger.project.deleteLocalCopy();
+    await expect
+      .poll(async () => (await api.repositories()).map(({ standing }) => standing))
+      .toEqual(['ready', 'not-there']);
+
+    expect((await api.pauseAll()).map(({ id }) => id)).toEqual([mine.id]);
+
+    expect((await api.work(gone.id)).state).toBe('working');
+  });
+
+  test('holds after a restart', async ({ api, works, server }) => {
+    await works.add('Rate-limit the events API per API key');
+    await works.add('CSV export for the delivery log');
+    await api.pauseAll();
+
+    await server.crashAndRestart();
+
+    expect((await api.listWork()).map(({ state }) => state)).toEqual(['paused', 'paused']);
+    expect((await api.project()).agents.running).toBe(0);
+  });
+
+  test.describe('while work is queued', () => {
+    test.use({ agentLimit: 1 });
+
+    test('pauses that too: none starts in the place that came free', async ({
+      api,
+      works,
+      agents,
+    }) => {
+      const running = await works.add('Rate-limit the events API per API key');
+      const queued = await works.add('CSV export for the delivery log');
+
+      const paused = await api.pauseAll();
+
+      expect(paused.map(({ id }) => id)).toEqual([running.id, queued.id]);
+      expect((await api.listWork()).map(({ state }) => state)).toEqual(['paused', 'paused']);
+      expect(await agents.of(queued).told()).toEqual([]);
+      expect((await api.project()).agents).toEqual({ limit: 1, running: 0, queued: 0 });
+    });
+  });
+});
+
+test.describe('resuming all that is paused', () => {
+  test('sets each agent going where it was, and one that asked asks again', async ({
+    api,
+    works,
+    agents,
+  }) => {
+    const working = await works.addAt('Implement');
+    const asking = await works.add('CSV export for the delivery log');
+    await agents.of(asking).asks('Which delimiter?', ['Comma', 'Tab']);
+    await api.pauseAll();
+
+    const resumed = await api.resumeAll();
+
+    expect(resumed.map(({ id, state }) => [id, state])).toEqual([
+      [working.id, 'working'],
+      [asking.id, 'asking'],
+    ]);
+    expect(await agents.of(working).lastTold()).toContain('paused');
+    expect((await api.work(asking.id)).question?.question).toBe('Which delimiter?');
+  });
+
+  test('takes in what was paused by hand before', async ({ api, works }) => {
+    const byHand = await works.add('Rate-limit the events API per API key');
+    await api.pause(byHand.id);
+    const other = await works.add('CSV export for the delivery log');
+    await api.pauseAll();
+
+    const resumed = await api.resumeAll();
+
+    expect(resumed.map(({ id }) => id)).toEqual([byHand.id, other.id]);
+  });
+
+  test('changes nothing when nothing is paused', async ({ api, works }) => {
+    await works.add('Rate-limit the events API per API key');
+    await works.addAt('Approve the plan');
+    const before = await api.listWork();
+
+    expect(await api.resumeAll()).toEqual([]);
+
+    expect(await api.listWork()).toEqual(before);
+  });
+
+  test.describe('with fewer places than work', () => {
+    test.use({ agentLimit: 1 });
+
+    test('gives the places to the oldest, and the rest wait in the queue', async ({
+      api,
+      works,
+    }) => {
+      const first = await works.add('Rate-limit the events API per API key');
+      const second = await works.add('CSV export for the delivery log');
+      const third = await works.add('Bump Node to 22');
+      await api.pauseAll();
+
+      const resumed = await api.resumeAll();
+
+      expect(resumed.map(({ id, state, queuePosition }) => [id, state, queuePosition])).toEqual([
+        [first.id, 'working', null],
+        [second.id, 'queued', 1],
+        [third.id, 'queued', 2],
+      ]);
+    });
+  });
+});
+
 test.describe('interrupting', () => {
   test('stops what the agent is doing and waits for the human’s next message', async ({
     api,
