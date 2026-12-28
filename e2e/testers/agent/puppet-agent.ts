@@ -141,6 +141,11 @@ export class PuppetAgent {
     return this.act({ act: 'stop' });
   }
 
+  /** Works again by itself after it stopped, as when a command it left running has ended. */
+  goesOn(): Promise<void> {
+    return this.act({ act: 'go-on' });
+  }
+
   /** Stops with an error it cannot recover from. */
   fails(message: string): Promise<void> {
     return this.act({ act: 'fail', message });

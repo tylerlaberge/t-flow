@@ -14,6 +14,13 @@ import type {
 // these three classes: a runtime that starts agents, a session to speak to one, and a listener
 // that hears what it reports. Claude fits it through the Agent SDK, and a puppet fits it for tests.
 
+/** What the shell of an agent is given besides what the server itself has. */
+export interface AgentShell {
+  environment: Record<string, string>;
+  /** A file of shell commands that is read before each command the agent runs. */
+  startup: string;
+}
+
 /** The work an agent is started on, and the worktree it works in. */
 export interface AgentAssignment {
   /** The id of the piece of work. */
@@ -28,6 +35,8 @@ export interface AgentAssignment {
    * count starts again when an agent is picked up goes on from here, so that `used` stays a total.
    */
   usage: Usage;
+  /** Left out when there is nothing to give. */
+  shell?: AgentShell | undefined;
 }
 
 /** A file T-Flow keeps that an agent may read: an attachment of the work, or of a message. */
@@ -134,9 +143,12 @@ export abstract class AgentListener {
   /**
    * The agent ended its turn without handing over, and has nothing more to read. A runtime
    * does not report the end of a turn that T-Flow itself cut short with `interrupt`, nor one
-   * that is followed at once by something T-Flow already told the agent.
+   * that is followed at once by something T-Flow already told the agent, nor one after which the
+   * agent waits for something it started itself.
    */
   abstract stopped(): Promise<void>;
+  /** The agent works again without having been told anything: what it had started has ended. */
+  abstract wentOn(): Promise<void>;
   /** The agent stopped with an error it cannot recover from. */
   abstract failed(message: string): Promise<void>;
   /**

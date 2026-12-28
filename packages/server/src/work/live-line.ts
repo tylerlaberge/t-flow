@@ -1,4 +1,4 @@
-import type { Handoff } from '@t-flow/contract';
+import type { Handoff, HeavyCommand, HeavyCount } from '@t-flow/contract';
 import { FlowCourse } from '../flows/flow-course.js';
 import type { WorkRecord } from './work-record.js';
 
@@ -8,6 +8,13 @@ export interface PlacesNow {
   limit: number;
 }
 
+/** The heavy commands of the work, and how many run over all agents: what one waits for. */
+export interface HeavyNow {
+  own: HeavyCommand[];
+  /** `null`: no command is heavy. */
+  all: HeavyCount | null;
+}
+
 /** The one line a piece of work says about what is happening to it now. */
 export class LiveLine {
   constructor(
@@ -15,6 +22,7 @@ export class LiveLine {
     /** What was handed over for the open gate, if the work waits at one. */
     private readonly handoff: Handoff | null,
     private readonly places: PlacesNow,
+    private readonly heavy: HeavyNow,
   ) {}
 
   get text(): string | null {
@@ -23,7 +31,7 @@ export class LiveLine {
       case 'queued':
         return `Starts when an agent is free. ${this.places.running} of ${this.places.limit} are running.`;
       case 'working':
-        return this.work.command ?? this.work.said;
+        return this.turnWaitedFor ?? this.work.command ?? this.work.said;
       case 'waiting':
         return this.handoff ? (this.handoff.brief ?? this.handoff.title) : this.guidance;
       case 'asking':
@@ -43,6 +51,15 @@ export class LiveLine {
         return unknown;
       }
     }
+  }
+
+  /** What the agent waits for, when it cannot go on before a heavy command has had its turn. */
+  private get turnWaitedFor(): string | null {
+    const { own, all } = this.heavy;
+    const waiting = own.find((command) => command.state === 'waiting');
+    if (!waiting || !all) return null;
+    const verb = all.running === 1 ? 'is' : 'are';
+    return `Waits for a turn to run ${waiting.command}. ${all.running} of ${all.limit} ${verb} running.`;
   }
 
   /** What the human is to do at a step of their own with nothing handed over. */

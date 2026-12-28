@@ -58,6 +58,10 @@ export class RecordingListener extends AgentListener {
     return question;
   }
 
+  async wentOn(): Promise<void> {
+    this.heard.push('went on');
+  }
+
   async stopped(): Promise<void> {
     this.heard.push('stopped');
   }

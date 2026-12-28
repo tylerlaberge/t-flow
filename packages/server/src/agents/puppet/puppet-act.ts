@@ -59,7 +59,11 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     options: z.array(z.string()).optional(),
   }),
   z.object({ act: z.literal('run-with'), model: Words }),
+  /** Really run a command, in a shell like the one Claude has. */
+  z.object({ act: z.literal('shell'), command: Words }),
   z.object({ act: z.literal('stop') }),
+  /** Work again unasked, after a stop: the one act of an agent that is not in its turn. */
+  z.object({ act: z.literal('go-on') }),
   z.object({ act: z.literal('fail'), message: Words }),
   z.object({
     act: z.literal('usage'),

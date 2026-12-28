@@ -34,6 +34,11 @@ export class TFlowFolder {
     return this.path('state', 'server.json');
   }
 
+  /** The programs that stand in for heavy commands. */
+  get heavy(): string {
+    return this.path('state', 'heavy');
+  }
+
   get worktrees(): string {
     return this.path('worktrees');
   }

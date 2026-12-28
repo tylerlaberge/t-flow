@@ -76,7 +76,7 @@ test.describe('a heavy command', () => {
 
     checks.end('unit', 3);
 
-    await expect.poll(() => works.file(work, 'said.txt')).toBe('checked unit\nexit 3\n');
+    await expect.poll(() => works.written(work, 'said.txt')).toBe('checked unit\nexit 3\n');
   });
 
   test('says that it waits, to the agent that reads its output', async ({
@@ -92,7 +92,7 @@ test.describe('a heavy command', () => {
     await agents.of(second).shell('check all types 2> said.txt');
 
     await expect
-      .poll(() => works.file(second, 'said.txt'))
+      .poll(() => works.written(second, 'said.txt'))
       .toBe('T-Flow: waiting for a turn to run "check all types" (1 of 1 running).\n');
   });
 });
@@ -107,7 +107,7 @@ test.describe('however an agent starts a heavy command', () => {
     const first = await works.add('Rate-limit the events API per API key');
     const second = await works.add('CSV export for the delivery log');
     await agents.of(first).shell('(check all unit > unit.log 2>&1 &) ; echo started > said.txt');
-    await expect.poll(() => works.file(first, 'said.txt')).toBe('started\n');
+    await expect.poll(() => works.written(first, 'said.txt')).toBe('started\n');
     await expect.poll(() => checks.running()).toEqual(['unit']);
 
     await agents.of(second).shell('check all types');
@@ -141,6 +141,33 @@ test.describe('however an agent starts a heavy command', () => {
 
     await expect.poll(() => checks.running()).toEqual(['everything', 'unit']);
     expect((await api.project()).heavy).toEqual({ limit: 1, running: 1, waiting: 0 });
+  });
+});
+
+test.describe('the words of a heavy command', () => {
+  test('reach the program as the agent wrote them', async ({ works, agents, checks }) => {
+    const work = await works.add('Rate-limit the events API per API key');
+
+    await agents.of(work).shell(`check all 'the "unit" tests, $HOME and *'`);
+
+    await expect.poll(() => checks.running()).toEqual(['the "unit" tests, $HOME and *']);
+  });
+
+  test.describe('when the settings name two of one program', () => {
+    test.use({ heavy: { limit: 1, commands: ['check all', 'check one'] } });
+
+    test('are matched against both', async ({ api, works, agents, checks }) => {
+      const first = await works.add('Rate-limit the events API per API key');
+      const second = await works.add('CSV export for the delivery log');
+      await agents.of(first).shell('check one file');
+      await expect.poll(() => checks.running()).toEqual(['file']);
+
+      await agents.of(second).shell('check all types');
+
+      await expect
+        .poll(async () => (await api.project()).heavy)
+        .toEqual({ limit: 1, running: 1, waiting: 1 });
+    });
   });
 });
 
@@ -338,7 +365,7 @@ test.describe('when the server goes', () => {
     await server.crashAndRestart();
     checks.end('unit');
 
-    await expect.poll(() => works.file(work, 'said.txt')).toBe('checked unit\nexit 0\n');
+    await expect.poll(() => works.written(work, 'said.txt')).toBe('checked unit\nexit 0\n');
   });
 
   test('one that waits ends without having run, so that they do not all start at once', async ({
@@ -357,7 +384,7 @@ test.describe('when the server goes', () => {
 
     await server.crashAndRestart();
 
-    await expect.poll(() => works.file(second, 'said.txt')).toContain('exit 75');
+    await expect.poll(() => works.written(second, 'said.txt')).toContain('exit 75');
     expect(await works.file(second, 'said.txt')).toContain(
       'T-Flow stopped before "check all types" had its turn. It has not run.',
     );

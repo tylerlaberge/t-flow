@@ -3,6 +3,7 @@ import { Refusal } from '../../errors/refusal.js';
 import type { IdGenerator } from '../../system/id-generator.js';
 import { type AgentListener, AgentSession } from '../agent-runtime.js';
 import type { PuppetAct } from './puppet-act.js';
+import type { PuppetShell } from './puppet-shell.js';
 
 /** What an act gives back to the test that asked for it. */
 export type PuppetActResult =
@@ -22,6 +23,7 @@ export class PuppetAgent extends AgentSession {
     work: string,
     /** The id of the model it says it runs with, as it begins its first turn. */
     private readonly model: string,
+    private readonly shell: PuppetShell,
     private readonly listener: AgentListener,
     private readonly ids: IdGenerator,
     /** Called when the agent is ended, so that its runtime forgets it. */
@@ -54,6 +56,11 @@ export class PuppetAgent extends AgentSession {
 
   /** Does one thing a test asks of it, as Claude would report doing it. */
   async perform(act: PuppetAct): Promise<PuppetActResult> {
+    if (act.act === 'go-on') {
+      this.inTurn = true;
+      await this.listener.wentOn();
+      return {};
+    }
     if (!this.inTurn) {
       throw new Refusal('not_working', 'This agent is not working: it acts only in its turn.');
     }
@@ -126,6 +133,9 @@ export class PuppetAgent extends AgentSession {
         return {};
       case 'run-with':
         await this.listener.runsWith(act.model);
+        return {};
+      case 'shell':
+        await this.shell.start(act.command);
         return {};
       case 'stop':
         await this.endingTheTurn(() => this.listener.stopped());

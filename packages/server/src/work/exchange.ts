@@ -83,6 +83,13 @@ export class Exchange {
     this.standing.become('asking');
   }
 
+  /** The agent went on without the reply it was waiting for. */
+  needsNoReply(): void {
+    if (!this.standing.is('asking') || this.record.question?.kind !== 'reply') return;
+    this.record.question = null;
+    this.standing.become('working');
+  }
+
   /** The question the work waits on. */
   openQuestion(): OpenQuestion {
     if (!this.record.question) {

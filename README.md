@@ -136,6 +136,9 @@ agents:
   limit: 4                   # how many agents run at once
   permissions: auto          # what an agent may do without asking you: see below
   # model: claude-sonnet-5-6 # the model agents run with. Left out: Claude Code's own default
+  # heavy:                   # commands that take turns. Left out: none does
+  #   limit: 2
+  #   commands: [npm test, npm run build]
 worktrees:
   directory: .t-flow/worktrees
 ```
@@ -150,6 +153,25 @@ worktrees:
 | `bypass`       | Everything, with no check at all                                               |
 
 Whatever the setting, an agent's own questions to you still reach you.
+
+### Heavy commands
+
+Agents themselves cost the machine little. What fills it are the builds and the test suites they
+run. Name those under `heavy`, and only `limit` of them run at once, over all agents and one at a
+time for each. The others wait for their turn, in the order they asked, so more agents can work
+side by side.
+
+- A command is the name of a program and any first arguments that make it heavy: `npm test` covers
+  `npm test -- --watch`, and `npm` alone covers all that npm does.
+- It is recognized however an agent starts it: straight, in the background or from a script. Only
+  a program called by its whole path is not.
+- What a heavy command starts itself belongs to its turn.
+- A turn lasts until the command ends. Do not name one that starts a server and stays up.
+- When T-Flow stops, a command that runs goes on, and one that waits ends with exit code 75
+  without having run.
+
+The bar along the bottom shows how many run and wait, as `heavy 2/2 · 1 waiting`, and a piece of
+work whose agent waits says so.
 
 T-Flow keeps its own state in `.t-flow/state`, which git ignores. Commit `flows.yaml` and
 `settings.yaml` to share them with your team.

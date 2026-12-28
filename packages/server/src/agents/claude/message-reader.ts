@@ -251,6 +251,11 @@ export class MessageReader {
             model: message.model,
           },
         ];
+      case 'background_tasks_changed':
+        // An ambient task is Claude Code's own, and no reason for the agent to wait.
+        return [
+          { kind: 'runs-behind', count: message.tasks.filter((task) => !task.ambient).length },
+        ];
       case 'model_refusal_fallback':
         // A fallback that is local answers for a subagent alone: the agent's own model stays.
         return message.scope === 'local'

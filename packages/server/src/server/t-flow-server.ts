@@ -29,6 +29,9 @@ import { Issues } from '../github/issues.js';
 import { PullRequests } from '../github/pull-requests.js';
 import { HandoffRepository } from '../handoffs/handoff.repository.js';
 import { Handoffs } from '../handoffs/handoffs.js';
+import { HeavyRoutes } from '../heavy/heavy.routes.js';
+import { HeavyPrograms } from '../heavy/heavy-programs.js';
+import { HeavyTurns } from '../heavy/heavy-turns.js';
 import { ErrorReplies } from '../http/error-replies.js';
 import { HttpServer } from '../http/http-server.js';
 import { Input } from '../http/input.js';
@@ -95,6 +98,7 @@ export class TFlowServer {
     private readonly agents: AgentPool,
     private readonly flows: FlowsFile,
     private readonly plan: PlanGauge,
+    private readonly heavy: HeavyTurns,
     private readonly database: Database,
   ) {}
 
@@ -126,6 +130,11 @@ export class TFlowServer {
     const checks = new StartupChecks(runtime, github, worktrees, limit);
     const takeover = new Takeover();
     const plan = new PlanGauge();
+    const heavy = new HeavyTurns(settings.agents.heavy);
+    const heavyPrograms = new HeavyPrograms(settings.agents.heavy, {
+      folder: folder.heavy,
+      serverFile: folder.serverFile,
+    });
     const project = new ProjectSummary({
       repository,
       baseBranch,
@@ -134,13 +143,14 @@ export class TFlowServer {
       works,
       usage,
       plan,
+      heavy,
       checks,
       takeover,
       clock,
     });
 
     const modelChoice = new ModelChoice(settings.agents.model);
-    const views = new WorkViews(works, handoffs, attachments, modelChoice, limit);
+    const views = new WorkViews(works, handoffs, attachments, modelChoice, heavy, limit);
     const stream = new EventStream(ids);
     const announcer = new Announcer(stream, works, views, mailbox, project);
     // Agents are told what moves decide, and their reports are moves: each needs the other.
@@ -148,6 +158,7 @@ export class TFlowServer {
       runtime,
       works,
       modelChoice,
+      heavyPrograms,
       (work) => new AgentReports(work, reportParts),
       log,
     );
@@ -205,23 +216,26 @@ export class TFlowServer {
       ),
       new AttachmentRoutes(new AttachmentDesk(moves, works, attachments, uploads), files, input),
       new EventRoutes(stream, input),
+      new HeavyRoutes(heavy, input),
       ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
     ];
     const errors = new ErrorReplies(log);
     const http = new HttpServer(routes, errors, new WebApp(errors), new OwnAddress());
 
-    await Promise.all([checks.make(), baseBranch.read()]);
+    await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write()]);
     await new Restoration(moves, works, takeover).restore();
     flows.follow((reading) => announcer.flowsChanged(reading));
     plan.follow(runtime, () => announcer.projectIfChanged());
+    heavy.follow((works) => announcer.heavyMoved(works));
     const url = await http.listen(port);
-    return new TFlowServer(url, http, agents, flows, plan, database);
+    return new TFlowServer(url, http, agents, flows, plan, heavy, database);
   }
 
   /** Stops serving, and ends every agent with the server. What they were doing is saved already. */
   async stop(): Promise<void> {
     this.flows.close();
     this.plan.stop();
+    this.heavy.close();
     await this.http.close();
     await this.agents.stopAll();
     this.database.close();
@@ -235,6 +249,7 @@ export class TFlowServer {
       permissions: served.settings.agents.permissions,
       plugin: new PluginRoot(import.meta.dirname).find(),
       readable: [served.folder.files],
+      heavy: served.settings.agents.heavy,
     };
     return new ClaudeRuntime(setup, machine, served.repository.root);
   }

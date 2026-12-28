@@ -113,6 +113,10 @@ export class AgentReports extends AgentListener {
     return this.parts.moves.make((move) => move.work(this.work).agentStopped());
   }
 
+  wentOn(): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).agentWentOn());
+  }
+
   failed(message: string): Promise<void> {
     return this.parts.moves.make((move) => move.work(this.work).fail(message));
   }

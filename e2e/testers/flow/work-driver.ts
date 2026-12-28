@@ -46,6 +46,11 @@ export class WorkDriver {
     return readFile(join(worktree, pathInWorktree), 'utf8');
   }
 
+  /** What a file of the worktree says by now, for a test that waits for it. Empty until it is there. */
+  async written(work: Pick<Work, 'id'>, pathInWorktree: string): Promise<string> {
+    return this.file(work, pathInWorktree).catch(() => '');
+  }
+
   /** The one piece of work there is: for a test that added it through the app. */
   async theOnly(): Promise<Work> {
     const [work, ...others] = await this.api.listWork();

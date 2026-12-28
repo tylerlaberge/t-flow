@@ -6,6 +6,7 @@ import { UsageMeter } from '../../components/meter/usage-meter';
 export const StatusBar = observer(function StatusBar() {
   const { link, shell } = useStores();
   const usage = shell.usageToday;
+  const heavy = shell.heavyCommands;
   return (
     <footer className="tf-status">
       <span className={link.isLost ? 'tf-status__item is-lost' : 'tf-status__item'}>
@@ -18,6 +19,16 @@ export const StatusBar = observer(function StatusBar() {
           <UsageMeter level={level} />
         </span>
       ))}
+      {heavy && (
+        <output
+          className="tf-status__item"
+          aria-label="Heavy commands"
+          title="Heavy commands that run now, of all agents, against the limit of your settings"
+        >
+          heavy <b>{heavy.reading}</b>
+          {heavy.waiting && ` · ${heavy.waiting}`}
+        </output>
+      )}
       {usage && !link.isLost && (
         <span className="tf-status__item tf-status__item--wide">
           today <b>{usage.tokens}</b> tokens · <b>{usage.cost}</b>

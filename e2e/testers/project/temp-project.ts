@@ -200,8 +200,9 @@ export class TempProject {
     await writeFile(file, JSON.stringify(state, null, 2));
   }
 
+  /** Tries again for a moment: a command that an agent left running may still write a last file. */
   remove(): Promise<void> {
-    return rm(this.root, { recursive: true, force: true });
+    return rm(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 
   private async makeRepository(): Promise<void> {

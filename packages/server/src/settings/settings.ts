@@ -7,6 +7,14 @@ export type RuntimeName = 'claude' | 'puppet';
  */
 export type Permissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 
+/** The commands that fill the machine, such as a build or a test suite. */
+export interface HeavySetting {
+  /** How many of them may run at once, over all agents. */
+  limit: number;
+  /** How each begins: a program, and any first arguments that make it heavy. `npm test`. */
+  commands: string[];
+}
+
 /** A repository's settings, with every default filled in. */
 export interface Settings {
   agents: {
@@ -16,6 +24,8 @@ export interface Settings {
     /** The model a Claude agent uses. `null`: the one Claude Code picks. */
     model: string | null;
     permissions: Permissions;
+    /** `null`: no command is heavy, and none waits for another. */
+    heavy: HeavySetting | null;
   };
   worktrees: {
     /** The folder each piece of work gets its worktree under, as a whole path. */

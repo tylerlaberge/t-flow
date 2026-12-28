@@ -26,11 +26,14 @@ export class Announcer {
     for (const work of news.queues) {
       this.stream.publish({ type: 'session', data: { work, queued: this.mailbox.queuedOf(work) } });
     }
-    for (const id of news.works) {
-      const work = this.works.find(id);
-      if (work) this.stream.publish({ type: 'work', data: this.views.of(work) });
-    }
+    this.tellWorks(news.works);
     for (const id of news.removed) this.stream.publish({ type: 'removed', data: { id } });
+    this.projectIfChanged();
+  }
+
+  /** Tells that the heavy commands of these pieces of work moved, which no move is behind. */
+  heavyMoved(works: Iterable<string>): void {
+    this.tellWorks(works);
     this.projectIfChanged();
   }
 
@@ -45,5 +48,12 @@ export class Announcer {
     if (told === this.lastProject) return;
     this.lastProject = told;
     this.stream.publish({ type: 'project', data: project });
+  }
+
+  private tellWorks(ids: Iterable<string>): void {
+    for (const id of ids) {
+      const work = this.works.find(id);
+      if (work) this.stream.publish({ type: 'work', data: this.views.of(work) });
+    }
   }
 }

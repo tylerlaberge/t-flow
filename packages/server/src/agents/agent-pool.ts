@@ -1,4 +1,5 @@
 import type { WorkRepository } from '../board/work.repository.js';
+import type { HeavyPrograms } from '../heavy/heavy-programs.js';
 import type { ModelChoice } from '../models/model-choice.js';
 import type { Log } from '../system/log.js';
 import type { AgentOrder } from '../work/follow-ups.js';
@@ -17,6 +18,7 @@ export class AgentPool {
     private readonly runtime: AgentRuntime,
     private readonly works: WorkRepository,
     private readonly modelChoice: ModelChoice,
+    private readonly heavy: Pick<HeavyPrograms, 'shellOf'>,
     /** Who hears what the agent of a piece of work reports. */
     private readonly listenerOf: (work: string) => AgentListener,
     private readonly log: Log,
@@ -90,7 +92,8 @@ export class AgentPool {
     const { title, usage } = record;
     const worktree = record.worktree;
     const model = this.modelChoice.of(record).asked;
-    const assignment = { work, title, worktree, model, usage };
+    const shell = this.heavy.shellOf(work);
+    const assignment = { work, title, worktree, model, usage, shell };
     const listener = this.listenerOf(work);
     const session =
       record.agentReference === null

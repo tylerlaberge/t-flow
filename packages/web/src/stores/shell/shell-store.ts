@@ -113,6 +113,16 @@ export class ShellStore {
     ].filter((level) => level !== null);
   }
 
+  /** How many heavy commands run at once, and how many wait. `null`: nothing limits them. */
+  get heavyCommands(): { reading: string; waiting: string | null } | null {
+    const heavy = this.stores.project.project?.heavy;
+    if (!heavy || this.stores.link.isLost) return null;
+    return {
+      reading: `${heavy.running}/${heavy.limit}`,
+      waiting: heavy.waiting > 0 ? `${heavy.waiting} waiting` : null,
+    };
+  }
+
   /** What was restored, while the server says so and the human has not dismissed it. */
   get restored(): RestoredReport | null {
     const { project } = this.stores.project;

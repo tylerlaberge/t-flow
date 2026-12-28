@@ -1,5 +1,6 @@
 import { type Project, type Usage, VERSION } from '@t-flow/contract';
 import type { WorkRepository } from '../board/work.repository.js';
+import type { HeavyTurns } from '../heavy/heavy-turns.js';
 import type { Clock } from '../system/clock.js';
 import { Headcount } from '../work/headcount.js';
 import type { BaseBranch } from '../workspace/base-branch.js';
@@ -20,6 +21,7 @@ export interface ProjectParts {
   works: WorkRepository;
   usage: UsageRepository;
   plan: PlanGauge;
+  heavy: Pick<HeavyTurns, 'count'>;
   checks: StartupChecks;
   takeover: Takeover;
   clock: Clock;
@@ -52,6 +54,7 @@ export class ProjectSummary {
       checks: checks.all,
       usageToday: this.usageToday(),
       planUsage: this.parts.plan.usage,
+      heavy: this.parts.heavy.count,
       startedAt: this.startedAt,
       restored: takeover.restored,
     };

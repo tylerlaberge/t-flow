@@ -7,6 +7,26 @@ import { ZodIssues } from '../errors/zod-issues.js';
 import type { TFlowFolder } from '../server/t-flow-folder.js';
 import type { Settings } from './settings.js';
 
+const HeavySchema = z.strictObject({
+  limit: z
+    .int({ error: 'must be a whole number of commands, 1 or more' })
+    .min(1, 'must be a whole number of commands, 1 or more')
+    .default(2),
+  commands: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(
+          /^\w[\w.+-]*(\s.*)?$/,
+          'must be the name of a program, not a path, and any first arguments: npm test',
+        )
+        .transform((command) => command.replaceAll(/\s+/g, ' ')),
+      { error: 'must list the commands that are heavy, such as npm test' },
+    )
+    .min(1, 'must name at least one command, such as npm test'),
+});
+
 const SettingsSchema = z
   .strictObject({
     agents: z
@@ -24,6 +44,7 @@ const SettingsSchema = z
             error: 'must be auto, accept-edits, ask or bypass',
           })
           .default('auto'),
+        heavy: HeavySchema.nullable().default(null),
       })
       .prefault({}),
     worktrees: z.strictObject({ directory: z.string().min(1).optional() }).prefault({}),
@@ -53,11 +74,18 @@ export class SettingsFile {
 
   /** The settings as lines a developer can read: `agents.limit: 4`. */
   describe(settings: Settings): string[] {
+    const { heavy } = settings.agents;
     return [
       `agents.runtime: ${settings.agents.runtime}`,
       `agents.limit: ${settings.agents.limit}`,
       `agents.model: ${settings.agents.model ?? "Claude Code's default"}`,
       `agents.permissions: ${settings.agents.permissions}`,
+      ...(heavy === null
+        ? ['agents.heavy: none']
+        : [
+            `agents.heavy.limit: ${heavy.limit}`,
+            `agents.heavy.commands: ${heavy.commands.join(', ')}`,
+          ]),
       `worktrees.directory: ${settings.worktrees.directory}`,
     ];
   }

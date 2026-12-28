@@ -171,7 +171,7 @@ test.describe('a real agent, when the server is killed', () => {
 });
 
 test.describe('two real agents, with room for one heavy command', () => {
-  test.use({ heavy: { limit: 1, commands: ['check all'] } });
+  test.use({ agentPermissions: 'auto', heavy: { limit: 1, commands: ['check all'] } });
 
   test('run theirs one after the other, and both finish', async ({ api, checks }) => {
     const first = await api.addWork({ description: 'Run a check', flow: 'check' });
@@ -190,6 +190,27 @@ test.describe('two real agents, with room for one heavy command', () => {
       await expect.poll(async () => (await api.work(id)).state, SLOW).toBe('waiting');
     }
     expect(next).not.toBe(running);
+  });
+});
+
+test.describe('a real agent that waits for a command it left running', () => {
+  test.use({ agentPermissions: 'auto', heavy: { limit: 1, commands: ['check all'] } });
+
+  test('stays where it was paused when the command ends, and hands over once resumed', async ({
+    api,
+    checks,
+  }) => {
+    const work = await api.addWork({ description: 'Run a check', flow: 'check' });
+    await expect.poll(() => checks.running().length, SLOW).toBe(1);
+    await expect.poll(async () => (await api.work(work.id)).context, SLOW).not.toBeNull();
+    await api.pause(work.id);
+
+    checks.end(checks.running()[0] ?? '');
+    await expect.poll(async () => (await api.project()).heavy?.running, SLOW).toBe(0);
+    expect((await api.work(work.id)).state).toBe('paused');
+
+    await api.resume(work.id);
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
   });
 });
 

@@ -1,6 +1,7 @@
 import type { Actor, Flow } from '../flows/flow.js';
 import type { WorkModel } from '../models/model.js';
 import type { Handoff } from './handoff.js';
+import type { HeavyCommand } from './heavy-command.js';
 import type { Question } from './question.js';
 
 /**
@@ -107,4 +108,6 @@ export interface Work {
   usage: Usage;
   /** How full the agent's context is. `null` until the agent has said it. */
   context: ContextUsage | null;
+  /** The heavy commands its agent has started, which run or wait for their turn. */
+  heavy: HeavyCommand[];
 }

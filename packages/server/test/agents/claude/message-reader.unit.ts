@@ -193,3 +193,20 @@ describe('a turn that goes wrong', () => {
     expect(only(reportsOf(recorded('notSignedIn')), 'said')).toEqual([]);
   });
 });
+
+test('what the agent left running in the background is counted, without what is Claude Code’s own', () => {
+  const shell = { task_id: 'b1', task_type: 'local_bash', description: 'npm test' };
+  const watcher = { task_id: 'b2', task_type: 'local_bash', description: 'git', ambient: true };
+  const changedTo = (tasks: (typeof shell)[]): SDKMessage => ({
+    type: 'system',
+    subtype: 'background_tasks_changed',
+    tasks,
+    uuid: '00000000-0000-4000-8000-000000000001',
+    session_id: 'session-1',
+  });
+
+  expect(reportsOf([changedTo([shell, watcher]), changedTo([watcher])])).toEqual([
+    { kind: 'runs-behind', count: 1 },
+    { kind: 'runs-behind', count: 0 },
+  ]);
+});

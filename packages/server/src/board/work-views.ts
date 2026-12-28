@@ -2,6 +2,7 @@ import type { Question, Work } from '@t-flow/contract';
 import type { Attachments } from '../attachments/attachments.js';
 import { FlowCourse } from '../flows/flow-course.js';
 import type { Handoffs } from '../handoffs/handoffs.js';
+import type { HeavyTurns } from '../heavy/heavy-turns.js';
 import type { ModelChoice } from '../models/model-choice.js';
 import { Headcount } from '../work/headcount.js';
 import { LiveLine, type PlacesNow } from '../work/live-line.js';
@@ -23,6 +24,7 @@ export class WorkViews {
     private readonly handoffs: Handoffs,
     private readonly attachments: Attachments,
     private readonly modelChoice: ModelChoice,
+    private readonly heavy: Pick<HeavyTurns, 'of' | 'count'>,
     /** How many agents may run at once. */
     private readonly limit: number,
   ) {}
@@ -41,6 +43,7 @@ export class WorkViews {
     const place = work.position === null ? null : new FlowCourse(work.flow).at(work.position);
     const handoff = work.gateHandoff === null ? null : this.handoffs.find(work.gateHandoff);
     const queued = board.queue.indexOf(work.id);
+    const heavy = this.heavy.of(work.id);
     return {
       id: work.id,
       title: work.title,
@@ -58,7 +61,7 @@ export class WorkViews {
       step: place?.step.name ?? null,
       steps: new Progress(work).steps,
       sentBack: work.sentBack,
-      live: new LiveLine(work, handoff, board.places).text,
+      live: new LiveLine(work, handoff, board.places, { own: heavy, all: this.heavy.count }).text,
       queuePosition: queued === -1 ? null : queued + 1,
       resumed: work.resumed,
       failure: work.failure,
@@ -71,6 +74,7 @@ export class WorkViews {
       model: { ...this.modelChoice.of(work), running: work.modelRunning },
       usage: work.usage,
       context: work.context,
+      heavy,
     };
   }
 

@@ -1,3 +1,4 @@
+import type { HeavyCount } from '../work/heavy-command.js';
 import type { Usage } from '../work/work.js';
 import type { PlanUsage } from './plan-usage.js';
 
@@ -22,6 +23,8 @@ export interface Project {
   usageToday: Usage;
   /** What is used of the Claude plan's limits. `null` without a plan, as with an API key. */
   planUsage: PlanUsage | null;
+  /** The heavy commands of every agent. `null`: the settings name none. */
+  heavy: HeavyCount | null;
   /** When this server started. It tells one server from the next, for as long as each runs. */
   startedAt: string;
   /** Set when this server took over work that an earlier one left. */

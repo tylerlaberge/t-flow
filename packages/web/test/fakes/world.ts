@@ -32,6 +32,7 @@ export class World {
       fiveHour: { percent: 28, resetsAt: minutesAgo(-180.5) },
       week: { percent: 40, resetsAt: null },
     },
+    heavy: null,
     startedAt: minutesAgo(90),
     restored: null,
   };

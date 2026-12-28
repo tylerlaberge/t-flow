@@ -1,6 +1,6 @@
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
-import type { Permissions as PermissionsSetting } from '../../settings/settings.js';
-import type { AgentAssignment } from '../agent-runtime.js';
+import type { HeavySetting, Permissions as PermissionsSetting } from '../../settings/settings.js';
+import type { AgentAssignment, AgentShell } from '../agent-runtime.js';
 import { Briefing } from './briefing.js';
 import type { Permissions } from './permissions.js';
 import { TFlowTools } from './t-flow-tools.js';
@@ -12,6 +12,8 @@ export interface ClaudeSetup {
   plugin: string | null;
   /** Folders outside its worktree that an agent may read: where T-Flow keeps attached files. */
   readable: string[];
+  /** The commands that wait for a turn. `null`: none does. */
+  heavy: HeavySetting | null;
 }
 
 /** The Claude Code session a process runs on: one Claude Code has to go on from, or a new one. */
@@ -33,8 +35,8 @@ export class ClaudeLaunch {
 
   /** The options of a process of the agent's, on this session and with these tools of T-Flow's. */
   options(session: SessionToRunOn, tools: TFlowTools): Options {
-    const { plugin, readable } = this.setup;
-    const { model } = this.assignment;
+    const { plugin, readable, heavy } = this.setup;
+    const { model, shell } = this.assignment;
     const mode = this.permissions.mode;
     return {
       cwd: this.assignment.worktree,
@@ -46,7 +48,7 @@ export class ClaudeLaunch {
       systemPrompt: {
         type: 'preset',
         preset: 'claude_code',
-        append: new Briefing(this.setup.permissions).text,
+        append: new Briefing(this.setup.permissions, heavy).text,
       },
       plugins: plugin === null ? [] : [{ type: 'local', path: plugin }],
       mcpServers: { [TFlowTools.SERVER]: tools.server },
@@ -56,8 +58,14 @@ export class ClaudeLaunch {
       // Where auto mode's check cannot run, the call is put to the human and not just refused.
       askWhenAutoModeCannotCheck: this.permissions.leavesItToAutoMode,
       canUseTool: this.permissions.decide,
+      ...(shell === undefined ? {} : { env: this.environmentWith(shell) }),
       thinking: { type: 'adaptive', display: 'summarized' },
       ...(session.exists ? { resume: session.id } : { sessionId: session.id }),
     };
+  }
+
+  /** Claude Code reads the file it finds in CLAUDE_ENV_FILE before each command of its shell. */
+  private environmentWith(shell: AgentShell): NonNullable<Options['env']> {
+    return { ...process.env, ...shell.environment, CLAUDE_ENV_FILE: shell.startup };
   }
 }

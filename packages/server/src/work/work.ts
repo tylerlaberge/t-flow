@@ -178,6 +178,11 @@ export class Work {
     this.exchange.awaitsReply(this.record.said ?? STOPPED_WITHOUT_A_WORD);
   }
 
+  /** The agent that had stopped works again by itself: nobody need reply to it any more. */
+  agentWentOn(): void {
+    this.exchange.needsNoReply();
+  }
+
   openQuestion(): OpenQuestion {
     return this.exchange.openQuestion();
   }

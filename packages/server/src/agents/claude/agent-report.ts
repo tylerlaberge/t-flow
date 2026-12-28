@@ -23,6 +23,8 @@ export type AgentReport =
   | { kind: 'tool-finished'; call: ToolCallFinished }
   | { kind: 'planned'; todos: Todo[] }
   | { kind: 'spent'; reading: UsageReading }
+  /** How many commands and subagents of the agent's now run in the background. */
+  | { kind: 'runs-behind'; count: number }
   /**
    * A turn of the agent's ended. `answered` are the ids of the messages the turn read;
    * `failure` says what went wrong, in words for a person, when the turn did not end well.

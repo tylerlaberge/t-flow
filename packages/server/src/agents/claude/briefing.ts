@@ -1,4 +1,4 @@
-import type { Permissions } from '../../settings/settings.js';
+import type { HeavySetting, Permissions } from '../../settings/settings.js';
 import { TFlowTools } from './t-flow-tools.js';
 
 /** What each permission setting means for how the agent should go about its work. */
@@ -17,7 +17,10 @@ const ON_PERMISSIONS: Record<Permissions, string> = {
  * messages.
  */
 export class Briefing {
-  constructor(private readonly permissions: Permissions) {}
+  constructor(
+    private readonly permissions: Permissions,
+    private readonly heavy: HeavySetting | null,
+  ) {}
 
   get text(): string {
     const tools = `the ${TFlowTools.SERVER} tools`;
@@ -28,6 +31,12 @@ export class Briefing {
       'Attach proof of what you did, with the handoff or with the attach tool as you go: a recording or a screenshot of the feature working, the log of a test run.',
       'When you need the human to decide something, ask with AskUserQuestion and wait for the answer. If you end your turn without handing over, the human is asked to reply to the last thing you said.',
       ON_PERMISSIONS[this.permissions],
+      ...(this.heavy === null ? [] : [this.onHeavyCommands(this.heavy)]),
     ].join('\n\n');
+  }
+
+  private onHeavyCommands({ limit, commands }: HeavySetting): string {
+    const names = commands.map((command) => `\`${command}\``).join(', ');
+    return `You share this machine with other agents, so the commands that fill it take turns. These are heavy: ${names}. Over all agents no more than ${limit} of them run at once, and one at a time of yours. Call them as you always would, by name: one that has no turn yet says so, waits, and then runs by itself. The wait counts towards the time limit of a Bash call, so run a heavy command in the background, and do other work until you are told that it ended. Do not start it again because it is slow to begin, and do not go around the wait by calling the program by its path. A turn lasts until its command ends, so leave none running that never does, such as a server. One that ends with exit code 75 has not run: run it again.`;
   }
 }

@@ -23,9 +23,19 @@ piece of work shows is the one its agent reports, which may be another.
 agent's own process, with no call to the model. The SDK does not promise the shape of the limits:
 `PlanLimits` reads what it knows and otherwise tells of none, so nothing else may depend on them.
 
+**Heavy commands take turns.** The settings name the commands that fill the machine and how many run
+at once. T-Flow does not read an agent's tool calls for them, since a script or a background job
+would slip by: `HeavyPrograms` puts a stand-in for each program first on the PATH of an agent's
+shell, and `take-turn` holds a connection to the server for as long as the real one runs. The
+connection is the turn, so `HeavyTurns` stores nothing and a killed command frees its place.
+
 **The server owns the agents.** Each piece of work gets a branch, a git worktree and one agent,
 run through the Claude Agent SDK. The Claude Code session that starts T-Flow only starts the
 server: it runs no agent itself, so agents outlive it and are picked up again after a restart.
+
+**An agent may wait for its own command.** One that ends its turn while something it started still
+runs in the background is at work, not stopped: Claude Code wakes it when that ends, and `Turns`
+tells such a turn from one T-Flow asked for. `WakeWatch` tells the human when it never wakes.
 
 **Every change is a move.** A human approves, an agent hands over, the server takes over what an
 earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one

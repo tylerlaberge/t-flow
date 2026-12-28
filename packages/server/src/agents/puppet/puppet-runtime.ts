@@ -9,6 +9,7 @@ import {
 } from '../agent-runtime.js';
 import { PuppetAgent } from './puppet-agent.js';
 import { PUPPET_MODELS } from './puppet-models.js';
+import { PuppetShell } from './puppet-shell.js';
 
 /**
  * Runs puppets in place of Claude, for the tests: every agent is one a test drives through the
@@ -61,9 +62,11 @@ export class PuppetRuntime extends AgentRuntime {
     return this.agents.get(work);
   }
 
-  private puppetFor({ work, model }: AgentAssignment, listener: AgentListener): PuppetAgent {
+  private puppetFor(assignment: AgentAssignment, listener: AgentListener): PuppetAgent {
+    const { work, model } = assignment;
     const forget = () => this.agents.delete(work);
-    const puppet = new PuppetAgent(work, this.idOf(model), listener, this.ids, forget);
+    const shell = new PuppetShell(assignment);
+    const puppet = new PuppetAgent(work, this.idOf(model), shell, listener, this.ids, forget);
     this.agents.set(work, puppet);
     return puppet;
   }

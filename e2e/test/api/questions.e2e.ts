@@ -227,6 +227,55 @@ test.describe('an agent that stops before its step is done', () => {
   });
 });
 
+test.describe('an agent that goes on by itself after it stopped', () => {
+  test('is at work again, and needs no reply', async ({ api, works, agents }) => {
+    const work = await works.addAt('Implement');
+    await agents.of(work).says('The checks run. I wait for them to end.');
+    await agents.of(work).stops();
+
+    await agents.of(work).goesOn();
+
+    expect(await api.work(work.id)).toMatchObject({
+      state: 'working',
+      needsYou: false,
+      step: 'Implement',
+      question: null,
+    });
+  });
+
+  test('can hand its step over', async ({ api, works, agents }) => {
+    const work = await works.addAt('Write the plan');
+    await agents.of(work).stops();
+    await agents.of(work).goesOn();
+
+    await agents.of(work).handsOver({ title: 'Plan: a bucket per API key' });
+
+    expect(await api.work(work.id)).toMatchObject({ state: 'waiting', step: 'Approve the plan' });
+  });
+
+  test('leaves a question open that it had asked', async ({ api, works, agents }) => {
+    const work = await works.addAt('Implement');
+    await agents.of(work).asks(QUESTION, OPTIONS);
+
+    await agents.of(work).goesOn();
+
+    expect(await api.work(work.id)).toMatchObject({
+      state: 'asking',
+      question: { kind: 'question', question: QUESTION },
+    });
+  });
+
+  test('stays paused when it was paused', async ({ api, works, agents }) => {
+    const work = await works.addAt('Implement');
+    await agents.of(work).stops();
+    await api.pause(work.id);
+
+    await agents.of(work).goesOn();
+
+    expect(await api.work(work.id)).toMatchObject({ state: 'paused' });
+  });
+});
+
 test.describe('what an agent cannot do while it waits for an answer', () => {
   test('go on working', async ({ works, agents }) => {
     const work = await works.addAt('Implement');

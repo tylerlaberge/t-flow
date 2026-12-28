@@ -23,6 +23,7 @@ import { TFlowTools } from './t-flow-tools.js';
 import { ToolLines } from './tool-lines.js';
 import { Turns } from './turns.js';
 import { UsageMeter } from './usage-meter.js';
+import { WakeWatch } from './wake-watch.js';
 import { WordsForAgent } from './words-for-agent.js';
 import { WorktreeBounds } from './worktree-bounds.js';
 
@@ -66,6 +67,9 @@ export class ClaudeAgent extends AgentSession {
 
   private readonly context: ContextGauge;
   private readonly turns = new Turns();
+  private readonly wakeWatch = new WakeWatch(
+    () => void this.line.add(() => this.heard(() => this.listener.stopped())),
+  );
   private readonly words = new WordsForAgent();
 
   constructor(
@@ -118,16 +122,20 @@ export class ClaudeAgent extends AgentSession {
     this.say(this.words.ofLateAnswer(question, answer, this.permissions.allows(answer)));
   }
 
+  /** Stops the turn that runs. An agent that waits for a command stays where it is, once told. */
   async interrupt(): Promise<void> {
-    if (!this.conversation || !this.turns.isRunning) return;
+    if (!this.conversation) return;
+    const isRunning = this.turns.isRunning;
+    this.wakeWatch.end();
     this.turns.cutShort();
-    await this.conversation.interrupt();
+    if (isRunning) await this.conversation.interrupt();
   }
 
   /** Ends the process. What it has reported so far is taken in first. */
   async stop(): Promise<void> {
     const conversation = this.conversation;
     this.conversation = null;
+    this.wakeWatch.end();
     if (conversation) this.processes.remove(conversation);
     conversation?.end();
     await this.line.add(async () => this.closeTheCount());
@@ -137,6 +145,7 @@ export class ClaudeAgent extends AgentSession {
   private say(text: string): void {
     const conversation = this.conversation ?? this.open();
     const id = this.machine.ids.uuid();
+    this.wakeWatch.end();
     this.turns.told(id);
     conversation.tell(id, text);
   }
@@ -179,6 +188,7 @@ export class ClaudeAgent extends AgentSession {
     if (this.conversation !== conversation) return;
     this.conversation = null;
     this.processes.remove(conversation);
+    this.wakeWatch.end();
     this.turns.forget();
     this.closeTheCount();
     if (NO_SUCH_SESSION.test(conversation.printed)) this.startOver();
@@ -212,6 +222,7 @@ export class ClaudeAgent extends AgentSession {
             `Claude Code did not load T-Flow's plugin from ${this.setup.plugin}.`,
           );
         }
+        await this.turnBegan();
         return this.runningWith(report.model);
       case 'changed-model':
         return this.runningWith(report.model);
@@ -228,6 +239,10 @@ export class ClaudeAgent extends AgentSession {
       case 'spent':
         await this.spent(report);
         return this.readContext(report);
+      case 'runs-behind':
+        this.turns.runsBehind(report.count);
+        if (report.count === 0) this.wakeWatch.nothingRuns();
+        return;
       case 'turn-ended':
         return this.turnEnded(report);
       default: {
@@ -269,14 +284,26 @@ export class ClaudeAgent extends AgentSession {
     else void this.context.moved(this.conversation);
   }
 
+  /** A turn began. One that began by itself is news, or is stopped again if T-Flow holds the agent. */
+  private async turnBegan(): Promise<void> {
+    const beginning = this.turns.began();
+    if (beginning === 'was-told') return;
+    this.wakeWatch.end();
+    if (beginning === 'woke') await this.listener.wentOn();
+    else await this.conversation?.interrupt();
+  }
+
   /**
    * A turn ended. T-Flow hears of it only when the agent now rests: not when T-Flow itself cut
-   * the turn short, and not when the agent was told more meanwhile, which it reads at once.
+   * the turn short, not when the agent was told more meanwhile, which it reads at once, and not
+   * when it waits for a command of its own. A failure is news even then.
    */
   private async turnEnded(report: Extract<AgentReport, { kind: 'turn-ended' }>): Promise<void> {
-    if (this.turns.ended(report.answered) !== 'rests') return;
-    if (report.failure === null) await this.listener.stopped();
-    else await this.listener.failed(report.failure);
+    const end = this.turns.ended(report.answered);
+    if (end !== 'rests' && end !== 'waits') return;
+    if (report.failure !== null) await this.listener.failed(report.failure);
+    else if (end === 'waits') this.wakeWatch.begin();
+    else await this.listener.stopped();
   }
 
   /** Tells T-Flow something. What T-Flow refuses of an agent's own account changes nothing here. */
