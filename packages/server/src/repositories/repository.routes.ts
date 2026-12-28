@@ -1,0 +1,61 @@
+import { isAbsolute } from 'node:path';
+import type { KnownRepository, OpenedRepository } from '@t-flow/contract';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { CannotStart } from '../errors/cannot-start.js';
+import { Refusal } from '../errors/refusal.js';
+import type { Input } from '../http/input.js';
+import { Routes } from '../http/routes.js';
+import type { Openings } from './openings.js';
+import type { Repositories } from './repositories.js';
+
+const WholePath = z.string().refine(isAbsolute, 'a folder is named by its whole path');
+const KnownQuery = z.object({ at: WholePath.optional() });
+const OpenBody = z.object({ directory: WholePath.nullable() });
+
+/**
+ * `/api/repositories`: the repositories of the board, and opening one more. That is asked for by
+ * `t-flow start`, typed in it, and by nobody else.
+ */
+export class RepositoryRoutes extends Routes {
+  constructor(
+    private readonly repositories: Repositories,
+    private readonly openings: Pick<Openings, 'open'>,
+    private readonly input: Input,
+  ) {
+    super();
+  }
+
+  register(app: FastifyInstance): void {
+    // `at`: only the one whose git folder is this, if the copy there is the one on the board.
+    app.get('/api/repositories', async (request): Promise<{ repositories: KnownRepository[] }> => {
+      const { at } = this.input.read(KnownQuery, request.query);
+      if (at === undefined) return { repositories: await this.repositories.lookedAt() };
+      const there = await this.repositories.at(at);
+      return { repositories: there ? [there.shown] : [] };
+    });
+
+    // A repository is opened before anybody was asked whether they trust it, and nothing runs in it.
+    app.post(
+      '/api/repositories',
+      { config: { about: 'seen-to-by-the-route' } },
+      async (request): Promise<OpenedRepository> => {
+        const { directory } = this.input.read(OpenBody, request.body);
+        // Whoever types it may have plugged a disk back in: any may be there again.
+        const looked = this.repositories.lookAtAll();
+        const opened = directory === null ? null : await this.open(directory);
+        await looked;
+        return { repository: opened?.repository.shown ?? null, told: opened?.told ?? [] };
+      },
+    );
+  }
+
+  private async open(directory: string) {
+    try {
+      return await this.openings.open(directory);
+    } catch (error) {
+      if (error instanceof CannotStart) throw new Refusal('cannot_open', error.message);
+      throw error;
+    }
+  }
+}

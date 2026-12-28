@@ -41,8 +41,13 @@ class Checkout {
   async refusal(): Promise<string> {
     const repository = await Repository.open(new ChildProcessCommands(), this.root);
     const state = new StateFolder(repository.gitFolder);
-    const former = new FormerState(repository, new TFlowFolder(repository.root), state);
-    return former.check().then(
+    const former = new FormerState(
+      repository,
+      new TFlowFolder(repository.root),
+      state,
+      '~/.t-flow',
+    );
+    return former.check(false).then(
       () => 'It starts.',
       (error: Error) => error.message,
     );

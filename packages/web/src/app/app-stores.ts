@@ -11,6 +11,8 @@ import { FlowsViewStore } from '../stores/flows/flows-view-store';
 import { LinkStore } from '../stores/link/link-store';
 import { ModelsStore } from '../stores/models/models-store';
 import { ProjectStore } from '../stores/project/project-store';
+import { HereStore } from '../stores/repositories/here-store';
+import { RepositoriesStore } from '../stores/repositories/repositories-store';
 import { RouterStore } from '../stores/router/router-store';
 import { ShellStore } from '../stores/shell/shell-store';
 import { ShortcutsStore } from '../stores/shell/shortcuts-store';
@@ -30,6 +32,8 @@ export class AppStores {
   readonly time: TimeStore;
   readonly link: LinkStore;
   readonly router: RouterStore;
+  readonly repositories: RepositoriesStore;
+  readonly here: HereStore;
   readonly project: ProjectStore;
   readonly trust: TrustStore;
   readonly works: WorksStore;
@@ -55,13 +59,16 @@ export class AppStores {
     const { api, clock, tab, notifier, memory, keyboard, clipboard } = services;
     this.time = new TimeStore(clock);
     this.link = new LinkStore(services, this.time);
+    this.repositories = new RepositoriesStore(api, this.link);
+    // Before the router, which then reads an address that says only which view it is.
+    this.here = new HereStore(services.address, memory, this.repositories);
     this.router = new RouterStore(services.address);
-    this.project = new ProjectStore(api, this.link);
+    this.project = new ProjectStore(api, this);
     this.trust = new TrustStore(api, this);
     this.works = new WorksStore(api, this.link);
     this.flows = new FlowsStore(api, this.link);
-    this.models = new ModelsStore(api, this.link);
-    this.bands = new BandsStore(this.works, this.time);
+    this.models = new ModelsStore(api, this.link, this.here);
+    this.bands = new BandsStore(this.works, this.time, this.repositories);
     this.attention = new AttentionStore(this.bands, this.router, notifier);
     this.shell = new ShellStore(memory, this);
     this.board = new BoardStore(api, this);
@@ -105,6 +112,8 @@ export class AppStores {
     return [
       this.time,
       this.router,
+      // Whoever asks about a repository has to know them first.
+      this.repositories,
       this.project,
       this.works,
       this.flows,

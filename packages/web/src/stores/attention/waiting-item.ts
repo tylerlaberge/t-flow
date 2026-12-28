@@ -26,6 +26,11 @@ export class WaitingItem {
     return source.kind === 'issue' ? `#${source.number} ${this.title}` : this.title;
   }
 
+  /** The id of the repository the work is in. */
+  get repository(): string {
+    return this.reading.work.repository;
+  }
+
   get href(): string {
     return addressOfWork(this.id);
   }

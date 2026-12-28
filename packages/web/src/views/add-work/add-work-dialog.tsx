@@ -8,8 +8,9 @@ import { FilesField } from './files-field';
 import { FlowPicker } from './flow-picker';
 import { IssueField } from './issue-field';
 import { ModelField } from './model-field';
+import { RepositoryField } from './repository-field';
 
-/** The Add work form: which flow the work follows, what that flow takes, what goes with it. */
+/** The Add work form: where the work goes, which flow it follows, what that flow takes, what goes with it. */
 export const AddWorkDialog = observer(function AddWorkDialog() {
   const { addWork } = useStores();
   if (!addWork.isOpen) return null;
@@ -50,6 +51,7 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
           </button>
         </header>
         <div className="tf-dialog__body">
+          <RepositoryField />
           <FlowPicker />
           {addWork.input === 'issue' ? <IssueField /> : <DescriptionField />}
           <div className="tf-field">

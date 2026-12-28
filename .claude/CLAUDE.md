@@ -1,8 +1,8 @@
 # T-Flow
 
-A local app that runs several Claude Code agents at once, each taking one piece of work through
-configured stages and stopping at every gate until the human approves. It is a Node server, a
-React page, and a Claude Code plugin that starts them.
+A local app that runs several Claude Code agents at once, in any of the developer's repositories, each
+taking one piece of work through configured stages and stopping at every gate until the human
+approves. It is a Node server, a React page, and a Claude Code plugin that starts them.
 
 - `README.md`: what it is, and how to run and configure it. Keep its commands working.
 - `e2e/README.md`: how the end-to-end tests work, and the order to read them in.
@@ -58,19 +58,49 @@ answers again, and ends the hold for all.
 **Every change is a move.** A human approves, an agent hands over, the server takes over what an
 earlier one left: each is one `Move`. The domain decides in memory, everything is saved in one
 SQLite transaction, then the app is told through the stream of events, then agents and worktrees
-are told. Whoever asked for the move waits for all of it.
+are told. Whoever asked for the move waits for all of it in the repository they asked about, and only
+for a while for what it set off in others: `FollowThrough` does each repository's by itself.
 
 **The agent runtime is a port.** `AgentRuntime`, `AgentSession` and `AgentListener` are all
 T-Flow knows of an agent. The runtime also writes a text on request, with no agent: a flow. `claude` fills the port with the Agent SDK. `puppet` fills it for the
 tests, which say what each agent does, and only where the environment has `T_FLOW_PUPPET=1`.
 
-**Flows and settings are the developer's, and no repository's.** They are in the `HomeFolder`,
-`~/.t-flow` or where `T_FLOW_HOME` says, and hold for every repository. It is refused inside a
-checkout of the repository, where a commit could bring it. `flows.yaml` and `settings.yaml` in the
-`.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that they are not read. It
-takes them along to the home folder in one case, a repository whose trust an earlier version was
-given, when the question was about those files too (`TrustFromBefore`), and then follows no link and
-replaces nothing.
+**One board and one server, for every repository.** All of it is in the `HomeFolder`, `~/.t-flow` or
+where `T_FLOW_HOME` says. `HomeLock` makes sure that one server has it: a lock of the system's, which
+ends with the process however that ends, so the note in `server.json` proves nothing and nobody is
+sent the key by it. `t-flow start` takes the lock, or has the server that holds it open the
+repository it was typed in (`RunningServer`, `Openings`). It is the only thing that puts one on the
+board.
+
+**A piece of work is in one repository**, for good, by the id that has in the register. A request names
+a repository as `?in=<id>`, and need not while there is one. `RepositoryOnBoard` is all T-Flow has of
+one: its record, how it stands, and what T-Flow works in it with. It stands `ready`, `not-trusted` or
+`not-there`, as it was found when it was last looked at: at each start, before anything is done in it,
+and every few seconds. When one comes to be `ready` its work is taken up as at a start, and when it is
+no longer its agents are let go. A disk that does not answer is only slow for a minute, and nothing new
+is done there meanwhile.
+
+**What the board does by itself, it does for the repositories that are `ready`.** Whatever counts
+agents, starts them or walks over all work asks for `Repositories.ready` and passes it to the
+`WorkRepository`, which has no such query without it. The work of the others is on hold: it is shown,
+holds no place, and waits on nobody. `notOnHold` is for showing. One repository may not harm another:
+none is waited for longer than a moment, and what goes wrong with one is told in the log.
+
+**A board from before moves whole, or stays.** An earlier version kept a board in each repository, in
+`.git/t-flow`. `BoardMove` holds that file so that nobody can open it, puts all of it together beside
+the board, takes it in by one transaction, reads it back from the disk, and only then deletes the old
+one. It can be cut off at any moment: `putRight` sees to what is left at the next start. The rows came
+out of a repository, so `ArrivingBoard` believes none of them: each belongs to the repository it came
+from, a worktree is one of that, a file is the work's own, trust is in that one place, and `rehearse`
+reads all of it as the server will, before it is let in. An id that is taken gets everything new ids.
+
+**Flows and settings are the developer's, and no repository's.** They hold for every repository. The
+home folder is refused inside a checkout of one, where a commit could bring it. `flows.yaml` and
+`settings.yaml` in the `.t-flow` folder of a checkout may be anybody's: `FilesFromBefore` says that they
+are not read. It takes them along to the home folder in one case, a repository whose trust an earlier
+version was given, when the question was about those files too (`TrustFromBefore`), and then follows no
+link and replaces nothing: flows are added to those there are, and settings come with the first start
+alone.
 
 **The settings file may ask, and the person decides.** An agent runs as the developer and can write
 `settings.yaml`, which holds for every repository. What would hand over the machine,
@@ -94,28 +124,36 @@ its tool and input (`identityOf`), which T-Flow keeps with the question as its `
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
 
-**Only who has the key is answered.** Each repository has a `ServerKey`, made once and kept in the
-state folder. The address that `start` and `status` print carries it to a browser, which keeps it in
+**Only who has the key is answered.** There is one `ServerKey`, made once and kept in the home
+folder. The address that `start` and `status` print carries it to a browser, which keeps it in
 a cookie named for the port, and every route of the API asks for it. The browser that `start` opens
 is given one of the `Passes` instead, good once and for two minutes, since anyone can read the
 arguments of a running program. No agent is given the key, so that an agent cannot take the human's
 place at a gate. A heavy command runs in an agent's shell and asks for its turn with a key of its
 own, `forTurns`, which opens that one route.
 
-**A repository is trusted once, by the human, before anything runs.** An agent runs what the
-repository brings, and a stranger may have written it. `Trust` is one row in the state folder, for
-the repository at its place on the disk. Until it is there the server only shows: `HttpServer`
-refuses every request that changes something, the board of an earlier server is not taken up, and
-`TrustedRuntime` starts no agent. The app asks, over every view, with what `Inventory` read in the
-repository's files as data. The answer takes the board up as a start would.
+**A repository is trusted once, by the human, before anything runs in it.** An agent runs what the
+repository brings, and a stranger may have written it. Trust is in one copy: the one at this place
+that has the mark T-Flow left in its git folder when the human said so. A clone in its place has none
+and is another repository. Until then the server only shows its work. Every route that changes
+something says what about, in its `config`, and `ChangeGuard` asks the repository of that and no other;
+the server does not start with a route that does not say. `TrustedRuntime` is the last door, before
+every agent: `BoardPermit` looks once more whether the repository is ready, and whether the worktree is
+one of it. The app asks, with what `Inventory` read in the repository's files as data. With other
+repositories on the board the question can wait.
+
+**An agent reads the files of its own repository.** Attached files are in `files`, each in a folder
+named for its id. What an agent may read without asking is a folder of links to them for its
+repository alone, `files-for-agents/<repository>`: `FileStore.pathFor` gives an agent that path, and
+never the other.
 
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
-**State lives in the git folder.** `StateFolder` is `t-flow` in the folder that every worktree of
-the repository shares, `.git`: the database, the attached files, the note that says where the server
-is. No commit can bring it, and it is for the owner alone (0700, files 0600), as the home folder is.
-The checkout's `.t-flow`, the `TFlowFolder`, holds the worktrees. A `.t-flow/state` there is of an
+**Three folders are called `t-flow`.** The `HomeFolder` holds everything, for the owner alone (0700,
+files 0600). `StateFolder` is `t-flow` in the git folder that every worktree of a repository shares,
+which no commit can bring: it holds the mark, and a board of an earlier version until that has moved.
+`TFlowFolder` is `.t-flow` in a checkout, and holds the worktrees. A `.t-flow/state` there is of an even
 earlier version or came with the repository: it is never read, and `FormerState` says what to do with
 it.
 
@@ -134,9 +172,13 @@ packages/server     the server and the `t-flow` command
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
   src/access        the key: its file, its cookie, and the guard that asks for it
-  src/trust         whether the human trusts the repository, and what it brings for them to judge
+  src/repositories  the repositories of the board: how each stands, opening one, and what a request may
+                    change
+  src/trust         which copies the human trusts, and what a repository brings for them to judge
+  src/upgrade       what earlier versions kept in a repository, and how it comes to the home folder
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
-  src/server        the composition root, and the folders T-Flow keeps things in
+  src/server        the composition root, the folders T-Flow keeps things in, and how the one server is
+                    found
 packages/web        the app
   src/services      the API, the stream of events, the browser
   src/stores        one store per view or part of one, and the pure classes they decide with
@@ -186,7 +228,8 @@ claude plugin validate .
 10. **Only the developer may call the server.** It starts agents that run commands.
     `http/own-address.ts` refuses a request addressed to another host or sent from another site's
     page, and `access/key-guard.ts` one that does not show the key. A new route goes in
-    `behindTheKey`, which guards it however its address is spelled. The one route outside is that of
+    `behindTheKey`, which guards it however its address is spelled, and says in `config.about` what it
+    changes unless it only reads. The one route outside is that of
     heavy commands. Never give the key to an agent, a log or an answer of the API.
     `http/security-headers.ts` holds what every answer tells the browser: no other site may frame
     it, and a page loads only what the server serves. Something new the app loads must be allowed
@@ -199,16 +242,17 @@ claude plugin validate .
 13. **No file loosens a check on agents by itself.** A setting that would goes through
     `settings/start-consent.ts`, and needs a word that no file can hold: a flag typed at the start,
     or the environment.
-14. **Nothing in the checkout is T-Flow's own, or the developer's word.** What T-Flow keeps goes in
-    the `StateFolder`, and what the developer sets in the `HomeFolder`, both made for the owner alone.
-    Nothing a repository brings may reach either. What T-Flow must write in the checkout is named in
+14. **Nothing in the checkout is T-Flow's own, or the developer's word.** What T-Flow keeps and what
+    the developer sets go in the `HomeFolder`, made for the owner alone. Nothing a repository brings
+    may reach it unproven. What T-Flow must write in the checkout is named in
     `TFlowFolder.refuseLinks`, so that no link leads the writing elsewhere.
-
-15. **Nothing of an agent runs before the trust.** No agent starts, no setting or server of the
-    repository is loaded, and nothing on the board changes, until the human trusts the repository.
-    A route that changes something is refused by its method, so a `GET` must only read. It is one
-    question for a repository: it is not asked again when the repository's files change, and the
-    README says so.
+15. **Nothing of an agent runs before the trust.** No agent starts in a repository, no setting or
+    server of it is loaded, and nothing of its work changes, until the human trusts it. A `GET` must
+    only read. It is one question for a repository: it is not asked again when the repository's files
+    change, and the README says so.
+16. **Whatever runs over all work says for which repositories.** One server serves all of them, so a
+    query, a loop or a wait that forgets this reaches work it may not touch, or holds up everybody.
+    git and `gh` always have a time limit, and to have none left is no answer: it throws.
 
 ## Gotchas
 

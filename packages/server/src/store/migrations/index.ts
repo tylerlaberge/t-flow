@@ -5,11 +5,11 @@ import { context } from './004-context.js';
 import { planHold } from './005-plan-hold.js';
 import { outsideText } from './006-outside-text.js';
 import { trust } from './007-trust.js';
-import { filesAtHome } from './008-files-at-home.js';
+import { repositories } from './008-repositories.js';
 import type { Migration } from './migration.js';
 
-/** Every migration, in the order it is applied when the server starts. */
-export const MIGRATIONS: readonly Migration[] = [
+/** The migrations of a board that a repository kept itself, in its git folder: all there will ever be. */
+export const MIGRATIONS_OF_ONE_REPOSITORY: readonly Migration[] = [
   workAndItsSession,
   attachmentDigests,
   models,
@@ -17,5 +17,7 @@ export const MIGRATIONS: readonly Migration[] = [
   planHold,
   outsideText,
   trust,
-  filesAtHome,
 ];
+
+/** Every migration of the one board, in the order it is applied when the server starts. */
+export const MIGRATIONS: readonly Migration[] = [...MIGRATIONS_OF_ONE_REPOSITORY, repositories];

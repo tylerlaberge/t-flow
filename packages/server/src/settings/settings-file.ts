@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
@@ -48,6 +47,9 @@ const SettingsSchema = z
   })
   .prefault({});
 
+/** Where worktrees go unless the settings say otherwise: in each repository. */
+const USUAL_WORKTREES = '.t-flow/worktrees';
+
 /** The folder a settings file is in. */
 export interface SettingsPlace {
   /** Where the file is on disk. */
@@ -56,19 +58,9 @@ export interface SettingsPlace {
   named(file: string): string;
 }
 
-/** The checkout T-Flow is started in, which a place that the settings name is seen from. */
-export interface SettingsCheckout {
-  readonly root: string;
-  /** The folder the worktrees go in, unless the settings name another. */
-  readonly worktrees: string;
-}
-
 /** The developer's settings: how many agents run, what runs as one, and where worktrees go. */
 export class SettingsFile {
-  constructor(
-    private readonly place: SettingsPlace,
-    private readonly checkout: SettingsCheckout,
-  ) {}
+  constructor(private readonly place: SettingsPlace) {}
 
   /** The settings in force: the file's, and the default for whatever it leaves out. */
   async read(): Promise<Settings> {
@@ -77,12 +69,8 @@ export class SettingsFile {
 
   /** The settings that a file with this text in it puts in force. */
   saying(text: string): Settings {
-    const written = this.parsed(text);
-    const { root, worktrees } = this.checkout;
-    return {
-      agents: written.agents,
-      worktrees: { directory: resolve(root, written.worktrees.directory ?? worktrees) },
-    };
+    const { agents, worktrees } = this.parsed(text);
+    return { agents, worktrees: { directory: worktrees.directory ?? USUAL_WORKTREES } };
   }
 
   /** The settings as lines a developer can read: `agents.limit: 4`. */

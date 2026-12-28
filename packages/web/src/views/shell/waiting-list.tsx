@@ -5,7 +5,12 @@ import { StepNode } from '../../components/node/step-node';
 
 /** The list the pill opens: each thing waiting, oldest first, saying what to do. */
 export const WaitingList = observer(function WaitingList() {
-  const { attention } = useStores();
+  const { attention, here, repositories } = useStores();
+  /** The repository of what waits, after the work, where it is not the one the app was opened in. */
+  const elsewhere = (id: string) => {
+    const repository = here.elsewhere(id);
+    return repository && ` · ${repositories.labelOf(repository)}`;
+  };
   return (
     <section className="tf-pop tf-attn-pop" aria-label="Waiting on you">
       <div className="tf-pop__head">
@@ -25,7 +30,10 @@ export const WaitingList = observer(function WaitingList() {
           <span>
             <span className="tf-attn-pop__what">{item.todo}</span>
             <br />
-            <span className="tf-attn-pop__where">{item.where}</span>
+            <span className="tf-attn-pop__where">
+              {item.where}
+              {elsewhere(item.repository)}
+            </span>
           </span>
           <span className="tf-clock">{item.clock}</span>
         </AppLink>

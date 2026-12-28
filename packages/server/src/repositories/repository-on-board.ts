@@ -1,0 +1,178 @@
+import { stat } from 'node:fs/promises';
+import type {
+  Brought,
+  KnownRepository,
+  ProjectTrust,
+  RepositoryStanding,
+  StartupCheck,
+} from '@t-flow/contract';
+import type { Issues } from '../github/issues.js';
+import { StateFolder } from '../server/state-folder.js';
+import { inTimeOr } from '../system/in-time.js';
+import type { Inventory } from '../trust/inventory.js';
+import type { TrustRepository } from '../trust/trust.repository.js';
+import type { BaseBranch } from '../workspace/base-branch.js';
+import type { Repository } from '../workspace/repository.js';
+import type { WorktreeKeeper } from '../workspace/worktree-keeper.js';
+import type { RepositoryRecord } from './register.repository.js';
+
+/** How long a disk gets to say whether a repository is on it. Nothing is done meanwhile on one that does not. */
+const ANSWERS_WITHIN_MS = 2_000;
+/** How long whoever wants to be shown a repository waits for what is read of it. */
+const READS_WITHIN_MS = 5_000;
+/** How long a disk may be silent before what is on it is taken to be gone, and its agents let go. */
+const SILENT_FOR_MS = 60_000;
+
+/** What T-Flow does things in a repository with. */
+export interface RepositoryTools {
+  repository: Repository;
+  worktrees: WorktreeKeeper;
+  issues: Issues;
+  baseBranch: BaseBranch;
+  inventory: Inventory;
+}
+
+/**
+ * One repository of the board: what is kept of it, how it stands, and what T-Flow works in it with.
+ * How it stands is what was found when it was last looked at. It is looked at again before anything
+ * is done in it, since a folder can go at any moment.
+ */
+export class RepositoryOnBoard {
+  /** How it stood when it was last looked at. */
+  standing: RepositoryStanding = 'not-there';
+  /** Whether worktrees can be made in it, as was found last. */
+  private canHaveWorktrees = true;
+  private brought: Brought | null = null;
+  private looking: Promise<RepositoryStanding> | null = null;
+  /** When its disk first did not answer in time. `null`: it has answered since. */
+  private silentSince: number | null = null;
+
+  constructor(
+    private kept: RepositoryRecord,
+    private equipped: RepositoryTools,
+    private readonly equip: (record: RepositoryRecord) => RepositoryTools,
+    private readonly trusts: Pick<TrustRepository, 'find'>,
+  ) {}
+
+  get id(): string {
+    return this.kept.id;
+  }
+
+  get record(): RepositoryRecord {
+    return this.kept;
+  }
+
+  get tools(): RepositoryTools {
+    return this.equipped;
+  }
+
+  /** Where T-Flow leaves its mark in it. */
+  get state(): StateFolder {
+    return new StateFolder(this.kept.gitFolder);
+  }
+
+  get shown(): KnownRepository {
+    const { id, name, root } = this.kept;
+    return { id, name, directory: root, standing: this.standing };
+  }
+
+  /** Whether the human trusts it, with what it brings for them to judge while they have not said. */
+  get trust(): ProjectTrust {
+    const isGiven = this.trusts.find(this.id) !== null;
+    return { isGiven, brings: isGiven ? null : this.brought };
+  }
+
+  /** It is called something else now, or is seen from another of its checkouts. */
+  isNow(record: RepositoryRecord): void {
+    this.kept = record;
+    this.equipped = this.equip(record);
+  }
+
+  /** Looks how it stands, and changes nothing. A disk that does not answer is asked once at a time. */
+  async look(): Promise<RepositoryStanding> {
+    this.looking ??= this.find().finally(() => {
+      this.looking = null;
+      this.silentSince = null;
+    });
+    const found = await inTimeOr(this.looking, ANSWERS_WITHIN_MS, null);
+    if (found !== null) return found;
+    // Not the time of day: a machine that sleeps meanwhile has not been waiting.
+    this.silentSince ??= performance.now();
+    return 'not-there';
+  }
+
+  /** True while its disk has not answered, and may only be slow: nothing is known of it then. */
+  get mayOnlyBeSlow(): boolean {
+    return this.silentSince !== null && performance.now() - this.silentSince < SILENT_FOR_MS;
+  }
+
+  /** Whether agents can work in it, as was found when it was opened or the server started. */
+  get gitCheck(): StartupCheck {
+    return this.canHaveWorktrees
+      ? { id: 'git', ok: true, text: 'git worktrees ready' }
+      : { id: 'git', ok: false, text: 'git worktrees need a first commit in this repository' };
+  }
+
+  /** Checks anew whether worktrees can be made in it. */
+  async checkGit(): Promise<void> {
+    await this.read(async () => {
+      this.canHaveWorktrees = await this.tools.worktrees.ready();
+    });
+  }
+
+  /**
+   * Reads anew what is shown of it and may have changed: the branch that is checked out, and what it
+   * brings, for as long as the human has not said that they trust it.
+   */
+  async readAnew(): Promise<void> {
+    const { baseBranch, inventory } = this.tools;
+    await Promise.all([
+      this.read(() => baseBranch.read()),
+      this.read(async () => {
+        this.brought = this.trust.isGiven ? null : await inventory.take();
+      }),
+    ]);
+  }
+
+  /** Reads something to show, if that can be done soon. What was read before is shown otherwise. */
+  private async read(it: () => Promise<unknown>): Promise<void> {
+    if ((await this.look()) === 'not-there') return;
+    await inTimeOr(
+      it().catch(() => null),
+      READS_WITHIN_MS,
+      null,
+    );
+  }
+
+  /**
+   * A copy that was trusted is there when the one at its place has the mark that was left in it. A
+   * new clone at the same place has none, and is another copy.
+   */
+  private async find(): Promise<RepositoryStanding> {
+    if (!(await this.isTheCopyAtItsPlace())) return 'not-there';
+    if (!(await isFolder(this.kept.root))) {
+      // Only the worktree it was seen from is gone. It is seen from the one it was made with.
+      const main = this.equipped.repository.mainCheckout;
+      if (main === null || !(await isFolder(main))) return 'not-there';
+      this.isNow({ ...this.kept, root: main });
+    }
+    return this.trusts.find(this.id) === null ? 'not-trusted' : 'ready';
+  }
+
+  /** Whether what is at its place is the copy that is meant: the trusted one, if any was trusted. */
+  async isTheCopyAtItsPlace(): Promise<boolean> {
+    const { gitFolder } = this.kept;
+    if (!(await isFolder(gitFolder))) return false;
+    const trusted = this.trusts.find(this.id);
+    if (trusted === null) return true;
+    return trusted.gitFolder === gitFolder && trusted.mark === (await this.state.mark());
+  }
+}
+
+async function isFolder(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
+}

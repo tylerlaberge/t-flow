@@ -33,10 +33,6 @@ export class TFlowFolder {
     return join(this.path, 'settings.yaml');
   }
 
-  get worktrees(): string {
-    return join(this.path, 'worktrees');
-  }
-
   /** Where an earlier version kept its state, and where T-Flow reads none. */
   get formerState(): string {
     return join(this.path, 'state');

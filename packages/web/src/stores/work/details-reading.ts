@@ -1,4 +1,4 @@
-import type { StepProgress } from '@t-flow/contract';
+import type { KnownRepository, StepProgress } from '@t-flow/contract';
 import type { ModelReading } from '../models/model-reading';
 import { dollars, tokens } from '../project/usage-reading';
 import { spell, spellExactly, stopwatch, timeOf, timeOfDay } from '../time/spans';
@@ -36,6 +36,8 @@ export class DetailsReading {
   constructor(
     private readonly reading: WorkReading,
     private readonly model: ModelReading,
+    /** The repository it is in. `null`: not known yet. */
+    private readonly repository: KnownRepository | null,
   ) {}
 
   /** The stage and step in hand, and how long the work has been there. `null` once it is done. */
@@ -48,6 +50,13 @@ export class DetailsReading {
   get facts(): Fact[] {
     const { work, shape } = this.reading;
     const facts: (Fact | null)[] = [
+      this.repository && {
+        kind: 'words',
+        name: 'Repository',
+        words: this.repository.name,
+        small: this.repository.directory,
+        mono: false,
+      },
       work.source.kind === 'issue'
         ? {
             kind: 'link',

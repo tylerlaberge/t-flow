@@ -64,6 +64,8 @@ export interface ContextUsage {
 
 export interface Work {
   id: string;
+  /** The repository it is in, by the id T-Flow has for it: `switchyard`. */
+  repository: string;
   title: string;
   description: string;
   /** What the human added for the agent when adding the work. */
@@ -72,7 +74,10 @@ export interface Work {
   /** The flow as it was when the work was added. */
   flow: Flow;
   state: WorkState;
-  /** True when the next move is the human's: a gate, a question, a failure, an interrupted command. */
+  /**
+   * True when the next move is the human's: a gate, a question, a failure, an interrupted command.
+   * Not while the work is on hold, since its repository is not there or is not trusted.
+   */
   needsYou: boolean;
   /** When the human's turn began, as an ISO 8601 time. `null` while `needsYou` is false. */
   needsYouSince: string | null;

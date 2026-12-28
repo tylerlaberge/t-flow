@@ -695,3 +695,21 @@
   gap: 8px;
   align-items: start;
 }
+/* Work on a board of several repositories: which one it is in, where that is not the one you are in. */
+.tf-row__repository {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tf-row__repository > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf-whead__hold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--tf-s-5) var(--tf-s-3);
+  color: var(--tf-fg-1);
+}

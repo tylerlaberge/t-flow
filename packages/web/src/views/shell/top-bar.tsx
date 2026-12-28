@@ -8,15 +8,21 @@ import { Wordmark } from './wordmark';
 
 /** The top bar, the same on every view: where you are, what waits on you, and Add work. */
 export const TopBar = observer(function TopBar() {
-  const { shell, addWork } = useStores();
+  const { shell, addWork, trust } = useStores();
   return (
     <header className="tf-topbar">
       <Wordmark />
       {shell.repository && (
-        <span className="tf-project" title="The repository this server was started in">
+        <span className="tf-project" title="The repository you opened T-Flow in">
           <Icon name="folder" size="sm" />
           <b>{shell.repository}</b>
         </span>
+      )}
+      {trust.isPutOff && (
+        <button className="tf-btn tf-btn--sm" type="button" onClick={trust.askAgain}>
+          <Icon name="lock" size="sm" />
+          Not trusted yet
+        </button>
       )}
       <nav className="tf-nav tf-tabs" aria-label="Views">
         <AppLink

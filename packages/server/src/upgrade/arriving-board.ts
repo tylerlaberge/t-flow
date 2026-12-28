@@ -1,0 +1,300 @@
+import { createHash } from 'node:crypto';
+import type { SQLInputValue } from 'node:sqlite';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+import { z } from 'zod';
+import { readWork } from '../board/work.repository.js';
+import { OpenQuestionSchema } from '../board/work.schema.js';
+import { FlowCourse } from '../flows/flow-course.js';
+import { type EntryBody, EntryBodySchema } from '../session/entry.schema.js';
+import type { Database } from '../store/database.js';
+import { type IdGenerator, RandomIds } from '../system/id-generator.js';
+import { CannotTakeBoard } from './old-board.js';
+import { rehearse } from './rehearsal.js';
+
+type Row = Record<string, SQLInputValue>;
+
+/** The ids T-Flow makes, which are names of folders as well. */
+const Id = z.string().regex(/^[\w-]{1,64}$/);
+const Commit = z.string().regex(/^[0-9a-f]{40,64}$/);
+/** A branch as git may be given it: never an option, and one word. */
+const Branch = z.string().regex(/^(?!-)[^\s~^:?*[\\]+$/);
+
+/** What work cost. The sum of a day is shown with everything else, so it has to be one. */
+const Cost = z.number().min(0).max(1e12);
+const Spent = z.object({
+  work_id: Id,
+  at: z.string(),
+  input_tokens: Cost,
+  output_tokens: Cost,
+  cost_usd: Cost,
+});
+
+/** After how many rows whoever else waits gets a turn: one server serves every repository. */
+const ROWS_AT_ONCE = 200;
+
+const WORK =
+  'id, title, description, note, source, flow, state, cycle, position, step_times, sent_back, gate_handoff, question, briefing, briefing_holds_outside_text, failure, said, command, resumed, plan_limit, queue_ticket, branch, base_commit, worktree, pull_request, model_picked, model_running, input_tokens, output_tokens, cost_usd, context_tokens, context_window, agent_reference, added_at, done_at, needs_you_since';
+
+/** The tables of a board, with their columns, in the order their rows can be put in. */
+const TABLES = {
+  work: WORK,
+  entries: 'id, work_id, seq, at, cycle, stage, step, body, call, handoff_id',
+  handoffs:
+    'id, work_id, at, cycle, stage, step, title, brief, summary, links, attachments, decision',
+  attachments: 'id, work_id, name, media_type, size, added_by, stage, cycle, caption, digest',
+  messages: 'id, work_id, text, attachments, state',
+  usage: 'work_id, at, input_tokens, output_tokens, cost_usd',
+} as const;
+
+type Table = keyof typeof TABLES;
+const NAMES = Object.keys(TABLES).filter((name): name is Table => name in TABLES);
+
+/** Those whose ids are the names of things on the whole board. */
+const WITH_IDS = ['work', 'entries', 'handoffs', 'attachments', 'messages'] as const;
+
+/** An attached file of the board, under the id it had and the one it gets. */
+export interface ArrivingFile {
+  was: string;
+  id: string;
+  name: string;
+}
+
+/** What becomes of the worktree a row names: the same, or `null` when it is not the repository's. */
+export type WorktreeCheck = (worktree: string, branch: string) => Promise<string | null>;
+
+/**
+ * The rows of a board that a repository kept itself, made ready to be rows of the one board. They come
+ * out of a file in the repository's git folder, so nothing in them is taken for more than it is:
+ * every row belongs to a piece of work that comes along, a worktree is one of that repository, and
+ * the files a handoff or a message names are those of its own work. Which repository they are in is
+ * not theirs to say at all: that is written as they are taken in.
+ */
+export class ArrivingBoard {
+  readonly files: ArrivingFile[] = [];
+  works = 0;
+  /** The id each thing gets in place of the one it had. */
+  private readonly ids = new Map<string, string>();
+  /** The work each attachment and each handoff belongs to, by the ids they had. */
+  private readonly owners = new Map<string, string>();
+  private rows = 0;
+
+  constructor(
+    private readonly old: Database,
+    private readonly arriving: Database,
+    /** `null`: everything keeps its id. Otherwise all of it gets new ones, being on the board already. */
+    private readonly newIds: IdGenerator | null,
+  ) {}
+
+  async make(worktreeOf: WorktreeCheck): Promise<void> {
+    this.arriving.run('PRAGMA foreign_keys = OFF');
+    for (const table of ['attachments', 'handoffs'] as const) {
+      for (const row of this.old.each(`SELECT id, work_id FROM ${table}`)) {
+        this.owners.set(`${table} ${row.id}`, String(row.work_id));
+      }
+    }
+    await this.bringWork(worktreeOf);
+    await this.bringEach('handoffs', (row) => ({
+      ...row,
+      id: this.idOf(row.id),
+      attachments: this.ownFiles(row.attachments, row.work_id),
+    }));
+    await this.bringEach('attachments', (row) => {
+      const id = this.idOf(row.id);
+      this.files.push({ was: String(row.id), id, name: String(row.name) });
+      return { ...row, id };
+    });
+    await this.bringEach('messages', (row) => ({
+      ...row,
+      id: this.idOf(row.id),
+      attachments: this.ownFiles(row.attachments, row.work_id),
+    }));
+    await this.bringEach('entries', (row) => ({
+      ...row,
+      id: this.idOf(row.id),
+      body: this.bodyOf(row),
+      handoff_id: this.ownHandoff(row.handoff_id, row.work_id),
+    }));
+    await this.bringEach('usage', (row) => Spent.parse(row));
+    rehearse(this.arriving, new RandomIds());
+  }
+
+  private async bringWork(worktreeOf: WorktreeCheck): Promise<void> {
+    const taken = new Set<string>();
+    for (const row of this.old.all(`SELECT ${WORK} FROM work ORDER BY seq`)) {
+      const work = this.valid(row);
+      const worktree = work.worktree === null ? null : await worktreeOf(work.worktree, work.branch);
+      const isFirst = worktree !== null && !taken.has(worktree);
+      if (worktree !== null) taken.add(worktree);
+      const question = OpenQuestionSchema.nullable().parse(work.question);
+      this.put('work', {
+        ...(row as Row),
+        id: this.idOf(row.id),
+        worktree: isFirst ? worktree : null,
+        gate_handoff: this.ownHandoff(work.gateHandoff, row.id),
+        question:
+          question &&
+          JSON.stringify({ ...question, entry: question.entry && this.idOf(question.entry) }),
+        // An agent goes on with one piece of work: that which is on the board already.
+        agent_reference: this.newIds === null ? work.agentReference : null,
+      });
+      this.works += 1;
+    }
+  }
+
+  /** Every row of a table that belongs to work of this board, each as `change` makes it. */
+  private async bringEach(table: Exclude<Table, 'work'>, change: (row: Row) => Row): Promise<void> {
+    const found = this.old.each(
+      `SELECT ${TABLES[table]} FROM ${table}${table === 'usage' ? '' : ' WHERE work_id IN (SELECT id FROM work)'} ORDER BY rowid`,
+    );
+    for (const row of found) {
+      const changed = change(row as Row);
+      this.put(table, { ...changed, work_id: this.idOf(row.work_id) });
+      this.rows += 1;
+      if (this.rows % ROWS_AT_ONCE === 0) await nextTurn();
+    }
+  }
+
+  private put(table: Table, row: Row): void {
+    const columns = TABLES[table].split(', ');
+    const marks = columns.map(() => '?').join(', ');
+    const values = columns.map((column) => row[column] ?? null);
+    this.arriving.run(`INSERT INTO ${table} (${TABLES[table]}) VALUES (${marks})`, ...values);
+  }
+
+  /** The row as a piece of work, by the rules that the board reads its own by. */
+  private valid(row: Record<string, unknown>) {
+    try {
+      Branch.parse(row.branch);
+      Commit.parse(row.base_commit);
+      const work = readWork({ ...row, repository: '' });
+      // Work is on a step of its flow until it is done, and on none from then on.
+      if (work.position !== null) new FlowCourse(work.flow).at(work.position);
+      if ((work.position === null) !== (work.state === 'done')) throw new Error('It is nowhere.');
+      return work;
+    } catch {
+      throw new CannotTakeBoard(`it holds work that cannot be read: ${String(row.title)}`);
+    }
+  }
+
+  private idOf(value: unknown): string {
+    const id = Id.safeParse(value);
+    if (!id.success) throw new CannotTakeBoard('it holds an id that T-Flow never made');
+    if (this.newIds === null) return id.data;
+    const known = this.ids.get(id.data);
+    if (known !== undefined) return known;
+    const made = this.newIds.next();
+    this.ids.set(id.data, made);
+    return made;
+  }
+
+  private ownHandoff(handoff: unknown, work: unknown): string | null {
+    if (typeof handoff !== 'string') return null;
+    return this.owners.get(`handoffs ${handoff}`) === work ? this.idOf(handoff) : null;
+  }
+
+  private isOwnFile(file: string, work: unknown): boolean {
+    return this.owners.get(`attachments ${file}`) === work;
+  }
+
+  private ownFiles(written: unknown, work: unknown): string {
+    const named = z.array(z.string()).parse(JSON.parse(String(written)));
+    return JSON.stringify(
+      named.filter((file) => this.isOwnFile(file, work)).map((file) => this.idOf(file)),
+    );
+  }
+
+  /**
+   * What a line of a transcript says, with the ids in it as they are from now on. A line in a form
+   * that is not known comes along as it is, and that transcript cannot be read, as before.
+   */
+  private bodyOf(row: Row): string {
+    const written = String(row.body);
+    const read = EntryBodySchema.safeParse(parsed(written));
+    if (!read.success) return written;
+    const body: EntryBody = read.data;
+    if (body.kind === 'message') {
+      const attachments = body.attachments
+        .filter((file) => this.isOwnFile(file.id, row.work_id))
+        .map((file) => {
+          const id = this.idOf(file.id);
+          return { ...file, id, url: `/api/attachments/${id}` };
+        });
+      return JSON.stringify({ ...body, attachments });
+    }
+    if (this.newIds === null) return written;
+    if (body.kind === 'handoff') {
+      return JSON.stringify({ ...body, handoff: this.idOf(body.handoff) });
+    }
+    if (body.kind === 'tool' && body.parent !== null) {
+      return JSON.stringify({ ...body, parent: this.idOf(body.parent) });
+    }
+    return written;
+  }
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Puts the rows of the board that is at hand as `arriving` among those of a repository, in one go. */
+export function takeIn(board: Database, repository: string): void {
+  board.run(
+    `INSERT INTO work (${WORK}, repository) SELECT ${WORK.replace(
+      'queue_ticket',
+      // Behind the work that queues already, in the order they had among themselves.
+      'queue_ticket + (SELECT COALESCE(MAX(queue_ticket), 0) FROM main.work)',
+    ).replace(
+      'agent_reference',
+      'CASE WHEN agent_reference IN (SELECT agent_reference FROM main.work WHERE agent_reference IS NOT NULL) THEN NULL ELSE agent_reference END',
+    )}, ? FROM arriving.work ORDER BY seq`,
+    repository,
+  );
+  for (const table of NAMES) {
+    if (table === 'work') continue;
+    board.run(
+      `INSERT INTO ${table} (${TABLES[table]}) SELECT ${TABLES[table]} FROM arriving.${table} ORDER BY rowid`,
+    );
+  }
+}
+
+/** Whether something that arrives has an id that is taken on the board. */
+export function clashes(board: Database): boolean {
+  // The folder of an uploaded file is named as that of an attached one is.
+  const uploaded = 'SELECT id FROM arriving.attachments WHERE id IN (SELECT id FROM main.uploads)';
+  if (board.first(uploaded) !== undefined) return true;
+  return WITH_IDS.some(
+    (table) =>
+      board.first(
+        `SELECT a.id FROM arriving.${table} a WHERE a.id IN (SELECT id FROM main.${table}) LIMIT 1`,
+      ) !== undefined,
+  );
+}
+
+/**
+ * A digest of the rows of a board, but for what is changed as it is taken in, and for what the work
+ * cost, which is kept of work that is long removed and so is of no repository. `of`: the rows of one
+ * repository, or `null` for all there are. Two that are the same hold the same.
+ */
+export async function digestOfRows(board: Database, of: string | null): Promise<string> {
+  const hash = createHash('sha256');
+  let rows = 0;
+  for (const table of WITH_IDS) {
+    const columns = TABLES[table].replace(', queue_ticket', '').replace(', agent_reference', '');
+    const work = table === 'work' ? 'id' : 'work_id';
+    const where = of === null ? '' : `WHERE ${work} IN (SELECT id FROM work WHERE repository = ?)`;
+    const values = of === null ? [] : [of];
+    for (const row of board.each(
+      `SELECT ${columns} FROM ${table} ${where} ORDER BY id`,
+      ...values,
+    )) {
+      hash.update(JSON.stringify(row));
+      rows += 1;
+      if (rows % ROWS_AT_ONCE === 0) await nextTurn();
+    }
+  }
+  return hash.digest('hex');
+}

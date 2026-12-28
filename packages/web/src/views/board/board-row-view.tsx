@@ -6,6 +6,7 @@ import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import { TurnTag } from '../../components/turn/turn-tag';
 import type { BoardRow } from '../../stores/board/board-row';
+import { RepositoryMark } from './repository-mark';
 import { RowActionView } from './row-action-view';
 import { useCursorFocus } from './use-cursor-focus';
 import { useStacking } from './use-stacking';
@@ -35,6 +36,7 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
           </AppLink>
         </h3>
         <p className="tf-row__meta tf-row__meta--wraps">
+          <RepositoryMark id={row.repository} />
           <span className="tf-ref">
             <Icon name={reading.source.icon} />
             {reading.source.text}
@@ -59,7 +61,11 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
           <span>{row.stepLine}</span>
           {row.wasResumed && <span className="tf-tag tf-tag--agent">Resumed</span>}
         </p>
-        {live && <span className={`tf-live ${live.tone}`.trim()}>{live.text}</span>}
+        {live && (
+          <span className={`tf-live ${live.tone}`.trim()} title={live.inFull ?? undefined}>
+            {live.text}
+          </span>
+        )}
       </div>
       <div className="tf-row__clock">
         <span className="tf-clock">{clock.value}</span>{' '}

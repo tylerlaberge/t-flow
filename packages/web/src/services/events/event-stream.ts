@@ -1,12 +1,14 @@
 import type { ServerEvent, ServerEventType } from '@t-flow/contract';
 
-const EVENT_TYPES = [
-  'work',
-  'removed',
-  'session',
-  'project',
-  'flows',
-] as const satisfies readonly ServerEventType[];
+/** Every kind of event there is: a browser gives the ones that are listened for, and no others. */
+const EVENT_TYPES: Record<ServerEventType, true> = {
+  work: true,
+  removed: true,
+  session: true,
+  project: true,
+  flows: true,
+  repositories: true,
+};
 
 /** What a reader of the stream hears: that it opened, each event, and that it dropped. */
 export interface StreamReader {
@@ -35,7 +37,7 @@ export class EventStream {
       this.close();
       reader.dropped();
     };
-    for (const type of EVENT_TYPES) {
+    for (const type of Object.keys(EVENT_TYPES)) {
       source.addEventListener(type, (message: MessageEvent<string>) => {
         // The other place the app takes the server at its word: each event is as the contract says.
         reader.heard({

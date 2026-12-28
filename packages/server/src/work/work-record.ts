@@ -24,6 +24,8 @@ export interface StepTime {
 /** Everything T-Flow keeps of one piece of work. */
 export interface WorkRecord {
   id: string;
+  /** The id of the repository it is in, for good. */
+  repository: string;
   title: string;
   description: string;
   /** What the human added for the agent when adding the work. */

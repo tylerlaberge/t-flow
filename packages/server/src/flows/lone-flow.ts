@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Flow, FlowDraft, FlowsProblem } from '@t-flow/contract';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
@@ -9,7 +10,12 @@ import { FlowsReader } from './flows-reader.js';
 const AS_BY_HAND = { lineWidth: 100, blockQuote: 'literal', aliasDuplicateObjects: false } as const;
 
 /** The parts of a flow as they were written, under the id it was written with. */
-const Written = z.object({ flows: z.record(z.string(), z.record(z.string(), z.unknown())) });
+const Written = z.object({
+  flows: z
+    .record(z.string(), z.record(z.string(), z.unknown()))
+    .nullable()
+    .transform((flows) => flows ?? {}),
+});
 
 /** What reading a flow on its own came to: the flow, or what is wrong with it. */
 export type LoneFlowReading =
@@ -24,7 +30,7 @@ export class LoneFlow {
   private static readonly reader = new FlowsReader('The flow');
 
   private constructor(
-    private readonly name: string,
+    readonly name: string,
     private readonly writtenId: string,
     private readonly parts: Record<string, unknown>,
   ) {}
@@ -46,6 +52,35 @@ export class LoneFlow {
     }
     const [id, { default: _never, ...parts }] = written;
     return { valid: true, flow: new LoneFlow(flow.name, id, parts) };
+  }
+
+  /**
+   * Every flow of a flows file, each on its own under the id it has there. `null`: the file is not
+   * valid.
+   */
+  static each(yaml: string): LoneFlow[] | null {
+    const reading = LoneFlow.reader.read(yaml);
+    if (!reading.valid) return null;
+    const written = Written.parse(parse(yaml) ?? { flows: {} }).flows;
+    return reading.flows.map(({ id, name }) => {
+      const { default: _never, ...parts } = written[id] ?? {};
+      return new LoneFlow(name, id, parts);
+    });
+  }
+
+  /** The id it was written with. */
+  get id(): string {
+    return this.writtenId;
+  }
+
+  /** The same flow under another name. */
+  called(name: string): LoneFlow {
+    return new LoneFlow(name, this.writtenId, { ...this.parts, name });
+  }
+
+  /** Whether the two say the same, word for word, whatever their ids are. */
+  isSameAs(other: LoneFlow): boolean {
+    return isDeepStrictEqual(this.parts, other.parts);
   }
 
   /** The id the flow gets among these: made from its name, and one that none of them has. */

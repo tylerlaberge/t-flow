@@ -1,4 +1,14 @@
-import { chmod, lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import {
+  access,
+  chmod,
+  constants,
+  lstat,
+  mkdir,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
 import { onDisk } from '../workspace/on-disk.js';
@@ -14,9 +24,10 @@ const NAMED_BY = 'T_FLOW_HOME';
 export type DevelopersFile = 'flows.yaml' | 'settings.yaml';
 
 /**
- * The developer's own folder for T-Flow, `~/.t-flow`: their flows and their settings, for every
- * repository they work in. No repository is asked for them. A `.t-flow` folder in a checkout has the
- * same name and is another thing, the `TFlowFolder`: that one comes with the repository.
+ * The developer's own folder for T-Flow, `~/.t-flow`: their flows and their settings, and the one
+ * board, for every repository they work in. No commit, clone or checkout can bring anything of it.
+ * It holds whole transcripts, so it is for the developer alone. A `.t-flow` folder in a checkout has
+ * the same name and is another thing, the `TFlowFolder`: that one comes with the repository.
  */
 export class HomeFolder {
   private constructor(
@@ -36,8 +47,8 @@ export class HomeFolder {
       [
         `${NAMED_BY} is ${named}, and has to be a whole path.`,
         '',
-        'It names the folder of your flows and settings. A path that is not whole would name another',
-        'folder in every directory you run t-flow in.',
+        'It names the folder of your board, flows and settings. A path that is not whole would name',
+        'another folder in every directory you run t-flow in.',
       ].join('\n'),
     );
   }
@@ -48,6 +59,48 @@ export class HomeFolder {
 
   get settingsFile(): string {
     return join(this.path, 'settings.yaml');
+  }
+
+  get database(): string {
+    return join(this.path, 't-flow.db');
+  }
+
+  /** The attached files, each in a folder named for its id. */
+  get files(): string {
+    return join(this.path, 'files');
+  }
+
+  /**
+   * The same files again, as links in a folder for each repository: that one alone is open to the
+   * agents of the repository, who would otherwise read what was attached to work anywhere.
+   */
+  get filesForAgents(): string {
+    return join(this.path, 'files-for-agents');
+  }
+
+  /** The key that every caller of the server's API shows. */
+  get keyFile(): string {
+    return join(this.path, 'key');
+  }
+
+  /** The note of the server that runs. */
+  get serverFile(): string {
+    return join(this.path, 'server.json');
+  }
+
+  /** What a server locks for as long as it lives. */
+  get lockFile(): string {
+    return join(this.path, 'server.lock');
+  }
+
+  /** The programs that stand in for heavy commands. */
+  get heavy(): string {
+    return join(this.path, 'heavy');
+  }
+
+  /** Where a board from before is put together, before all of it is taken in at once. */
+  get arriving(): string {
+    return join(this.path, 'arriving');
   }
 
   /** The folder as it is written for the developer: `~/.t-flow`, or its whole path outside their home. */
@@ -74,7 +127,8 @@ export class HomeFolder {
         [
           `T-Flow did not start: ${this.path} is in this repository.`,
           '',
-          'T-Flow keeps your flows and settings in that folder, and a commit could bring what is in it.',
+          'T-Flow keeps your board, flows and settings in that folder, and a commit could bring what is',
+          'in it.',
           `Set ${NAMED_BY} to the whole path of a folder outside of the repository.`,
         ].join('\n'),
       );
@@ -86,15 +140,18 @@ export class HomeFolder {
     return (await this.kindOf(join(this.path, file))) !== null;
   }
 
-  /** Makes the folder ready for a server, and closes it, and the files in it, to everybody else. */
+  /** Makes the folder ready for a server, and closes it, and all that is in it, to everybody else. */
   async prepare(): Promise<void> {
     try {
       await mkdir(this.path, { recursive: true, mode: OWNER_ALONE });
-      await chmod(this.path, OWNER_ALONE);
-      for (const file of [this.flowsFile, this.settingsFile]) {
+      await this.close(this.path);
+      await access(this.path, constants.R_OK | constants.W_OK | constants.X_OK);
+      const kept = await readdir(this.path, { recursive: true, withFileTypes: true });
+      for (const entry of kept) {
         // A link is the developer's to look after, with what it leads to.
-        const found = await this.kindOf(file);
-        if (found?.isFile()) await chmod(file, found.mode & OWNER_ALONE);
+        if (entry.isDirectory() || entry.isFile()) {
+          await this.close(join(entry.parentPath, entry.name));
+        }
       }
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
@@ -102,7 +159,7 @@ export class HomeFolder {
         [
           `T-Flow did not start: it cannot use ${this.path}.`,
           '',
-          `T-Flow keeps your flows and settings in that folder: ${why}`,
+          `T-Flow keeps your board, flows and settings in that folder: ${why}`,
           `Put that right, or set ${NAMED_BY} to the whole path of another folder.`,
         ].join('\n'),
       );
@@ -120,6 +177,11 @@ export class HomeFolder {
       await rm(written, { force: true });
       throw error;
     }
+  }
+
+  /** Takes from everybody else what they may do with it. What the developer may do stays. */
+  private async close(path: string): Promise<void> {
+    await chmod(path, (await lstat(path)).mode & OWNER_ALONE);
   }
 
   private async kindOf(path: string) {

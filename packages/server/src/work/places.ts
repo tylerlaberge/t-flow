@@ -17,6 +17,14 @@ export class Places {
     private standing: PlanHold | null = null,
   ) {}
 
+  /**
+   * The places as they are for work whose repository no agent runs in now: none is free, and what
+   * the work held is nothing to the others.
+   */
+  apart(): Places {
+    return new Places(0, 0, this.lastTicket, this.standing);
+  }
+
   get hold(): PlanHold | null {
     return this.standing;
   }

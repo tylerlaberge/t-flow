@@ -26,6 +26,10 @@ export type ErrorCode =
   | 'not_this_server'
   | 'no_key'
   | 'not_trusted'
+  | 'repository_needed'
+  | 'unknown_repository'
+  | 'repository_not_there'
+  | 'cannot_open'
   | 'internal_error';
 
 /** The body of every refusal. */

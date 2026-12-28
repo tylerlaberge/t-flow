@@ -1,22 +1,36 @@
+import { z } from 'zod';
 import type { Database } from '../store/database.js';
 
-/** Where the human trusts the repository, by the place of its git folder, and since when. */
+const TrustRow = z
+  .object({ git_folder: z.string(), mark: z.string() })
+  .transform((row): TrustedCopy => ({ gitFolder: row.git_folder, mark: row.mark }));
+
+/** The one copy of a repository that the human trusts: the one at this place that has this mark. */
+export interface TrustedCopy {
+  gitFolder: string;
+  mark: string;
+}
+
+/** Which copy of each repository the human trusts, and since when. */
 export class TrustRepository {
   constructor(private readonly database: Database) {}
 
-  /** Whether the board keeps any: that of a version which did not ask has no place for it. */
-  get isKept(): boolean {
-    return this.database.has('trust');
-  }
-
-  has(gitFolder: string): boolean {
-    return (
-      this.database.first('SELECT given_at FROM trust WHERE git_folder = ?', gitFolder) !==
-      undefined
+  find(repository: string): TrustedCopy | null {
+    const row = this.database.first(
+      'SELECT git_folder, mark FROM trust WHERE repository = ?',
+      repository,
     );
+    return row === undefined ? null : TrustRow.parse(row);
   }
 
-  keep(gitFolder: string, givenAt: string): void {
-    this.database.run('INSERT INTO trust (git_folder, given_at) VALUES (?, ?)', gitFolder, givenAt);
+  /** Keeps this copy as the one that is trusted, in place of any other of the repository. */
+  keep(repository: string, copy: TrustedCopy, givenAt: string): void {
+    this.database.run(
+      'INSERT OR REPLACE INTO trust (repository, git_folder, mark, given_at) VALUES (?, ?, ?, ?)',
+      repository,
+      copy.gitFolder,
+      copy.mark,
+      givenAt,
+    );
   }
 }

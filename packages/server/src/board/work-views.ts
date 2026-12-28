@@ -6,6 +6,7 @@ import type { HeavyTurns } from '../heavy/heavy-turns.js';
 import type { PlanHold } from '../limits/plan-hold.js';
 import type { PlanHoldRepository } from '../limits/plan-hold.repository.js';
 import type { ModelChoice } from '../models/model-choice.js';
+import type { Repositories } from '../repositories/repositories.js';
 import { Headcount } from '../work/headcount.js';
 import { LiveLine, type PlacesNow } from '../work/live-line.js';
 import { Progress } from '../work/progress.js';
@@ -15,6 +16,8 @@ import type { WorkRepository } from './work.repository.js';
 
 /** The board as it stands, for showing work: who queues in what order, and how many agents run. */
 interface BoardNow {
+  /** The repositories whose work is not on hold. */
+  shown: ReadonlySet<string>;
   queue: string[];
   places: PlacesNow;
   hold: PlanHold | null;
@@ -31,13 +34,14 @@ export class WorkViews {
     private readonly holds: Pick<PlanHoldRepository, 'find'>,
     /** How many agents may run at once. */
     private readonly limit: number,
+    private readonly repositories: Pick<Repositories, 'ready' | 'notOnHold'>,
   ) {}
 
   of(work: WorkRecord): Work {
     return this.shown(work, this.boardNow());
   }
 
-  /** Every piece of work, in the order it was added. */
+  /** Every piece of work of every repository, in the order it was added. */
   all(): Work[] {
     const board = this.boardNow();
     return this.works.all().map((work) => this.shown(work, board));
@@ -50,13 +54,14 @@ export class WorkViews {
     const heavy = this.heavy.of(work.id);
     return {
       id: work.id,
+      repository: work.repository,
       title: work.title,
       description: work.description,
       note: work.note,
       source: work.source,
       flow: work.flow,
       state: work.state,
-      needsYou: NEEDS_YOU[work.state],
+      needsYou: NEEDS_YOU[work.state] && board.shown.has(work.repository),
       needsYouSince: work.needsYouSince,
       addedAt: work.addedAt,
       doneAt: work.doneAt,
@@ -94,9 +99,11 @@ export class WorkViews {
   }
 
   private boardNow(): BoardNow {
-    const { running } = new Headcount(this.works.countByState());
+    const { ready, notOnHold } = this.repositories;
+    const { running } = new Headcount(this.works.countByState(ready));
     return {
-      queue: this.works.queue().map((work) => work.id),
+      shown: new Set(notOnHold),
+      queue: this.works.queue(notOnHold).map((work) => work.id),
       places: { running, limit: this.limit },
       hold: this.holds.find(),
     };

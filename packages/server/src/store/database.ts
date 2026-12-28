@@ -1,3 +1,4 @@
+import { chmodSync, closeSync, openSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import type { Migration } from './migrations/migration.js';
 
@@ -12,6 +13,8 @@ export class Database {
 
   /** `readOnly`: to look at a board, and leave it as it is. */
   constructor(file: string, { readOnly = false } = {}) {
+    // A new file is for the developer alone from the start, and so are those SQLite puts beside it.
+    if (!readOnly && file !== ':memory:') closeSync(openSync(file, 'a', 0o600));
     this.connection = new DatabaseSync(file, { readOnly });
     if (readOnly) return;
     this.connection.exec(
@@ -34,14 +37,6 @@ export class Database {
     }
   }
 
-  /** Whether a migration was applied to it. One that no server ever opened has had none. */
-  hasHad(migration: Migration): boolean {
-    return (
-      this.has('migrations') &&
-      this.first('SELECT id FROM migrations WHERE id = ?', migration.id) !== undefined
-    );
-  }
-
   /** Whether it has a table of this name. */
   has(table: string): boolean {
     const found = this.first(
@@ -58,6 +53,11 @@ export class Database {
   /** Every row of a query, for the repository to read through its schema. */
   all(sql: string, ...values: SQLInputValue[]): Record<string, unknown>[] {
     return this.statement(sql).all(...values);
+  }
+
+  /** The rows of a query one at a time, for one that has more than should be held at once. */
+  each(sql: string, ...values: SQLInputValue[]): IterableIterator<Record<string, unknown>> {
+    return this.connection.prepare(sql).iterate(...values);
   }
 
   /** The first row of a query, or `undefined` when there is none. */
@@ -80,6 +80,33 @@ export class Database {
     } finally {
       this.inTransaction = false;
     }
+  }
+
+  /**
+   * Runs `work` in a transaction with another database at hand under the name `arriving`, to take its
+   * rows over at once. What is saved is on the disk itself, and not only with the system, when this
+   * returns: somebody is about to delete where it came from.
+   */
+  takingFrom<Result>(file: string, work: () => Result): Result {
+    this.connection.exec('PRAGMA fullfsync = ON; PRAGMA checkpoint_fullfsync = ON;');
+    this.connection.prepare('ATTACH ? AS arriving').run(file);
+    try {
+      return this.transaction(work);
+    } finally {
+      this.connection.exec('DETACH arriving; PRAGMA fullfsync = OFF;');
+    }
+  }
+
+  /** Writes a copy of the whole database, as it is now, to a new file for the developer alone. */
+  copyTo(file: string): void {
+    this.connection.prepare('VACUUM INTO ?').run(file);
+    chmodSync(file, 0o600);
+  }
+
+  /** What SQLite finds wrong with the file. Nothing, for a good one. */
+  problems(): string[] {
+    const found = this.all('PRAGMA integrity_check').map((row) => String(row.integrity_check));
+    return found.filter((line) => line !== 'ok');
   }
 
   close(): void {

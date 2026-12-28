@@ -4,6 +4,7 @@ import type { ServerKey } from '../access/server-key.js';
 import { Refusal } from '../errors/refusal.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import type { ChangeGuard } from '../repositories/change-guard.js';
 import type { HeavyTurns } from './heavy-turns.js';
 import { type TurnMessage, TurnRequest } from './turn-message.js';
 
@@ -27,6 +28,7 @@ export class HeavyRoutes extends Routes {
     private readonly turns: HeavyTurns,
     private readonly input: Input,
     private readonly turnKey: ServerKey,
+    private readonly changes: Pick<ChangeGuard, 'check'>,
   ) {
     super();
   }
@@ -34,8 +36,12 @@ export class HeavyRoutes extends Routes {
   register(app: FastifyInstance): void {
     const onRequest = async (request: FastifyRequest) => this.checkKey(request.headers);
 
-    app.post('/api/heavy-commands', { onRequest }, (request, reply) => {
+    const config = { about: 'seen-to-by-the-route' } as const;
+
+    app.post('/api/heavy-commands', { onRequest, config }, async (request, reply) => {
       const { work, command } = this.input.read(TurnRequest, request.body);
+      // The work is named in what is sent, so it is looked at here.
+      await this.changes.check('work', { work, repository: undefined });
       // Written by hand from here on, as the stream of events is.
       reply.hijack();
       const response = reply.raw;

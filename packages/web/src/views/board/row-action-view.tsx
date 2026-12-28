@@ -6,7 +6,7 @@ import type { BoardRow } from '../../stores/board/board-row';
 
 /** The control at the end of a row: a way into the work, or a deed done from the row. */
 export const RowActionView = observer(function RowActionView({ row }: { row: BoardRow }) {
-  const { board } = useStores();
+  const { board, trust } = useStores();
   const action = row.action;
   switch (action.kind) {
     case 'open':
@@ -55,6 +55,17 @@ export const RowActionView = observer(function RowActionView({ row }: { row: Boa
             <Icon name="message" />
           </button>
         </span>
+      );
+    case 'trust':
+      return (
+        <button
+          className="tf-btn tf-btn--sm"
+          type="button"
+          disabled={!board.canAct}
+          onClick={() => trust.ask(row.repository)}
+        >
+          Trust…
+        </button>
       );
     case 'none':
       return null;

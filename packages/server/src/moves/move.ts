@@ -29,12 +29,15 @@ export interface MoveParts {
  */
 export class Move {
   readonly news = new News();
-  readonly followUps = new FollowUps();
+  /** What follows, by the repository it is to be done in. That of the work that was asked about is first. */
+  readonly followUps = new Map<string, FollowUps>();
   private readonly inHand = new Map<string, Work>();
 
   constructor(
     private readonly parts: MoveParts,
     private readonly places: Places,
+    /** The repositories agents run in now. What the board does by itself, it does in these alone. */
+    private readonly ready: readonly string[],
   ) {}
 
   /** A piece of work to act on. What happens to it in this move is saved with the move. */
@@ -52,9 +55,10 @@ export class Move {
     return this.hold(record);
   }
 
-  /** Takes a piece of work off the board for good, with everything kept of it. */
-  remove(work: Work): void {
+  /** Takes a piece of work off the board for good, with everything kept of it. `files`: their ids. */
+  remove(work: Work, files: string[]): void {
     work.leave();
+    this.followUpsIn(work.record.repository).add({ kind: 'discard-files', files });
     this.inHand.delete(work.id);
     this.parts.works.delete(work.id);
     this.news.gone(work.id);
@@ -77,14 +81,14 @@ export class Move {
     for (;;) {
       for (const work of this.inHand.values()) this.parts.mailbox.deliver(work, this.news);
       this.save();
-      const next = this.places.free ? this.parts.works.queue()[0] : undefined;
+      const next = this.places.free ? this.parts.works.queue(this.ready)[0] : undefined;
       if (!next) return;
       this.work(next.id).start();
     }
   }
 
   private goOnAfterLimit(sure: boolean): void {
-    for (const { id } of this.parts.works.heldUp()) this.work(id).goOnAfterLimit(sure);
+    for (const { id } of this.parts.works.heldUp(this.ready)) this.work(id).goOnAfterLimit(sure);
   }
 
   private hold(record: WorkRecord): Work {
@@ -92,8 +96,8 @@ export class Move {
     const transcript = new StoredTranscript(record, entries, ids, clock, this.news);
     const work = new Work(record, {
       transcript,
-      followUps: this.followUps,
-      places: this.places,
+      followUps: this.followUpsIn(record.repository),
+      places: this.ready.includes(record.repository) ? this.places : this.places.apart(),
       instructions,
       clock,
       ids,
@@ -101,6 +105,12 @@ export class Move {
     this.inHand.set(record.id, work);
     this.news.touched(record.id);
     return work;
+  }
+
+  private followUpsIn(repository: string): FollowUps {
+    const known = this.followUps.get(repository) ?? new FollowUps();
+    this.followUps.set(repository, known);
+    return known;
   }
 
   private save(): void {

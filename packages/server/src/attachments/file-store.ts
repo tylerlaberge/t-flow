@@ -1,7 +1,15 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, type ReadStream } from 'node:fs';
+import {
+  copyFileSync,
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  type ReadStream,
+} from 'node:fs';
 import { chmod, copyFile, mkdir, rm, stat } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -16,13 +24,47 @@ export interface KeptBytes {
  * The bytes of every file T-Flow keeps: uploads and attachments, each in a folder named for its
  * id, under its own name so that an agent reads it as the kind of file it is. They are for the
  * developer alone, whoever could read a file where it came from.
+ *
+ * An agent may read the files of its own repository without asking, and no others. So those are there
+ * a second time, in a folder of the repository's: as links to the same bytes, which take no room.
  */
 export class FileStore {
-  constructor(private readonly directory: string) {}
+  constructor(
+    private readonly directory: string,
+    /** The folder of the folders that agents may read, one for each repository. */
+    private readonly forAgents: string,
+  ) {}
 
   /** Where a kept file is on disk. */
   path(id: string, name: string): string {
     return join(this.directory, id, basename(name) || 'file');
+  }
+
+  /** The folder that the agents of a repository may read. */
+  private folderFor(repository: string): string {
+    return join(this.forAgents, repository);
+  }
+
+  /** The same folder, made if it is not there yet: Claude Code is started with it. */
+  openFor(repository: string): string {
+    const folder = this.folderFor(repository);
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    return folder;
+  }
+
+  /** Where an agent of a repository finds a kept file. It is put there now, if it is not yet. */
+  pathFor(repository: string, id: string, name: string): string {
+    const kept = this.path(id, name);
+    const path = join(this.folderFor(repository), id, basename(kept));
+    if (existsSync(path) || !existsSync(kept)) return path;
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    try {
+      linkSync(kept, path);
+    } catch {
+      // A disk without links has a copy in place of one.
+      copyFileSync(kept, path);
+    }
+    return path;
   }
 
   /** Keeps what a stream carries. */
@@ -46,8 +88,11 @@ export class FileStore {
     return createReadStream(this.path(id, name), range);
   }
 
-  async discard(id: string): Promise<void> {
+  /** Throws a file away, and what the agents of its repository had of it. `null`: it was in none. */
+  async discard(id: string, repository: string | null = null): Promise<void> {
     await rm(join(this.directory, id), { recursive: true, force: true });
+    if (repository === null) return;
+    await rm(join(this.folderFor(repository), id), { recursive: true, force: true });
   }
 
   private async makeFolder(id: string): Promise<void> {

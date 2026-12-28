@@ -10,7 +10,7 @@ import { BoardRow, type RowDeed } from './board-row';
 
 /** One section of the board, with its rows. */
 export interface BoardSection {
-  name: 'Needs you' | 'In flight';
+  name: 'Needs you' | 'In flight' | 'On hold';
   /** True for the section that waits on the human, which is drawn in amber. */
   isYours: boolean;
   /** How many rows, in two digits: `02`. */
@@ -23,14 +23,14 @@ const twoDigits = (count: number) => String(count).padStart(2, '0');
 
 interface BoardStores {
   works: Pick<WorksStore, 'all' | 'loaded'>;
-  bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'doneToday' | 'doneEarlier'>;
+  bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'onHold' | 'doneToday' | 'doneEarlier'>;
   link: Pick<LinkStore, 'canAct'>;
   router: Pick<RouterStore, 'go'>;
   models: ModelNames;
 }
 
 /**
- * The board: every piece of work as a row, in three sections, and where the keyboard's cursor
+ * The board: every piece of work as a row, in sections, and where the keyboard's cursor
  * is among the rows.
  */
 export class BoardStore {
@@ -63,6 +63,7 @@ export class BoardStore {
   get sections(): BoardSection[] {
     const needsYou = this.rowsOf(this.stores.bands.needsYou);
     const inFlight = this.rowsOf(this.stores.bands.inFlight);
+    const onHold = this.rowsOf(this.stores.bands.onHold);
     const sections: BoardSection[] = [
       {
         name: 'Needs you',
@@ -77,6 +78,13 @@ export class BoardStore {
         count: twoDigits(inFlight.length),
         hint: this.inFlightHint,
         rows: inFlight,
+      },
+      {
+        name: 'On hold',
+        isYours: false,
+        count: twoDigits(onHold.length),
+        hint: 'nothing happens to these for now',
+        rows: onHold,
       },
     ];
     return sections.filter((section) => section.rows.length > 0);

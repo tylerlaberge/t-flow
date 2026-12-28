@@ -42,15 +42,19 @@ export class FlowsRoutes extends Routes {
   register(app: FastifyInstance): void {
     app.get('/api/flows', (): Flows => this.flows.current());
 
-    app.post('/api/flows/drafts', (request, reply): Promise<FlowDraft> => {
-      const { description, revises } = this.input.read(DescribeFlowBody, request.body);
-      // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
-      const gone = new AbortController();
-      reply.raw.once('close', () => gone.abort());
-      return this.drafts.write({ description, ...(revises && { revises }) }, gone.signal);
-    });
+    app.post(
+      '/api/flows/drafts',
+      { config: { about: 'anywhere' } },
+      (request, reply): Promise<FlowDraft> => {
+        const { description, revises } = this.input.read(DescribeFlowBody, request.body);
+        // Claude takes its time. When whoever asked goes away meanwhile, it is not kept at it.
+        const gone = new AbortController();
+        reply.raw.once('close', () => gone.abort());
+        return this.drafts.write({ description, ...(revises && { revises }) }, gone.signal);
+      },
+    );
 
-    app.post('/api/flows', (request, reply): Flow => {
+    app.post('/api/flows', { config: { about: 'anywhere' } }, (request, reply): Flow => {
       const reading = LoneFlow.read(this.input.read(AddFlowBody, request.body).yaml);
       if (!reading.valid) {
         const { message, issues } = reading.problem;

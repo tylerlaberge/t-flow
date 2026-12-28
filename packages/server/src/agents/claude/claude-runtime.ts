@@ -1,5 +1,5 @@
 import type { Models, PlanUsage } from '@t-flow/contract';
-import type { Commands } from '../../system/commands.js';
+import { A_LOOK_MS, type Commands } from '../../system/commands.js';
 import {
   type AgentAssignment,
   type AgentListener,
@@ -30,7 +30,7 @@ interface ClaudeAccount {
 
 /**
  * Runs each agent as a Claude Code process, through the Claude Agent SDK: the same Claude Code
- * the developer runs in the repository, with their sign-in, their settings and the project's
+ * the developer runs in a repository, with their sign-in, their settings and the project's
  * own, working in the worktree of its piece of work.
  */
 export class ClaudeRuntime extends AgentRuntime {
@@ -39,13 +39,15 @@ export class ClaudeRuntime extends AgentRuntime {
   private asked: Promise<ClaudeAccount> | null = null;
 
   constructor(
-    private readonly setup: ClaudeSetup,
+    private readonly setup: Omit<ClaudeSetup, 'readable'>,
     private readonly machine: AgentMachine & { commands: Commands },
-    /** The repository's folder, to start Claude Code in when it is only asked a question. */
+    /** A folder of the developer's own, to start Claude Code in when it is only asked a question. */
     private readonly directory: string,
+    /** The folder of attached files that the agent of a piece of work may read. */
+    private readonly filesFor: (work: string) => string,
   ) {
     super();
-    this.settings = new ClaudeSettings(directory, process.env);
+    this.settings = new ClaudeSettings(process.env);
   }
 
   async check(): Promise<RuntimeCheck> {
@@ -68,9 +70,12 @@ export class ClaudeRuntime extends AgentRuntime {
    * The models are those the account had when the server started. The default is read anew each
    * time, since the developer may change it in Claude Code at any moment.
    */
-  async models(): Promise<Models> {
+  async models(directory: string | null): Promise<Models> {
     try {
-      const [{ offered }, named] = await Promise.all([this.account(), this.settings.model()]);
+      const [{ offered }, named] = await Promise.all([
+        this.account(),
+        this.settings.model(directory ?? this.directory),
+      ]);
       const list = new ModelList(offered);
       return { default: list.defaultFor(named), models: list.models };
     } catch (error) {
@@ -92,14 +97,18 @@ export class ClaudeRuntime extends AgentRuntime {
     return () => follower.stop();
   }
 
-  /** With no model named it is the one an agent would get, a project's own choice included. */
+  /** With no model named it is the developer's own choice: a text is written for no project. */
   async write({ text, model }: WritingRequest, until: AbortSignal): Promise<string> {
     const writer = new ClaudeWriter(this.machine, this.directory);
-    return writer.write({ text, model: model ?? (await this.settings.model()) }, until);
+    return writer.write(
+      { text, model: model ?? (await this.settings.model(this.directory)) },
+      until,
+    );
   }
 
   async start(assignment: AgentAssignment, listener: AgentListener): Promise<AgentSession> {
-    return new ClaudeAgent(assignment, listener, null, this.setup, this.machine, this.processes);
+    const setup = this.setupFor(assignment);
+    return new ClaudeAgent(assignment, listener, null, setup, this.machine, this.processes);
   }
 
   /**
@@ -114,7 +123,12 @@ export class ClaudeRuntime extends AgentRuntime {
     const known = SessionReference.read(reference);
     if (!known) return this.start(assignment, listener);
     await this.endWhatAnEarlierServerLeft(known.session);
-    return new ClaudeAgent(assignment, listener, known, this.setup, this.machine, this.processes);
+    const setup = this.setupFor(assignment);
+    return new ClaudeAgent(assignment, listener, known, setup, this.machine, this.processes);
+  }
+
+  private setupFor({ work }: AgentAssignment): ClaudeSetup {
+    return { ...this.setup, readable: [this.filesFor(work)] };
   }
 
   /** What Claude Code says of the account that is signed in. It is asked once, or again if that failed. */
@@ -165,6 +179,9 @@ export class ClaudeRuntime extends AgentRuntime {
    * It is ended before its session is picked up, so that two processes never write one session.
    */
   private async endWhatAnEarlierServerLeft(session: string): Promise<void> {
-    await this.machine.commands.run('pkill', ['-9', '-f', session], { cwd: this.directory });
+    await this.machine.commands.run('pkill', ['-9', '-f', session], {
+      cwd: this.directory,
+      within: A_LOOK_MS,
+    });
   }
 }

@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { ServerKey } from './server-key.js';
 
 /**
- * The file that keeps a repository's key, for the developer alone. The key is made once, so that
+ * The file that keeps the server's key, for the developer alone. The key is made once, so that
  * a page that is open goes on working when the server is started again. Deleting the file makes a
  * new one at the next start, and shuts out every page that has the old one.
  */

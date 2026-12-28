@@ -8,11 +8,9 @@ import type { CommandSetting } from '../../src/cli/command.js';
 import { StartCommand } from '../../src/cli/start.command.js';
 import { Terminal } from '../../src/cli/terminal.js';
 import type { Machine } from '../../src/server/t-flow-server.js';
-import { Database } from '../../src/store/database.js';
-import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
-import { TrustRepository } from '../../src/trust/trust.repository.js';
 import { NumberedIds } from '../fakes/numbered-ids.js';
+import { OldBoardFolder } from '../fakes/old-boards.js';
 import { TickingClock } from '../fakes/ticking-clock.js';
 
 const run = promisify(execFile);
@@ -32,11 +30,7 @@ const test = base.extend<{ disk: string }>({
     const root = join(disk, 'switchyard');
     await mkdir(join(root, '.t-flow'), { recursive: true });
     await run('git', ['init', '--quiet'], { cwd: root });
-    await mkdir(join(root, '.git', 't-flow'));
-    const board = new Database(join(root, '.git', 't-flow', 't-flow.db'));
-    board.migrate(MIGRATIONS.filter(({ id }) => id <= 7));
-    new TrustRepository(board).keep(join(root, '.git'), '2026-12-28T12:00:00.000Z');
-    board.close();
+    new OldBoardFolder(join(root, '.git')).trusted().close();
     await use(disk);
     await rm(disk, { recursive: true, force: true });
   },

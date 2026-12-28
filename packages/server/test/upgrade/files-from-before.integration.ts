@@ -4,11 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test as base, describe, expect } from 'vitest';
-import { FilesFromBefore } from '../../src/server/files-from-before.js';
+import { FlowsFile } from '../../src/flows/flows-file.js';
+import { FlowsReader } from '../../src/flows/flows-reader.js';
 import { HomeFolder } from '../../src/server/home-folder.js';
 import { TFlowFolder } from '../../src/server/t-flow-folder.js';
+import { FilesFromBefore } from '../../src/upgrade/files-from-before.js';
 
 const FLOWS = '# Ask Dana first.\nflows: {}\n';
+const flow = (id: string, name: string, step = 'Fix it') =>
+  `  ${id}:\n    name: ${name}\n    stages:\n      - name: Fix\n        steps:\n          - name: ${step}\n            by: agent\n            guidance: Fix it.\n`;
 const SETTINGS = 'agents:\n  limit: 2\n';
 
 /** A checkout and a home folder, each with what a test puts there. */
@@ -30,12 +34,12 @@ class Places {
   }
 
   async find(wereTrusted = true): Promise<FilesFromBefore> {
-    return FilesFromBefore.find(this.folder, this.home, wereTrusted);
+    return FilesFromBefore.find(this.folder, this.home, wereTrusted, true);
   }
 
-  /** Finds and brings, and gives what is in the home folder then. */
+  /** Finds and copies, and gives what is in the home folder then. */
   async bring(wereTrusted = true): Promise<string[]> {
-    await (await this.find(wereTrusted)).bring();
+    await (await this.find(wereTrusted)).copy();
     return (await readdir(this.home.path)).sort();
   }
 }
@@ -57,9 +61,9 @@ describe('flows and settings in the checkout of a repository that was trusted wi
     await writeFile(places.inCheckout('settings.yaml'), SETTINGS);
     const found = await places.find();
 
-    await found.bring();
+    await found.copy();
 
-    expect(found.textOf('settings.yaml')).toBe(SETTINGS);
+    expect(found.settingsText).toBe(SETTINGS);
     expect(await readFile(places.home.flowsFile, 'utf8')).toBe(FLOWS);
     expect(await readFile(places.home.settingsFile, 'utf8')).toBe(SETTINGS);
     expect(await readFile(places.inCheckout('flows.yaml'), 'utf8')).toBe(FLOWS);
@@ -76,9 +80,9 @@ describe('flows and settings in the checkout of a repository that was trusted wi
     await writeFile(places.inCheckout('settings.yaml'), SETTINGS);
     const found = await places.find();
 
-    await found.bring();
+    await found.copy();
 
-    expect(found.textOf('settings.yaml')).toBeNull();
+    expect(found.settingsText).toBeNull();
     expect(await readFile(places.home.settingsFile, 'utf8')).toBe('agents:\n  limit: 9\n');
     expect(found.lines).toEqual([
       'Copied .t-flow/flows.yaml to ~/.t-flow: T-Flow reads it there now.',
@@ -94,6 +98,64 @@ describe('flows and settings in the checkout of a repository that was trusted wi
   });
 });
 
+describe('flows in such a checkout, when the home folder has flows already', () => {
+  /** Adds the flows of the checkout to those of the home folder, which are read again afterwards. */
+  async function add(places: Places, mine: string, theirs: string) {
+    await writeFile(places.home.flowsFile, mine);
+    await writeFile(places.inCheckout('flows.yaml'), theirs);
+    const found = await places.find();
+    const name = places.home.named('flows.yaml');
+    const flows = new FlowsFile(places.home.flowsFile, name, new FlowsReader(name));
+    flows.load();
+    await found.copy();
+    found.addTo(flows, 'ledger');
+    return { lines: found.lines, flows: flows.current().flows.map(({ id, name }) => [id, name]) };
+  }
+
+  test('are added to them: a taken id gets a number, and the name says where it is from', async ({
+    places,
+  }) => {
+    const mine = `# Mine.\nflows:\n${flow('quick', 'Quick fix')}`;
+    const theirs = `flows:\n${flow('quick', 'Quick fix', 'Fix the entry')}${flow('close', 'Close')}`;
+
+    const { lines, flows } = await add(places, mine, theirs);
+
+    expect(flows).toEqual([
+      ['quick', 'Quick fix'],
+      ['quick-2', 'Quick fix (ledger)'],
+      ['close', 'Close'],
+    ]);
+    expect(lines).toEqual([
+      'Added the flows of .t-flow/flows.yaml to ~/.t-flow/flows.yaml: Quick fix (ledger), Close.',
+    ]);
+    expect((await readFile(places.home.flowsFile, 'utf8')).startsWith(mine.trimEnd())).toBe(true);
+  });
+
+  test('are not added twice, though the start was cut off after it had added them', async ({
+    places,
+  }) => {
+    const theirs = `flows:\n${flow('quick', 'Quick fix', 'Fix the entry')}${flow('close', 'Close')}`;
+    await add(places, `flows:\n${flow('quick', 'Quick fix')}`, theirs);
+
+    const again = await add(places, await readFile(places.home.flowsFile, 'utf8'), theirs);
+
+    expect(again.flows.map(([id]) => id)).toEqual(['quick', 'quick-2', 'close']);
+  });
+
+  test('are left out, and it is said, when the file they are in is not valid', async ({
+    places,
+  }) => {
+    const { lines, flows } = await add(
+      places,
+      `flows:\n${flow('quick', 'Quick fix')}`,
+      'flows: 1\n',
+    );
+
+    expect(flows).toEqual([['quick', 'Quick fix']]);
+    expect(lines).toEqual([expect.stringContaining('one of the two is not valid')]);
+  });
+});
+
 describe('flows and settings in the checkout of a repository that was not', () => {
   test('stay where they are, and are said not to be read', async ({ places }) => {
     await writeFile(places.inCheckout('flows.yaml'), FLOWS);
@@ -101,7 +163,7 @@ describe('flows and settings in the checkout of a repository that was not', () =
     const found = await places.find(false);
 
     expect(await places.bring(false)).toEqual([]);
-    expect(found.textOf('settings.yaml')).toBeNull();
+    expect(found.settingsText).toBeNull();
     expect(found.lines).toEqual([
       'T-Flow does not read .t-flow/flows.yaml: your flows are in ~/.t-flow/flows.yaml',
       'T-Flow does not read .t-flow/settings.yaml: your settings are in ~/.t-flow/settings.yaml',

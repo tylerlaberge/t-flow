@@ -250,9 +250,10 @@ export abstract class AgentRuntime {
   abstract check(): Promise<RuntimeCheck>;
   /**
    * The models an agent can be started with, and the one it gets when the assignment names
-   * none. Both are empty when the runtime cannot say: a model can still be named.
+   * none. Both are empty when the runtime cannot say: a model can still be named. `directory`: the
+   * repository it would work in, or `null` for no one in particular.
    */
-  abstract models(): Promise<Models>;
+  abstract models(directory: string | null): Promise<Models>;
   /**
    * Tells how much is used of the limits that every agent counts against: soon after this is
    * called, and again as it moves. `null` when there are none, or the runtime cannot say. Gives

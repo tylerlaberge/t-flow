@@ -1,13 +1,15 @@
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test as base, describe, expect } from 'vitest';
+import { RegisterRepository } from '../../src/repositories/register.repository.js';
+import { StateFolder } from '../../src/server/state-folder.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import type { Migration } from '../../src/store/migrations/migration.js';
 import { TrustRepository } from '../../src/trust/trust.repository.js';
-import { TrustFromBefore } from '../../src/trust/trust-from-before.js';
+import { TrustFromBefore } from '../../src/upgrade/trust-from-before.js';
 
 const HERE = '/repo/.git';
 
@@ -16,9 +18,10 @@ const FROM_BEFORE = MIGRATIONS.filter(({ id }) => id <= 7);
 
 const test = base.extend<{ file: string }>({
   file: async ({}, use) => {
-    const folder = await mkdtemp(join(tmpdir(), 't-flow-trust-'));
-    await use(join(folder, 't-flow.db'));
-    await rm(folder, { recursive: true, force: true });
+    const gitFolder = await mkdtemp(join(tmpdir(), 't-flow-trust-'));
+    await mkdir(join(gitFolder, 't-flow'));
+    await use(join(gitFolder, 't-flow', 't-flow.db'));
+    await rm(gitFolder, { recursive: true, force: true });
   },
 });
 
@@ -26,9 +29,22 @@ const test = base.extend<{ file: string }>({
 function keepBoard(file: string, migrations: readonly Migration[], trusted: string | null): void {
   const board = new Database(file);
   board.migrate(migrations);
-  if (trusted) new TrustRepository(board).keep(trusted, '2026-12-28T12:00:00.000Z');
+  if (trusted) giveTrust(board, trusted);
   board.close();
 }
+
+/** Trust as an earlier version noted it, or as this one does. */
+function giveTrust(board: Database, gitFolder: string): void {
+  if (!board.has('repositories')) {
+    board.run('INSERT INTO trust (git_folder, given_at) VALUES (?, ?)', gitFolder, 'then');
+    return;
+  }
+  const record = { id: 'repo', name: 'repo', root: '/repo', remote: null, boardTaken: null };
+  new RegisterRepository(board).insert({ ...record, gitFolder });
+  new TrustRepository(board).keep('repo', { gitFolder, mark: 'its mark' }, 'now');
+}
+
+const trustIn = (file: string) => new TrustFromBefore(new StateFolder(dirname(dirname(file))));
 
 describe('the trust an earlier version was given', () => {
   test('covers the repository it was given to, at its place, and the board stays as it was', async ({
@@ -37,7 +53,7 @@ describe('the trust an earlier version was given', () => {
     keepBoard(file, FROM_BEFORE, HERE);
     const before = await readFile(file);
 
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(true);
+    expect(trustIn(file).covers(HERE)).toBe(true);
 
     expect(await readFile(file)).toEqual(before);
   });
@@ -45,7 +61,7 @@ describe('the trust an earlier version was given', () => {
   test('covers no copy of it at another place', ({ file }) => {
     keepBoard(file, FROM_BEFORE, HERE);
 
-    expect(new TrustFromBefore(file).covers('/copy/.git')).toBe(false);
+    expect(trustIn(file).covers('/copy/.git')).toBe(false);
   });
 
   test('is read after a crash as well, when it is only in the log of the database', async ({
@@ -59,7 +75,7 @@ describe('the trust an earlier version was given', () => {
     for (const part of ['', '-wal']) await copyFile(`${crashed}${part}`, `${file}${part}`);
     board.close();
 
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(true);
+    expect(trustIn(file).covers(HERE)).toBe(true);
   });
 });
 
@@ -69,7 +85,7 @@ describe('what is no such trust', () => {
   }) => {
     keepBoard(file, MIGRATIONS, HERE);
 
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(false);
+    expect(trustIn(file).covers(HERE)).toBe(false);
   });
 
   test('is a board that this version has taken over since, though an earlier one was trusted', ({
@@ -78,13 +94,13 @@ describe('what is no such trust', () => {
     keepBoard(file, FROM_BEFORE, HERE);
     keepBoard(file, MIGRATIONS, null);
 
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(false);
+    expect(trustIn(file).covers(HERE)).toBe(false);
   });
 
   test('is a board of a version that did not ask, one just begun, and none at all', ({ file }) => {
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(false);
+    expect(trustIn(file).covers(HERE)).toBe(false);
     new DatabaseSync(file).close();
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(false);
+    expect(trustIn(file).covers(HERE)).toBe(false);
 
     keepBoard(
       file,
@@ -92,6 +108,6 @@ describe('what is no such trust', () => {
       null,
     );
 
-    expect(new TrustFromBefore(file).covers(HERE)).toBe(false);
+    expect(trustIn(file).covers(HERE)).toBe(false);
   });
 });

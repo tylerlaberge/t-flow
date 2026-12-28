@@ -4,17 +4,18 @@ import { Modal } from '../../components/dialog/modal';
 import { Icon } from '../../components/icon/icon';
 import { BroughtList } from './brought-list';
 
-/** The one thing a click outside the question does: nothing. It is answered, or T-Flow is stopped. */
+/** What a click outside the question does where it cannot be left for later: nothing. */
 const stay = () => {};
 
 /**
- * The question whether the human trusts this repository, over whatever view is open. It cannot be
- * put away, and the focus does not begin on its button: a key pressed too early answers nothing.
+ * The question whether the human trusts a repository, over whatever view is open. With no other
+ * repository it cannot be put away: it is answered, or T-Flow is stopped. The focus does not begin
+ * on its button: a key pressed too early answers nothing.
  */
 export const TrustDialog = observer(function TrustDialog() {
   const { trust } = useStores();
   return (
-    <Modal onDismiss={stay}>
+    <Modal onDismiss={trust.canPutOff ? trust.putOff : stay}>
       <div
         className="tf-dialog tf-ticks"
         role="dialog"
@@ -22,11 +23,11 @@ export const TrustDialog = observer(function TrustDialog() {
         aria-labelledby="trust-title"
         aria-describedby="trust-text"
       >
-        <header className="tf-dialog__head">
+        <div className="tf-dialog__head">
           <h2 className="tf-dialog__title" id="trust-title">
             Do you trust this repository?
           </h2>
-        </header>
+        </div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it takes the focus, so that the keys scroll what there is to read. */}
         <div className="tf-dialog__body tf-trust" tabIndex={0} data-autofocus>
           <div className="tf-confirm" id="trust-text">
@@ -47,10 +48,19 @@ export const TrustDialog = observer(function TrustDialog() {
             </p>
           )}
         </div>
-        <footer className="tf-dialog__foot">
-          <p className="tf-dialog__foot-note">
-            If you do not trust it, stop T-Flow: <code>t-flow stop</code>
-          </p>
+        <div className="tf-dialog__foot">
+          {trust.canPutOff ? (
+            <>
+              <p className="tf-dialog__foot-note">Nothing runs in it until you trust it.</p>
+              <button className="tf-btn" type="button" onClick={trust.putOff}>
+                Not now
+              </button>
+            </>
+          ) : (
+            <p className="tf-dialog__foot-note">
+              If you do not trust it, stop T-Flow: <code>t-flow stop</code>
+            </p>
+          )}
           <button
             className="tf-btn tf-btn--chrome"
             type="button"
@@ -60,7 +70,7 @@ export const TrustDialog = observer(function TrustDialog() {
             <Icon name="check" />
             Trust this repository
           </button>
-        </footer>
+        </div>
       </div>
     </Modal>
   );

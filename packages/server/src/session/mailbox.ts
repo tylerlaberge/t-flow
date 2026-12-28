@@ -25,7 +25,9 @@ export class Mailbox {
     for (const message of this.messages.queuedOf(work.id)) {
       if (!work.canRead) return;
       const attachments = this.attachments.withIds(message.attachments);
-      const files = attachments.map((attachment) => this.attachments.forAgent(attachment));
+      const files = attachments.map((attachment) =>
+        this.attachments.forAgent(work.record.repository, attachment),
+      );
       work.read({ id: message.id, text: message.text, attachments, files });
       this.messages.markDelivered(message.id);
       news.queueChanged(work.id);

@@ -1,5 +1,6 @@
 import type { Flows } from '../flows/flow.js';
 import type { Project } from '../project/project.js';
+import type { KnownRepository } from '../project/repository.js';
 import type { Entry } from '../session/entry.js';
 import type { QueuedMessage } from '../session/session.js';
 import type { Work } from '../work/work.js';
@@ -13,8 +14,10 @@ export type SessionChange =
  * - `work`: a piece of work as it now stands, whole.
  * - `removed`: a piece of work was discarded.
  * - `session`: a line of a transcript, or a session's queue.
- * - `project`: the counts in the frame around every view.
+ * - `project`: the counts in the frame around every view. It is told as to a request that names no
+ *   repository: with several on the board, the parts of a repository are `null`.
  * - `flows`: the flows file was saved.
+ * - `repositories`: one was opened, was trusted, went away or came back. This is all of them.
  */
 export type ServerEvent = { id: string } & (
   | { type: 'work'; data: Work }
@@ -22,6 +25,7 @@ export type ServerEvent = { id: string } & (
   | { type: 'session'; data: SessionChange }
   | { type: 'project'; data: Project }
   | { type: 'flows'; data: Flows }
+  | { type: 'repositories'; data: { repositories: KnownRepository[] } }
 );
 
 export type ServerEventType = ServerEvent['type'];

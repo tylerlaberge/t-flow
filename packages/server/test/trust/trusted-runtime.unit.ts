@@ -1,14 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { PuppetRuntime } from '../../src/agents/puppet/puppet-runtime.js';
 import { Refusal } from '../../src/errors/refusal.js';
-import { Database } from '../../src/store/database.js';
-import { MIGRATIONS } from '../../src/store/migrations/index.js';
-import { Trust } from '../../src/trust/trust.js';
-import { TrustRepository } from '../../src/trust/trust.repository.js';
-import { TrustedRuntime } from '../../src/trust/trusted-runtime.js';
+import { type Permit, TrustedRuntime } from '../../src/trust/trusted-runtime.js';
 import { NumberedIds } from '../fakes/numbered-ids.js';
 import { RecordingListener } from '../fakes/recording-listener.js';
-import { TickingClock } from '../fakes/ticking-clock.js';
 
 const assignment = {
   work: 'work-1',
@@ -18,14 +13,24 @@ const assignment = {
   usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
 };
 
+/** Lets nobody in, until it is told to. */
+class SwitchedPermit implements Permit {
+  isOn = false;
+
+  toWrite(): void {
+    if (!this.isOn) throw new Refusal('not_trusted', 'Not yet.');
+  }
+
+  async toWorkOn(): Promise<void> {
+    this.toWrite();
+  }
+}
+
 /** A runtime of puppets in a repository that nobody has trusted yet. */
 function untrusted() {
-  const database = new Database(':memory:');
-  database.migrate(MIGRATIONS);
-  const trusts = new TrustRepository(database);
-  const trust = new Trust(trusts, { gitFolder: '/repo/.git' }, new TickingClock());
+  const permit = new SwitchedPermit();
   const puppets = new PuppetRuntime(new NumberedIds());
-  return { trusts, trust, puppets, runtime: new TrustedRuntime(puppets, trust) };
+  return { permit, puppets, runtime: new TrustedRuntime(puppets, permit) };
 }
 
 describe('a runtime in a repository that is not trusted', () => {
@@ -54,28 +59,15 @@ describe('a runtime in a repository that is not trusted', () => {
     const { runtime } = untrusted();
 
     expect((await runtime.check()).ok).toBe(true);
-    expect((await runtime.models()).models.length).toBeGreaterThan(0);
+    expect((await runtime.models(null)).models.length).toBeGreaterThan(0);
   });
 
   test('starts them once the repository is trusted', async () => {
-    const { runtime, puppets, trust } = untrusted();
-    trust.give();
+    const { runtime, puppets, permit } = untrusted();
+    permit.isOn = true;
 
     await runtime.start(assignment, new RecordingListener());
 
     expect(puppets.agentOf('work-1')).toBeDefined();
-  });
-});
-
-describe('trust', () => {
-  test('is of the repository at its place on the disk: a copy elsewhere asks again', () => {
-    const { trust, trusts } = untrusted();
-    trust.give();
-    trust.give();
-
-    const copy = new Trust(trusts, { gitFolder: '/copy/.git' }, new TickingClock());
-
-    expect(trust.isGiven).toBe(true);
-    expect(copy.isGiven).toBe(false);
   });
 });

@@ -60,8 +60,8 @@ in it, as a developer would. Nothing is shared between tests.
 - **The developer's home is the test's own.** `T_FLOW_HOME` names a `.t-flow` folder in the test's
   temporary folder (`project.home`) for every command. `TempProject` refuses to run one that would
   use any other, so no test reads or writes the `~/.t-flow` of whoever runs the tests.
-- **There can be several repositories.** `ledger` is a second one on the same board, `api.in('ledger')`
-  asks about it, and `others.startIn(...)` starts T-Flow from any other place. A repository's remote
+- **There can be several repositories.** `works` adds work to the one T-Flow was started in. `ledger`
+  is a second one on the same board, `api.in('ledger')` asks about it, and `others.startIn(...)` starts T-Flow from any other place. A repository's remote
   is a bare one in the test's folder: `push()`, `deleteLocalCopy()`, `cloneFromRemote()`.
 - **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to
   keep a board in each repository really kept, with what its API answered of them. `RecordedBoard`

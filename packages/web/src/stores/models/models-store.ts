@@ -2,6 +2,7 @@ import type { Model, Models } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { LinkStore } from '../link/link-store';
+import type { HereStore } from '../repositories/here-store';
 
 /** The models an agent can run with, and what each is called. */
 export class ModelsStore {
@@ -11,6 +12,7 @@ export class ModelsStore {
   constructor(
     private readonly api: Pick<TFlowApi, 'models'>,
     private readonly link: Pick<LinkStore, 'whenLinked'>,
+    private readonly here: Pick<HereStore, 'naming'>,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -24,10 +26,13 @@ export class ModelsStore {
     this.stop = null;
   }
 
-  /** Reads them again: the default follows Claude Code's own settings, which may change at any time. */
-  async refresh(): Promise<void> {
+  /**
+   * Reads them again: the default follows Claude Code's own settings, which may change at any time,
+   * and which a repository may have too. `repository`: where the agent would run.
+   */
+  async refresh(repository: string | null = this.here.naming): Promise<void> {
     try {
-      this.take(await this.api.models());
+      this.take(await this.api.models(repository));
     } catch {
       // The server is out of reach, or could not say: what was known before still stands.
     }

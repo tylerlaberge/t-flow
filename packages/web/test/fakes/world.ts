@@ -4,6 +4,7 @@ import type {
   Flows,
   Handoff,
   History,
+  KnownRepository,
   Models,
   Project,
   Session,
@@ -15,6 +16,10 @@ import { minutesAgo, workAt } from './works';
 
 /** A small repository's worth of T-Flow: its project, its flows, and work in every band. */
 export class World {
+  readonly repositories: KnownRepository[] = [
+    { id: 'switchyard', name: 'quietloop/switchyard', directory: '/repo', standing: 'ready' },
+  ];
+
   readonly project: Project = {
     repository: 'quietloop/switchyard',
     directory: '/repo',
@@ -216,6 +221,7 @@ export class World {
       ]),
     );
     return {
+      '/api/repositories': { repositories: this.repositories },
       '/api/project': this.project,
       '/api/flows': this.flows,
       '/api/models': this.models,

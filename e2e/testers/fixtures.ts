@@ -88,7 +88,7 @@ export interface Testers {
   agents: PuppetAgents;
   /** Claude as the writer of flows, with the test saying what it writes. */
   flowWriter: PuppetFlowWriter;
-  /** Adds work and walks it to where a test begins. */
+  /** Adds work to the repository T-Flow was started in, and walks it to where a test begins. */
   works: WorkDriver;
   /** The slow checks that agents run, with the test holding each open. */
   checks: SlowChecks;
@@ -211,8 +211,8 @@ export const test = base.extend<Testers & Options>({
     await use(new PuppetFlowWriter(api));
   },
 
-  works: async ({ api, agents }, use) => {
-    await use(new WorkDriver(api, agents));
+  works: async ({ project, api, agents }, use) => {
+    await use(new WorkDriver(project.id === null ? api : api.in(project.id), agents));
   },
 
   checks: async ({ project }, use) => {

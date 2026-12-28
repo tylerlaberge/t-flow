@@ -107,6 +107,12 @@ export const WorkHeader = observer(function WorkHeader() {
           )}
         </div>
       </div>
+      {store.hold && !reading.isDone && (
+        <p className="tf-whead__hold" role="status">
+          <Icon name="pause" size="sm" />
+          {store.hold.inWords}. Nothing can be done to this work until that changes.
+        </p>
+      )}
       {timeline && <TimelineView timeline={timeline} size="large" headingLevel={2} />}
     </div>
   );

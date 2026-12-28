@@ -12,9 +12,10 @@ import type { Flow, Flows, FlowsProblem } from '@t-flow/contract';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
+import { freeId } from '../text/free-id.js';
 import type { FlowsReader, FlowsReading } from './flows-reader.js';
 import { FlowsText } from './flows-text.js';
-import type { LoneFlow } from './lone-flow.js';
+import { LoneFlow } from './lone-flow.js';
 
 /** How long the file must be still before it is read: an editor's save is several writes. */
 const SETTLE_MS = 25;
@@ -92,7 +93,32 @@ export class FlowsFile {
         problem.issues,
       );
     }
-    const id = flow.idAmong(flows);
+    return this.put(flow.idAmong(flows), flow, flows);
+  }
+
+  /**
+   * Adds the flows of another flows file, which one repository had for itself. One that is here
+   * already, word for word, is left out. One whose id is another flow's here gets an id of its own,
+   * and says in its name where it is from. Gives the names of those that were added, or `null` when
+   * either of the two files is not valid, and nothing was.
+   */
+  takeIn(text: string, from: string): string[] | null {
+    const theirs = LoneFlow.each(text);
+    if (theirs === null || this.current().problem !== null) return null;
+    const added: string[] = [];
+    for (const flow of theirs) {
+      const here = LoneFlow.each(this.last.text ?? '') ?? [];
+      const renamed = flow.called(`${flow.name} (${from})`);
+      if (here.some((one) => one.isSameAs(flow) || one.isSameAs(renamed))) continue;
+      const ids = new Set(here.map(({ id }) => id));
+      const toAdd = ids.has(flow.id) ? renamed : flow;
+      this.put(freeId(flow.id, ids), toAdd, this.flows);
+      added.push(toAdd.name);
+    }
+    return added;
+  }
+
+  private put(id: string, flow: LoneFlow, flows: readonly Flow[]): Flow {
     const text = new FlowsText(this.last.text).with(id, flow);
     const reading = this.reader.read(text);
     const added = reading.valid ? reading.flows.at(-1) : undefined;

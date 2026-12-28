@@ -6,19 +6,20 @@ import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import { NoFlows } from '../flows/no-flows';
 import { Lettering } from '../shell/wordmark';
+import { NoRepository } from './no-repository';
 
 /** The board before there is any work: how to begin, and the checks at start-up. */
 export const FirstRun = observer(function FirstRun() {
-  const { firstRun, flows, shell } = useStores();
-  // Which of the two it says is not known before the flows are.
-  if (flows.flows === null) return null;
+  const { firstRun, flows, repositories, shell } = useStores();
+  // Which of them it says is not known before the repositories and the flows are.
+  if (flows.flows === null || repositories.known === null) return null;
   return (
     <div className="tf-empty">
       <span className="tf-brand tf-brand--hero" aria-hidden="true">
         <Lettering />
         <span className="tf-plate tf-brand__model">{shell.version}</span>
       </span>
-      {flows.isEmpty ? <NoFlows headingLevel={1} /> : <ReadyForWork />}
+      <HowToBegin />
       <ul className="tf-checks" aria-label="Checks at start-up">
         {firstRun.checks.map((check) => (
           <li key={check.id} className={check.ok ? undefined : 'is-failing'}>
@@ -31,6 +32,13 @@ export const FirstRun = observer(function FirstRun() {
       </ul>
     </div>
   );
+});
+
+/** What comes next: a repository to work in, a flow to follow, and then the work. */
+const HowToBegin = observer(function HowToBegin() {
+  const { flows, repositories } = useStores();
+  if (repositories.areNone) return <NoRepository />;
+  return flows.isEmpty ? <NoFlows headingLevel={1} /> : <ReadyForWork />;
 });
 
 /** How work is begun, with the flow it would follow. */

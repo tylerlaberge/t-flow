@@ -15,12 +15,17 @@ export interface StartupCheck {
  */
 export type AgentPermissions = 'auto' | 'accept-edits' | 'ask' | 'bypass';
 
+/**
+ * What the app's frame shows: the repository that was asked about, and what is true of the whole
+ * board. A request that names no repository is about the only one there is. With several, or none,
+ * everything of a repository is `null`.
+ */
 export interface Project {
   /** `owner/name` from the repository's GitHub remote, or the folder's name without one. */
-  repository: string;
-  directory: string;
+  repository: string | null;
+  directory: string | null;
   /** The branch new work starts from: the one checked out in the repository. */
-  baseBranch: string;
+  baseBranch: string | null;
   /** The flows file, as it is named to the developer: `~/.t-flow/flows.yaml`. */
   flowsFile: string;
   /** Where the flows file is on disk, as a whole path, whether it is there yet or not. */
@@ -29,9 +34,10 @@ export interface Project {
   agents: { limit: number; running: number; queued: number };
   /** The setting in force: `bypass` only when whoever started the server allowed it. */
   permissions: AgentPermissions;
-  trust: ProjectTrust;
-  /** How many pieces of work wait on the human. */
+  trust: ProjectTrust | null;
+  /** How many pieces of work wait on the human, of those that are not on hold. */
   needsYou: number;
+  /** Those of the machine, and `git` of the repository. */
   checks: StartupCheck[];
   usageToday: Usage;
   /** What is used of the Claude plan's limits. `null` without a plan, as with an API key. */

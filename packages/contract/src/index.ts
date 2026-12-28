@@ -6,6 +6,13 @@ export type { Model, ModelAsker, Models, WorkModel } from './models/model.js';
 export type { IssuePreview } from './project/issue-preview.js';
 export type { LimitUsage, PlanUsage } from './project/plan-usage.js';
 export type { AgentPermissions, Project, StartupCheck } from './project/project.js';
+export type {
+  KnownRepository,
+  OpenedRepository,
+  OpenRepository,
+  Pass,
+  RepositoryStanding,
+} from './project/repository.js';
 export type { Brought, ProjectTrust } from './project/trust.js';
 export { VERSION } from './project/version.js';
 export type { Entry, EntryKind, EntryOf, Marker, ToolState } from './session/entry.js';

@@ -1,4 +1,4 @@
-import type { Commands } from '../system/commands.js';
+import { A_LOOK_MS, type Commands } from '../system/commands.js';
 
 /** The program that opens an address in the developer's browser, on each kind of machine. */
 const OPENER: Partial<Record<NodeJS.Platform, { program: string; args: string[] }>> = {
@@ -18,6 +18,9 @@ export class Browser {
   async open(url: string): Promise<void> {
     const opener = OPENER[process.platform];
     if (opener)
-      await this.commands.run(opener.program, [...opener.args, url], { cwd: this.directory });
+      await this.commands.run(opener.program, [...opener.args, url], {
+        cwd: this.directory,
+        within: A_LOOK_MS,
+      });
   }
 }

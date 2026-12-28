@@ -5,6 +5,7 @@ import { AppLink } from '../../components/link/app-link';
 import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import type { BoardRow } from '../../stores/board/board-row';
+import { RepositoryMark } from './repository-mark';
 import { useCursorFocus } from './use-cursor-focus';
 
 /** A finished piece of work, in one line: out of the way, and still a way in. */
@@ -25,6 +26,7 @@ export const DoneRowView = observer(function DoneRowView({ row }: { row: BoardRo
           </AppLink>
         </h3>
         <p className="tf-row__meta">
+          <RepositoryMark id={row.repository} />
           <span className="tf-ref">
             <Icon name={reading.source.icon} />
             {reading.source.text}

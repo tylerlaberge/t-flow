@@ -48,6 +48,7 @@ export function workAt(sketch: WorkSketch = {}): Work {
 
   return {
     id: `w${made}`,
+    repository: 'switchyard',
     title: sketch.title ?? `Work ${made}`,
     description: '',
     note: null,

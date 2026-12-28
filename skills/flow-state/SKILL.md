@@ -1,6 +1,6 @@
 ---
 name: flow-state
-description: Start T-Flow in the current repository and open its board, where several Claude Code agents each take one piece of work through configured stages and stop at every gate for the human. Use when the user says "enter flow state", "start T-Flow", "open the flow board" or runs /t-flow:flow-state. Also use to check on it or stop it ("is T-Flow running", "exit flow state", "leave flow state", "stop T-Flow").
+description: Start T-Flow, put the current repository on its board and open it, where several Claude Code agents each take one piece of work through configured stages and stop at every gate for the human. Use when the user says "enter flow state", "start T-Flow", "open the flow board" or runs /t-flow:flow-state. Also use to check on it or stop it ("is T-Flow running", "exit flow state", "leave flow state", "stop T-Flow").
 argument-hint: "[status | stop]"
 allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/t-flow start), Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/t-flow status), Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/t-flow stop), Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/t-flow settings), Bash(git rev-parse:*)
 ---
@@ -20,17 +20,19 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
 
 ## Start it
 
-1. **Find the repository.** T-Flow serves one git repository, from its root:
-   `git rev-parse --show-toplevel`. Outside a repository, say that T-Flow needs one and stop.
-2. **See whether it is already running:** run `status` at the root. Exit code 0 prints its
-   address: give the human the one on the first line and stop here.
-3. **Start it in the background.** Run `start` at the root as a background command, since it
-   keeps running: it is the server. The first start after an install or an update sets T-Flow up,
-   which takes about a minute. Say so before you wait.
-4. **Wait until it listens.** Read the background command's output until it prints
-   `listening at http://localhost:<port>`. The next line is the same address with T-Flow's
-   **key**: see _The key_ below. If it stopped instead, show the human what it printed: a flows file
-   that is not valid is refused with each problem and where it is.
+1. **Find the repository:** `git rev-parse --show-toplevel`. T-Flow has one board, for every
+   repository the human works in, and a start puts the one it is run in on it. Outside a repository
+   it starts as well, and shows the work there is.
+2. **Start it in the background.** Run `start` at the root of the repository as a background
+   command, whether or not T-Flow runs already. If it does not, the command keeps running: it is the
+   server. If it does, the command puts this repository on the board of the one that runs, opens the
+   browser, and ends. The first start after an install or an update sets T-Flow up, which takes
+   about a minute. Say so before you wait.
+3. **Wait until it says where it is.** Read the background command's output until it prints
+   `listening at http://localhost:<port>` or `already running at http://localhost:<port>`. The next
+   line is the same address with T-Flow's **key**: see _The key_ below. If it stopped with an error
+   instead, show the human what it printed: a flows file that is not valid is refused with each
+   problem and where it is.
 
    A start may also be refused because the settings ask for agents that run with **no permission
    checks**. That is for the human to decide, and never for you. Show them what was printed, and run
@@ -40,17 +42,24 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
    The same goes for a start that is refused because of **state in the checkout**
    (`.t-flow/state`) or a **symbolic link**: either may have come with the repository. Show the
    human what was printed. Move or delete nothing until they say which it is to be.
-5. **Tell the human, briefly:**
+
+   And of a start that is refused because an **earlier version** of T-Flow still runs in the
+   repository. Stopping it ends its agents, which are taken up again by the next start: ask before
+   you run `stop` and then `start`.
+4. **Tell the human, briefly:**
    - the address, without the key, which has opened in their browser;
    - that the stages, the gates and what each agent is told are flows, in `~/.t-flow/flows.yaml`,
      theirs to edit and the same in every repository. If the start printed that there are **no flows
      yet**: that they add the first one in the app, by describing it, before they add any work;
    - that agents are limited and configured in `~/.t-flow/settings.yaml`;
-   - if the start printed that it **copied** flows or settings, or **does not read** those in the
+   - if the start printed that it **moved the board** of the repository, how much it moved. If it
+     printed that the board is **still where it was**, why: nothing of it is lost;
+   - if the start printed that it **copied** or **added** flows or settings, or **does not read** those in the
      repository's `.t-flow` folder: just that, and where theirs are. Do not copy, change or delete any
      of these files by yourself: the ones in the repository may be somebody else's;
    - that agents run with no permission checks, if the start printed so;
-   - that saying "exit flow state" stops it, and that nothing is lost when it stops;
+   - that saying "exit flow state" stops it, for every repository, and that nothing is lost when it
+     stops;
    - if the start printed that the repository is **not trusted yet**: that the app first asks
      whether they trust it, with what the repository brings. Only the human answers that, in the
      app. Do not answer it for them, and do not tell them that it is safe: tell them what you know of
@@ -69,10 +78,12 @@ board yourself.
 ## Check on it, or stop it
 
 - `status` prints the address, the address with the key on a second line, and a line for each check
-  that failed when it started. Or it says that T-Flow is not running here.
-- `stop` ends the server. Every agent stops with it. All of it is kept in the repository's git
-  folder, in `t-flow`: the next start picks each piece of work up where it was, and an agent that
-  was in the middle of a command asks before it runs it again.
+  that failed when it started. Or it says that T-Flow is not running here. It is the same from every
+  folder.
+- `stop` ends the server, and with it the agents of **every repository**, not only of this one. Say so
+  before you run it, unless the human plainly means all of it. Everything is kept in `~/.t-flow`: the
+  next start picks each piece of work up where it was, and an agent that was in the middle of a
+  command asks before it runs it again.
 - `settings` prints the human's settings, which hold for every repository.
 
 ## When something is wrong

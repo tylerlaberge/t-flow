@@ -7,6 +7,7 @@ import { PermissionsReading } from '../project/permissions-reading';
 import type { ProjectStore } from '../project/project-store';
 import type { UsageLevel } from '../project/usage-level';
 import { dollars, tokens } from '../project/usage-reading';
+import type { HereStore } from '../repositories/here-store';
 import type { RouterStore } from '../router/router-store';
 import type { TimeStore } from '../time/time-store';
 
@@ -35,6 +36,7 @@ export interface RestoredReport {
 interface ShellStores {
   link: Pick<LinkStore, 'isLost'>;
   project: Pick<ProjectStore, 'project'>;
+  here: Pick<HereStore, 'repository'>;
   router: Pick<RouterStore, 'route'>;
   time: Pick<TimeStore, 'now'>;
 }
@@ -64,8 +66,9 @@ export class ShellStore {
     return VERSION;
   }
 
+  /** The repository the app was opened in, by name. `null`: in none. */
   get repository(): string | null {
-    return this.stores.project.project?.repository ?? null;
+    return this.stores.here.repository?.name ?? null;
   }
 
   /** Which of the two views the top bar marks: a piece of work belongs to the board. */

@@ -4,8 +4,9 @@ import { z } from 'zod';
 import type { KeyGuard } from '../access/key-guard.js';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
-import type { Trust } from '../trust/trust.js';
+import type { ChangeAbout, ChangeGuard } from '../repositories/change-guard.js';
 import type { ErrorReplies } from './error-replies.js';
+import type { Input } from './input.js';
 import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
 import { SECURITY_HEADERS } from './security-headers.js';
@@ -29,17 +30,24 @@ const Asking = z.object({
 const READS = ['GET', 'HEAD'];
 
 /**
- * The routes of the API, by what lets a caller in. Whatever lets them in, a request that changes
- * something is refused until the human trusts the repository, but for the one that says they do.
+ * The routes of the API, by what lets a caller in. Whatever lets them in, a route that changes
+ * something says what it changes, and is refused unless the repository of that allows it.
  */
 export interface ServedRoutes {
   /** Those that need T-Flow's key: every one, but for a reason. */
   behindTheKey: readonly Routes[];
-  /** Behind the key as well, and open before the repository is trusted. */
-  beforeTheTrust: readonly Routes[];
   /** Those that ask for a key of their own. */
   withTheirOwn: readonly Routes[];
 }
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    /** What a request to the route changes. Every route that is no plain reading has to say. */
+    about?: ChangeAbout;
+  }
+}
+
+const NamedWork = z.object({ id: z.string() });
 
 /** The one address T-Flow serves: its API, the stream of events, and the app. */
 export class HttpServer {
@@ -51,7 +59,8 @@ export class HttpServer {
     webApp: WebApp,
     private readonly ownAddress: OwnAddress,
     private readonly keyGuard: KeyGuard,
-    private readonly trust: Pick<Trust, 'check'>,
+    private readonly changes: Pick<ChangeGuard, 'check'>,
+    private readonly input: Input,
   ) {
     // Open event streams never end by themselves: closing the server closes them.
     this.app = fastify({
@@ -68,9 +77,8 @@ export class HttpServer {
     this.takeTheKeyFromPages();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
     errors.register(this.app);
-    this.serve(routes.behindTheKey, this.checkKey, this.checkTrust);
-    this.serve(routes.beforeTheTrust, this.checkKey);
-    this.serve(routes.withTheirOwn, this.checkTrust);
+    this.serve(routes.behindTheKey, this.checkKey, this.checkChange);
+    this.serve(routes.withTheirOwn, this.checkChange);
     webApp.register(this.app, this.checkKey);
   }
 
@@ -130,8 +138,16 @@ export class HttpServer {
    * Serves these routes in a scope of their own, with each check in front of all of it, in this
    * order. So it is a route that is guarded and not an address, however a caller spells that.
    */
-  private serve(routes: readonly Routes[], ...checks: ((request: FastifyRequest) => void)[]): void {
+  private serve(
+    routes: readonly Routes[],
+    ...checks: ((request: FastifyRequest) => void | Promise<void>)[]
+  ): void {
     this.app.register(async (scope) => {
+      scope.addHook('onRoute', ({ method, url, config }) => {
+        const isRead = [method].flat().every((one) => READS.includes(one));
+        if (isRead || config?.about !== undefined) return;
+        throw new Error(`The route ${url} changes something, and does not say what.`);
+      });
       for (const check of checks) scope.addHook('onRequest', async (request) => check(request));
       for (const group of routes) group.register(scope);
     });
@@ -142,8 +158,13 @@ export class HttpServer {
     this.keyGuard.check({ cookie, port: portOf(request) });
   };
 
-  private readonly checkTrust = (request: FastifyRequest): void => {
-    if (!READS.includes(request.method)) this.trust.check();
+  private readonly checkChange = async (request: FastifyRequest): Promise<void> => {
+    const { about } = request.routeOptions.config;
+    if (about === undefined) return;
+    await this.changes.check(about, {
+      work: NamedWork.safeParse(request.params).data?.id,
+      repository: this.input.repository(request.query),
+    });
   };
 }
 
