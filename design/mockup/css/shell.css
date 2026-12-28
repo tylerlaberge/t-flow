@@ -13,17 +13,20 @@
 }
 .tf-topbar__spacer { flex: 1; }
 
-/* ── Wordmark: T-FLOW is the name, in chrome. 1000 is the model plate, and it will change. ── */
-.tf-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; }
-.tf-brand__mark { width: 24px; height: 24px; flex: none; }
-.tf-brand__name {
-  font: 700 19px / 1 var(--tf-font-display); letter-spacing: var(--tf-track-wide); margin-right: -0.16em;
-  background: var(--tf-chrome-type); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.tf-brand:hover .tf-brand__name {
-  background: linear-gradient(100deg, transparent 40%, #fff 50%, transparent 60%) 120% 0 / 220% 100% no-repeat, var(--tf-chrome-type);
-  -webkit-background-clip: text; background-clip: text; animation: tf-sheen 0.9s var(--tf-ease) 1;
-}
+/* ── Wordmark: T-FLOW is the name, in six scan lines. The third is torn loose, in neon: it slips
+   out of the T, is the hyphen, and runs on through the word. 1000 is the model plate, and it will
+   change. The plate is as high as the letters after the T, and stands on their line. ── */
+.tf-brand { display: inline-flex; align-items: flex-end; gap: 10px; flex: none; }
+.tf-brand__name { display: block; width: 122px; height: 24px; flex: none; overflow: visible; fill: var(--tf-chrome-hi); }
+.tf-brand__name :nth-of-type(3) { fill: var(--tf-neon); }
+.tf-brand__name :nth-of-type(4), .tf-brand__name :nth-of-type(5) { fill: var(--tf-chrome); }
+/* In the bar the letters, not the T above them, stand level with the words beside them. */
+.tf-topbar .tf-brand { margin-bottom: 4px; }
+/* The signal slips once: as the hero appears, and under a pointer. */
+.tf-brand--hero .tf-brand__name :nth-of-type(even), .tf-brand:hover .tf-brand__name :nth-of-type(even) { animation: tf-slip 0.42s steps(1) 1; }
+.tf-brand--hero .tf-brand__name :nth-of-type(3), .tf-brand:hover .tf-brand__name :nth-of-type(3) { animation: tf-tear 0.42s steps(1) 1; }
+@keyframes tf-slip { 0% { transform: translateX(3px); } 25% { transform: translateX(-2px); } 55% { transform: translateX(1px); } 80% { transform: none; } }
+@keyframes tf-tear { 0% { transform: translateX(-6px); } 20% { transform: translateX(5px); } 45% { transform: translateX(-3px); } 70% { transform: translateX(2px); } 90% { transform: none; } }
 .tf-plate { /* an outlined plate with a cut corner */
   --_edge: var(--tf-line-3); --_fill: var(--tf-bg-1); --_n: var(--tf-notch-sm);
   position: relative; isolation: isolate; display: inline-flex; align-items: center; background: var(--_edge);
@@ -34,13 +37,12 @@
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--_n) + 0.5px), calc(100% - var(--_n) + 0.5px) 100%, 0 100%);
 }
 .tf-brand__model {
-  --_edge: var(--tf-neon); height: 19px; padding: 0 7px 0 8px;
-  font: 700 11px / 1 var(--tf-font-display); letter-spacing: 0.2em; color: var(--tf-neon);
+  --_edge: var(--tf-neon); --_fill: var(--tf-neon); height: 19px; padding: 0 7px 0 8px;
+  font: 700 11px / 1 var(--tf-font-display); letter-spacing: 0.2em; color: var(--tf-bg-0);
 }
-.tf-brand--hero { gap: 18px; }
-.tf-brand--hero .tf-brand__mark { width: 56px; height: 56px; }
-.tf-brand--hero .tf-brand__name { font-size: var(--tf-text-4xl); }
-.tf-brand--hero .tf-brand__model { height: 30px; padding: 0 11px 0 13px; font-size: 17px; --_n: 8px; }
+.tf-brand--hero { gap: 22px; }
+.tf-brand--hero .tf-brand__name { width: 284.7px; height: 56px; }
+.tf-brand--hero .tf-brand__model { height: 44px; padding: 0 14px 0 19px; font-size: 25px; --_n: 10px; }
 
 .tf-project { display: inline-flex; align-items: center; gap: 6px; padding-left: var(--tf-s-5); border-left: 1px solid var(--tf-line-2); height: 22px; font: 400 var(--tf-text-sm) / 1 var(--tf-font-mono); color: var(--tf-fg-2); white-space: nowrap; }
 .tf-project b { color: var(--tf-fg-1); font-weight: 500; }

@@ -4,7 +4,7 @@ import { Icon } from '../../components/icon/icon';
 import { AppLink } from '../../components/link/app-link';
 import { StepNode } from '../../components/node/step-node';
 import { TimelineView } from '../../components/timeline/timeline-view';
-import { BrandMark } from '../shell/wordmark';
+import { Lettering } from '../shell/wordmark';
 
 /** The board before there is any work: how to begin, the default flow, the checks at start-up. */
 export const FirstRun = observer(function FirstRun() {
@@ -13,8 +13,7 @@ export const FirstRun = observer(function FirstRun() {
   return (
     <div className="tf-empty">
       <span className="tf-brand tf-brand--hero" aria-hidden="true">
-        <BrandMark />
-        <span className="tf-brand__name">T-FLOW</span>
+        <Lettering />
         <span className="tf-plate tf-brand__model">{shell.version}</span>
       </span>
       <div className="tf-empty__lede">
