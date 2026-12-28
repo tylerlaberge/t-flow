@@ -26,7 +26,10 @@ function shipLicences(): Plugin {
   };
 }
 
-/** A running T-Flow server to develop against: `T_FLOW_URL=http://127.0.0.1:4317 npm run dev`. */
+/**
+ * A running T-Flow server to develop against: `T_FLOW_URL=http://127.0.0.1:4317 npm run dev`. Open
+ * that T-Flow with its key first: the browser then has the cookie that its API asks for.
+ */
 const server = process.env.T_FLOW_URL;
 
 export default defineConfig({

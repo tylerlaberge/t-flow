@@ -1,3 +1,4 @@
+import { KeyFile } from '../access/key-file.js';
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
 import { FreePort } from '../http/free-port.js';
@@ -10,7 +11,7 @@ import { SettingsFile } from '../settings/settings-file.js';
 import { StartConsent } from '../settings/start-consent.js';
 import { Repository } from '../workspace/repository.js';
 import { Browser } from './browser.js';
-import type { CommandSetting, Outcome } from './command.js';
+import { type CommandSetting, type Outcome, openAt } from './command.js';
 
 /** The port T-Flow serves on unless told another, or unless something else has it. */
 const USUAL_PORT = 4317;
@@ -37,16 +38,17 @@ export class StartCommand {
   async run(options: StartOptions): Promise<Outcome> {
     const { directory, environment, terminal, commands } = this.setting;
     const repository = await Repository.open(commands, directory);
-    const state = new StateFolder(repository.gitFolder);
-    const serverFile = new ServerFile(state.serverFile, repository);
+    const serverFile = new ServerFile(repository);
     const running = await serverFile.running();
     if (running) {
       terminal.say(`T-Flow is already running at ${running.url}`);
+      if (running.openAt) terminal.say(openAt(running.openAt));
       return 0;
     }
 
     // Whatever is refused here is refused before anything is written, and the repository stays as it was.
     const folder = new TFlowFolder(repository.root);
+    const state = new StateFolder(repository.gitFolder);
     await folder.refuseLinks();
     const notRead = await new FormerState(repository, folder, state).check();
     const settings = await new SettingsFile(folder, repository.root).read();
@@ -65,19 +67,22 @@ export class StartCommand {
     }
     flows.load();
     await state.prepare();
+    const key = await new KeyFile(state.keyFile).readOrMake();
 
     const port = options.port ?? (await new FreePort().orAny(USUAL_PORT));
     const server = await TFlowServer.start(
-      { repository, folder, state, settings, flows },
+      { repository, folder, state, key, settings, flows },
       this.machine,
       port,
     );
-    await serverFile.write({ pid: process.pid, url: server.url });
+    await serverFile.write({ pid: process.pid, url: server.url, turnKey: key.forTurns.text });
     this.stopOnSignal(server, serverFile);
     const warning = consent.warning(settings);
     if (warning) terminal.say(warning);
     terminal.say(`T-Flow is listening at ${server.url}`);
-    if (options.open) await new Browser(commands, repository.root).open(server.url);
+    const address = key.addressOn(server.url);
+    terminal.say(openAt(address));
+    if (options.open) await new Browser(commands, repository.root).open(address);
     return 'serving';
   }
 

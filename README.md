@@ -216,7 +216,7 @@ Commit `flows.yaml` and `settings.yaml` to share them with your team.
 | ------------------- | ----------------------------------------------------------------------------- |
 | `.t-flow/`          | Your flows and your settings. Commit them                                     |
 | `.t-flow/worktrees` | The agents' worktrees, unless your settings name another folder. Git ignores it |
-| `.git/t-flow/`      | The board: a SQLite database with every transcript, and the attached files    |
+| `.git/t-flow/`      | The board: a SQLite database with every transcript, the attached files, the key |
 
 The board is in the git folder so that nobody else can bring one: no commit, clone or checkout
 holds it. It is one board for all worktrees of the repository, and no other user of the machine can
@@ -224,6 +224,27 @@ read it.
 
 T-Flow does not start when `.t-flow`, or a file or folder in it that T-Flow writes, is a symbolic
 link: it would write wherever the link leads.
+
+### The key
+
+T-Flow runs commands and takes your word at every gate, so it answers only a browser that has the
+repository's key. `t-flow start` makes the key once, and opens the app with it: the address it
+prints on its second line, `http://localhost:4317/?key=…`. The browser keeps the key from then on,
+and the address goes on without it. In another browser, or when a page says that it has no key, open
+the address that `t-flow status` prints. Do not share that address: whoever opens it on this machine
+acts as you.
+
+What the key does: another user of the machine, or a program that happens to find the port, gets
+nothing from T-Flow. An agent is not given the key, so it cannot approve its own work or allow its
+own command by a request to T-Flow.
+
+What it does not do: hide itself from a program that runs as you and goes looking. The key is in
+`.git/t-flow/key`, which you can read, and so can what you run, agents included. And a browser sends
+the cookies of `localhost` to every server on it that you open, whatever its port, so a server that
+is not yours could read the key from the request.
+
+To get a new key, and shut out every browser that has the old one: stop T-Flow, delete
+`.git/t-flow/key`, and start it.
 
 ### If you ran an earlier version
 
@@ -247,7 +268,7 @@ The plugin runs these for you, and you can run them yourself in a repository:
 t-flow start [--port <number>] [--no-open]   start the server, and open the app
              [--allow-bypass]                let agents run with no permission checks,
                                              when the settings say bypass
-t-flow status                                say where the server is
+t-flow status                                say where the server is, and the address with its key
 t-flow stop                                  stop the server
 t-flow settings                              print the settings in force
 ```

@@ -15,3 +15,6 @@ export interface CommandSetting {
 }
 
 export const NOT_RUNNING = 'T-Flow is not running here.';
+
+/** The line, always one of its own, that gives the address with the key. */
+export const openAt = (address: string) => `Open it at ${address}`;

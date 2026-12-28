@@ -6,6 +6,7 @@ import { BoardView } from '../views/board/board-view';
 import { FlowsView } from '../views/flows/flows-view';
 import { Banners } from '../views/shell/banners';
 import { KeysSheet } from '../views/shell/keys-sheet';
+import { NoKeyPage } from '../views/shell/no-key-page';
 import { StatusBar } from '../views/shell/status-bar';
 import { TopBar } from '../views/shell/top-bar';
 import { WorkView } from '../views/work/work-view';
@@ -25,8 +26,18 @@ function viewOf(route: Route): ReactNode {
   }
 }
 
-/** The app: the frame that is the same on every view, the view the address names, and the dialogs. */
+/**
+ * The app: the frame that is the same on every view, the view the address names, and the dialogs.
+ * A browser without the key gets none of it, and is told how to get the key.
+ */
 export const App = observer(function App({ stores }: { stores: AppStores }) {
+  if (stores.link.hasNoKey) {
+    return (
+      <StoresContext value={stores}>
+        <NoKeyPage />
+      </StoresContext>
+    );
+  }
   return (
     <StoresContext value={stores}>
       <div className="tf-app">

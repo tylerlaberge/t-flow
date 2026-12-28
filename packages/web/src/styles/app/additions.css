@@ -116,6 +116,20 @@
   font: 400 var(--tf-text-sm) / 1.5 var(--tf-font-mono);
 }
 
+/* The page of a browser without the key. It has no frame around it, so it scrolls by itself. */
+.tf-nokey {
+  height: 100vh;
+  overflow: auto;
+}
+.tf-nokey .tf-config__path {
+  user-select: all;
+}
+.tf-nokey__aside {
+  max-width: 620px;
+  line-height: 1.5;
+  color: var(--tf-fg-2);
+}
+
 /* The sheet of keys, and the question before work is discarded: dialogs the mockup did not draw. */
 .tf-dialog--narrow {
   width: min(520px, 100%);

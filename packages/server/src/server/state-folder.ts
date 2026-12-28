@@ -31,6 +31,11 @@ export class StateFolder {
     return join(this.path, 'server.json');
   }
 
+  /** The key that every caller of the server's API shows. */
+  get keyFile(): string {
+    return join(this.path, 'key');
+  }
+
   /** The programs that stand in for heavy commands. */
   get heavy(): string {
     return join(this.path, 'heavy');

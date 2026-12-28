@@ -1,3 +1,5 @@
+import { KeyGuard } from '../access/key-guard.js';
+import type { ServerKey } from '../access/server-key.js';
 import { AgentPool } from '../agents/agent-pool.js';
 import { AgentReports, type ReportParts } from '../agents/agent-reports.js';
 import type { AgentRuntime } from '../agents/agent-runtime.js';
@@ -33,10 +35,9 @@ import { HeavyRoutes } from '../heavy/heavy.routes.js';
 import { HeavyPrograms } from '../heavy/heavy-programs.js';
 import { HeavyTurns } from '../heavy/heavy-turns.js';
 import { ErrorReplies } from '../http/error-replies.js';
-import { HttpServer } from '../http/http-server.js';
+import { HttpServer, type ServedRoutes } from '../http/http-server.js';
 import { Input } from '../http/input.js';
 import { OwnAddress } from '../http/own-address.js';
-import type { Routes } from '../http/routes.js';
 import { WebApp } from '../http/web-app.js';
 import { HoldWatch } from '../limits/hold-watch.js';
 import { PlanHoldRepository } from '../limits/plan-hold.repository.js';
@@ -86,6 +87,8 @@ export interface Served {
   repository: Repository;
   folder: TFlowFolder;
   state: StateFolder;
+  /** What a caller shows to be let in. */
+  key: ServerKey;
   settings: Settings;
   flows: FlowsFile;
 }
@@ -108,7 +111,7 @@ export class TFlowServer {
   ) {}
 
   static async start(served: Served, machine: Machine, port: number): Promise<TFlowServer> {
-    const { repository, folder, state, settings, flows } = served;
+    const { repository, folder, state, key, settings, flows } = served;
     const { commands, clock, ids, log } = machine;
     const limit = settings.agents.limit;
 
@@ -201,36 +204,44 @@ export class TFlowServer {
       newWork: new NewWork(ids, clock),
     });
     const input = new Input();
-    const routes: Routes[] = [
-      new ProjectRoutes(project, baseBranch),
-      new FlowsRoutes(flows),
-      new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
-      new IssueRoutes(issues, input),
-      new WorkRoutes(
-        {
+    const routes: ServedRoutes = {
+      behindTheKey: [
+        new ProjectRoutes(project, baseBranch),
+        new FlowsRoutes(flows),
+        new ModelsRoutes(new ModelCatalog(runtime, settings.agents.model)),
+        new IssueRoutes(issues, input),
+        new WorkRoutes(
+          {
+            board,
+            gate: new Gate(moves, handoffs),
+            controls: new AgentControls(moves),
+            handoffs,
+            history: new WorkHistory(entries),
+            views,
+          },
+          input,
+        ),
+        new SessionRoutes(
+          new Sessions(entries, mailbox),
+          new Conversation(moves, mailbox, messages, uploads, ids),
           board,
-          gate: new Gate(moves, handoffs),
-          controls: new AgentControls(moves),
-          handoffs,
-          history: new WorkHistory(entries),
           views,
-        },
-        input,
-      ),
-      new SessionRoutes(
-        new Sessions(entries, mailbox),
-        new Conversation(moves, mailbox, messages, uploads, ids),
-        board,
-        views,
-        input,
-      ),
-      new AttachmentRoutes(new AttachmentDesk(moves, works, attachments, uploads), files, input),
-      new EventRoutes(stream, input),
-      new HeavyRoutes(heavy, input),
-      ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
-    ];
+          input,
+        ),
+        new AttachmentRoutes(new AttachmentDesk(moves, works, attachments, uploads), files, input),
+        new EventRoutes(stream, input),
+        ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
+      ],
+      withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns)],
+    };
     const errors = new ErrorReplies(log);
-    const http = new HttpServer(routes, errors, new WebApp(errors), new OwnAddress());
+    const http = new HttpServer(
+      routes,
+      errors,
+      new WebApp(errors),
+      new OwnAddress(),
+      new KeyGuard(key),
+    );
 
     await Promise.all([checks.make(), baseBranch.read(), heavyPrograms.write()]);
     await new Restoration(moves, works, takeover).restore();

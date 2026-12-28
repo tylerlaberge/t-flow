@@ -20,6 +20,16 @@ import type { Http } from './http';
 export class TFlowApi {
   constructor(private readonly http: Http) {}
 
+  /** Says each time the server refuses this browser because it does not have the key. */
+  whenNoKey(told: () => void): void {
+    this.http.whenNoKey(told);
+  }
+
+  /** Asks the server for a sign of life. */
+  health(): Promise<void> {
+    return this.http.get('/api/health');
+  }
+
   // The repository and its flows
 
   project(): Promise<Project> {

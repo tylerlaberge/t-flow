@@ -1,3 +1,4 @@
+import type { ErrorCode } from '@t-flow/contract';
 import { ApiRefusal, ServerUnreachable } from './api-refusal';
 
 interface RefusalBody {
@@ -22,6 +23,13 @@ function isRefusalBody(body: unknown): body is RefusalBody {
  * `ApiRefusal`, and a server that does not answer as `ServerUnreachable`.
  */
 export class Http {
+  private noKey: () => void = () => {};
+
+  /** Says each time the server refuses this browser because it does not have the key. */
+  whenNoKey(told: () => void): void {
+    this.noKey = told;
+  }
+
   get<Body>(path: string): Promise<Body> {
     return this.json(path, { method: 'GET' });
   }
@@ -76,6 +84,7 @@ export class Http {
       return new ApiRefusal(response.status, 'unknown', text || response.statusText);
     }
     const { code, message, issues } = body.error;
+    if (code === ('no_key' satisfies ErrorCode)) this.noKey();
     return new ApiRefusal(response.status, code, message, issues);
   }
 

@@ -73,6 +73,12 @@ its tool and input (`identityOf`), which T-Flow keeps with the question as its `
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them.
 
+**Only who has the key is answered.** Each repository has a `ServerKey`, made once and kept in the
+state folder. The address that `start` opens and `status` prints carries it to the browser, which
+keeps it in a cookie named for the port, and every route of the API asks for it. No agent is given
+it, so that an agent cannot take the human's place at a gate. A heavy command runs in an agent's
+shell and asks for its turn with a key of its own, `forTurns`, which opens that one route.
+
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
@@ -97,6 +103,7 @@ packages/server     the server and the `t-flow` command
   src/models        which model an agent is started with, and the ones there are
   src/workspace     git: branches and worktrees; src/github: the `gh` command
   src/store         SQLite and its numbered migrations
+  src/access        the key: its file, its cookie, and the guard that asks for it
   src/http          the one HTTP server; src/events: the stream; src/cli: the command
   src/server        the composition root
 packages/web        the app
@@ -145,9 +152,11 @@ claude plugin validate .
    the boundary with zod: HTTP bodies, both YAML files, what `gh`, `git` and the SDK give back.
    The server's relative imports end in `.js`; the app's carry no extension.
 9. **The Agent SDK stays inside `agents/claude`.** No SDK type crosses the port.
-10. **Only this machine may call the server.** `http/own-address.ts` refuses a request addressed
-    to another host or sent from another site's page, because the server starts agents that run
-    commands. Keep every route behind it.
+10. **Only the developer may call the server.** It starts agents that run commands.
+    `http/own-address.ts` refuses a request addressed to another host or sent from another site's
+    page, and `access/key-guard.ts` one that does not show the key. A new route goes in
+    `behindTheKey`, which guards it however its address is spelled. The one route outside is that of
+    heavy commands. Never give the key to an agent, a log or an answer of the API.
     `http/security-headers.ts` holds what every answer tells the browser: no other site may frame
     it, and a page loads only what the server serves. Something new the app loads must be allowed
     there, and the UI tests fail on what it forbids. Text an agent or an issue wrote is drawn by

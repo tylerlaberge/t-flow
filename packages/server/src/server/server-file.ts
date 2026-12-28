@@ -1,12 +1,28 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
+import { KeyCookie } from '../access/key-cookie.js';
+import { KeyFile } from '../access/key-file.js';
+import type { ServerKey } from '../access/server-key.js';
 import type { Repository } from '../workspace/repository.js';
+import { StateFolder } from './state-folder.js';
 
 const RunningServer = z.object({ pid: z.number().int().positive(), url: z.url() });
 const ProjectAnswer = z.object({ directory: z.string() });
 
 /** The server of a repository: its process, and the address it serves. */
-export type RunningServer = z.output<typeof RunningServer>;
+type RunningServer = z.output<typeof RunningServer>;
+
+/** What a server notes of itself. */
+export interface ServerNote extends RunningServer {
+  /** The key by which a heavy command asks for its turn. It is read from an agent's shell. */
+  turnKey: string;
+}
+
+/** The server found running. */
+export interface FoundServer extends RunningServer {
+  /** The address that opens the app with its key. `null`: an earlier version runs, without one. */
+  openAt: string | null;
+}
 
 /** How long a server that is said to run gets to answer for itself. */
 const ANSWER_WITHIN_MS = 2_000;
@@ -17,14 +33,20 @@ const ANSWER_WITHIN_MS = 2_000;
  * its note behind: the note alone proves nothing, so the server it names is asked.
  */
 export class ServerFile {
-  constructor(
-    private readonly path: string,
-    /** The repository the note belongs to: only a server of this one counts. */
-    private readonly repository: Pick<Repository, 'isCheckedOutIn'>,
-  ) {}
+  private readonly path: string;
+  private readonly keyFile: KeyFile;
 
-  write(server: RunningServer): Promise<void> {
-    return writeFile(this.path, `${JSON.stringify(server, null, 2)}\n`, { mode: 0o600 });
+  constructor(
+    /** The repository the note belongs to: only a server of this one counts. */
+    private readonly repository: Pick<Repository, 'gitFolder' | 'isCheckedOutIn'>,
+  ) {
+    const state = new StateFolder(repository.gitFolder);
+    this.path = state.serverFile;
+    this.keyFile = new KeyFile(state.keyFile);
+  }
+
+  write(note: ServerNote): Promise<void> {
+    return writeFile(this.path, `${JSON.stringify(note, null, 2)}\n`, { mode: 0o600 });
   }
 
   remove(): Promise<void> {
@@ -32,10 +54,12 @@ export class ServerFile {
   }
 
   /** The server that is running for this repository now, or `null`. */
-  async running(): Promise<RunningServer | null> {
+  async running(): Promise<FoundServer | null> {
     const noted = await this.noted();
     if (!noted || !this.isAlive(noted.pid)) return null;
-    return (await this.answersForThisRepository(noted.url)) ? noted : null;
+    const key = await this.keyFile.read();
+    if (!(await this.answersForThisRepository(noted.url, key))) return null;
+    return { ...noted, openAt: key?.addressOn(noted.url) ?? null };
   }
 
   /** True while a process with this id exists. */
@@ -61,9 +85,11 @@ export class ServerFile {
    * A process id is used again in time, and a copy of the repository has a copy of the note: the
    * process must also be a T-Flow of this repository.
    */
-  private async answersForThisRepository(url: string): Promise<boolean> {
+  private async answersForThisRepository(url: string, key: ServerKey | null): Promise<boolean> {
     try {
+      const cookie = new KeyCookie(Number(new URL(url).port));
       const answer = await fetch(new URL('/api/project', url), {
+        headers: key ? { cookie: cookie.showing(key) } : {},
         signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
       });
       const project = ProjectAnswer.safeParse(await answer.json());

@@ -27,6 +27,7 @@ const STATUS: Record<ErrorCode, number> = {
   outside_worktree: 400,
   file_not_found: 400,
   not_this_server: 403,
+  no_key: 401,
   internal_error: 500,
 };
 

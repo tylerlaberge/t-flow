@@ -14,7 +14,7 @@ Run it in a git repository:
   t-flow start [--port <number>] [--no-open]   start the server, and open the app
                [--allow-bypass]                let agents run with no permission checks,
                                                when the settings say bypass
-  t-flow status                                say where the server is
+  t-flow status                                say where the server is, and the address with its key
   t-flow stop                                  stop the server
   t-flow settings                              print the settings in force`;
 

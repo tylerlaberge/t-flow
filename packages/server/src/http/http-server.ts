@@ -1,13 +1,14 @@
 import multipart from '@fastify/multipart';
-import fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import type { KeyGuard } from '../access/key-guard.js';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
 import type { ErrorReplies } from './error-replies.js';
 import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
 import { SECURITY_HEADERS } from './security-headers.js';
-import type { WebApp } from './web-app.js';
+import { WebApp } from './web-app.js';
 
 /** The largest file a human may attach. */
 const MOST_FILE_BYTES = 1024 * 1024 * 1024;
@@ -16,17 +17,31 @@ const MOST_BODY_BYTES = 16 * 1024 * 1024;
 
 const PortInUse = z.object({ code: z.literal('EADDRINUSE') });
 const Listening = z.object({ port: z.number() });
-const Addressing = z.object({ host: z.string().optional(), origin: z.string().optional() });
+/** What the headers of a request say of who sent it. */
+const Asking = z.object({
+  host: z.string().optional(),
+  origin: z.string().optional(),
+  cookie: z.string().optional(),
+});
+
+/** The routes of the API, by what lets a caller in. */
+export interface ServedRoutes {
+  /** Those that need T-Flow's key: every one, but for a reason. */
+  behindTheKey: readonly Routes[];
+  /** Those that ask for a key of their own. */
+  withTheirOwn: readonly Routes[];
+}
 
 /** The one address T-Flow serves: its API, the stream of events, and the app. */
 export class HttpServer {
   private readonly app: FastifyInstance;
 
   constructor(
-    routes: readonly Routes[],
+    routes: ServedRoutes,
     errors: ErrorReplies,
     webApp: WebApp,
     private readonly ownAddress: OwnAddress,
+    private readonly keyGuard: KeyGuard,
   ) {
     // Open event streams never end by themselves: closing the server closes them.
     this.app = fastify({
@@ -40,10 +55,12 @@ export class HttpServer {
     });
     this.protectEveryAnswer();
     this.letInOnlyThisMachine();
+    this.takeTheKeyFromPages();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
     errors.register(this.app);
-    for (const group of routes) group.register(this.app);
-    webApp.register(this.app);
+    this.letInOnlyWithTheKey(routes.behindTheKey);
+    for (const group of routes.withTheirOwn) group.register(this.app);
+    webApp.register(this.app, (request) => this.checkKey(request));
   }
 
   /** Starts listening on this port, or on any free one for port 0. Gives the address it serves. */
@@ -77,13 +94,44 @@ export class HttpServer {
   /** Every request, to any route, is first asked whether it was meant for this server. */
   private letInOnlyThisMachine(): void {
     this.app.addHook('onRequest', async (request) => {
-      const { host, origin } = Addressing.parse(request.headers);
-      const port = request.raw.socket.localPort ?? 0;
-      if (this.ownAddress.allows({ host, origin, port })) return;
+      const { host, origin } = Asking.parse(request.headers);
+      if (this.ownAddress.allows({ host, origin, port: portOf(request) })) return;
       throw new Refusal(
         'not_this_server',
         'T-Flow answers only requests made to its own address, from this machine.',
       );
     });
   }
+
+  /** A page address that carries the key leads to the same one without it, and to a cookie. */
+  private takeTheKeyFromPages(): void {
+    this.app.addHook('onRequest', async (request, reply) => {
+      if (request.method !== 'GET' || WebApp.isOfTheApi(request.url)) return;
+      const { host } = Asking.parse(request.headers);
+      const entry = this.keyGuard.entryAt(request.url, `http://${host}`, portOf(request));
+      if (!entry) return;
+      if (entry.cookie) reply.header('set-cookie', entry.cookie);
+      return reply.header('cache-control', 'no-store').redirect(entry.address, 303);
+    });
+  }
+
+  /**
+   * These routes are in a scope of their own, and the key is asked for in front of all of it. So
+   * it is a route that is guarded and not an address, however a caller spells that.
+   */
+  private letInOnlyWithTheKey(routes: readonly Routes[]): void {
+    this.app.register(async (scope) => {
+      scope.addHook('onRequest', async (request) => this.checkKey(request));
+      for (const group of routes) group.register(scope);
+    });
+  }
+
+  private checkKey(request: FastifyRequest): void {
+    const { cookie } = Asking.parse(request.headers);
+    this.keyGuard.check({ cookie, port: portOf(request) });
+  }
+}
+
+function portOf(request: FastifyRequest): number {
+  return request.raw.socket.localPort ?? 0;
 }
