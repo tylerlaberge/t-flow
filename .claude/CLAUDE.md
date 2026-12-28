@@ -199,4 +199,11 @@ claude plugin validate .
   the list of skills: that follows the agent's first tool call.
 - Biome leaves Markdown alone: it breaks a skill's frontmatter.
 - The plugin is installed as a plain copy of this repository. `bin/t-flow` installs and builds it
-  on the first run, so a new workspace or build step must work from a clean copy.
+  on the first run, so a new workspace or build step must work from a clean copy. It builds only
+  when there is no build: a checkout that was pulled runs its old one until `npm run build`.
+- Neither `.claude-plugin/plugin.json` nor the marketplace's entry names a version. Claude Code
+  then takes the commit as the version, so every merge to `main` reaches those who installed
+  T-Flow. With a version written there, `claude plugin update` answers "already at the latest
+  version" until the text changes. `claude plugin validate` advises adding one: do not.
+- Claude Code says at every install and update that the packages T-Flow lists were not installed:
+  it stops at the workspaces in `package-lock.json`. `bin/t-flow` installs them.

@@ -14,15 +14,21 @@ This is T-Flow 1000, the first version.
 
 ## Start it
 
-T-Flow is a Claude Code plugin. Install it once:
+T-Flow is a Claude Code plugin, and its repository is the marketplace it is installed from. In
+Claude Code, install it once:
 
 ```
-/plugin install t-flow --marketplace tylerlaberge/t-flow
+/plugin marketplace add tylerlaberge/t-flow
+/plugin install t-flow@t-flow
 ```
 
-Then, in a Claude Code session in any git repository, say **"enter flow state"**. T-Flow starts
-for that repository and opens in your browser. The first start sets itself up, which takes about a
-minute. Say "exit flow state" to stop it.
+The first line adds the marketplace, which is named `t-flow`, and the second installs the plugin
+from it. In a shell, write `claude plugin` for `/plugin`. Claude Code may say that the packages
+T-Flow lists were not installed: T-Flow installs its own when it first starts.
+
+Then start a Claude Code session in any git repository and say **"enter flow state"**. T-Flow
+starts for that repository and opens in your browser. The first start sets itself up, which takes
+about a minute. Say "exit flow state" to stop it.
 
 It needs:
 
@@ -34,6 +40,26 @@ It needs:
   has no sign-in of its own.
 - **The GitHub CLI**, `gh`, signed in, if you add work from GitHub issues. Without it you can
   still describe work in words.
+
+### Update it
+
+Every change merged to T-Flow's repository is an update: there are no releases to wait for. To get
+what was merged since you installed or last updated, in a shell:
+
+```
+claude plugin marketplace update t-flow
+claude plugin update t-flow@t-flow
+```
+
+The first reads the repository again. The second installs what it found, or says that you have the
+latest version. Then restart Claude Code.
+
+A T-Flow that is running keeps the version it was started with: say "exit flow state", then "enter
+flow state", to change over. The first start after an update sets itself up again, and your boards
+are as you left them, since they are kept in their repositories and not in the plugin.
+
+To remove T-Flow, run `claude plugin uninstall t-flow@t-flow` and then
+`claude plugin marketplace remove t-flow`. The boards stay where they are.
 
 ## How it works
 
@@ -312,4 +338,6 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
 
 To try a checkout without installing the plugin, run `claude --plugin-dir .` in it, or start the
-server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`.
+server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`. A checkout
+does not rebuild by itself: after a `git pull`, run `npm install` and `npm run build`, or T-Flow
+runs the build it had.
