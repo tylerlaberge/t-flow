@@ -4,7 +4,7 @@ import type { TempProject } from '../project/temp-project.js';
 import { TFlowCli } from '../server/t-flow-server.js';
 import type { TFlowWorld } from './t-flow-world.js';
 
-/** A second repository of the developer's, `ledger`, on the same board and trusted. */
+/** A second repository of the developer's, `ledger`, on the same board. */
 export interface OnTheBoard {
   project: TempProject;
   cli: TFlowCli;
@@ -17,10 +17,20 @@ export interface OnTheBoard {
 /** The second repository of a scenario, put on the board when a step first asks for it. */
 export class Ledger {
   private opened: Promise<OnTheBoard> | null = null;
+  private trusted: Promise<unknown> | null = null;
 
   constructor(private readonly world: TFlowWorld) {}
 
-  onTheBoard(): Promise<OnTheBoard> {
+  /** On the board and trusted. */
+  async onTheBoard(): Promise<OnTheBoard> {
+    const ledger = await this.notTrustedYet();
+    this.trusted ??= ledger.api.trust();
+    await this.trusted;
+    return ledger;
+  }
+
+  /** On the board, where T-Flow still asks whether the human trusts it. */
+  notTrustedYet(): Promise<OnTheBoard> {
     this.opened ??= this.open();
     return this.opened;
   }
@@ -31,7 +41,6 @@ export class Ledger {
     const cli = new TFlowCli(ledger);
     await cli.start('--no-open');
     const itsApi = api.in(ledger.id);
-    await itsApi.trust();
     return { project: ledger, cli, api: itsApi, works: new WorkDriver(itsApi, agents) };
   }
 }

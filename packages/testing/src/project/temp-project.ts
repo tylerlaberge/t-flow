@@ -43,9 +43,14 @@ export interface HeavySetting {
   commands: string[];
 }
 
+/** A flows file as a scenario writes it out. */
+export interface WrittenOut {
+  written: string;
+}
+
 export interface ProjectOptions {
-  /** A file of `fixtures/flows`, or `null` for a repository that has never run T-Flow. */
-  flows: string | null;
+  /** A file of `fixtures/flows`, the text of one, or `null` for a repository that has never run T-Flow. */
+  flows: string | WrittenOut | null;
   /** What the default flow of that file takes: a description as the file has it, or a link. */
   defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
@@ -426,7 +431,10 @@ export class TempProject implements Place {
 
   private async setUpFiles(): Promise<void> {
     await this.writeSettingsOfTheTest();
-    if (this.options.flows) await this.useFlows(this.options.flows);
+    const { flows } = this.options;
+    if (!flows) return;
+    if (typeof flows === 'string') await this.useFlows(flows);
+    else await this.writeFlows(flows.written);
   }
 
   private get openedAddresses(): string {

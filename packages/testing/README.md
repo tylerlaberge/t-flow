@@ -73,8 +73,8 @@ Feature: The human asks for changes at a gate
 
 ## Writing a step
 
-Steps are in `packages/<package>/__features__/steps/<subject>/<name>.steps.ts`, and are found there by
-themselves. One that both packages use is in `src/features/steps` here.
+Steps are in `packages/<package>/__features__/steps/<subject>/<name>.steps.ts`. One that both packages use
+is in `src/features/steps/<subject>.steps.ts` here. They are found there by themselves.
 
 - **A step checks everything its words say, and its words say everything it checks.** This is the one rule
   that nothing but a reader enforces. A step that checks less than it says has the human approve what is

@@ -37,14 +37,23 @@ Given(
     workAt(world, gate, 'waiting', { description: title }),
 );
 
+async function inputOnFlow(world: TFlowWorld, name: string): Promise<AddWork> {
+  const { api } = await world.tFlow();
+  const flow = (await api.flows()).flows.find((one) => one.name === name);
+  if (!flow) throw new Error(`There is no flow "${name}".`);
+  return { description: ANY_TITLE, flow: flow.id };
+}
+
 Given(
   'work on the flow {string} that waits at the gate {string}',
-  async (world: TFlowWorld, name: string, gate: string) => {
-    const { api } = await world.tFlow();
-    const flow = (await api.flows()).flows.find((one) => one.name === name);
-    if (!flow) throw new Error(`There is no flow "${name}".`);
-    await workAt(world, gate, 'waiting', { description: ANY_TITLE, flow: flow.id });
-  },
+  async (world: TFlowWorld, name: string, gate: string) =>
+    workAt(world, gate, 'waiting', await inputOnFlow(world, name)),
+);
+
+Given(
+  'work on the flow {string} whose agent is on the step {string}',
+  async (world: TFlowWorld, name: string, step: string) =>
+    workAt(world, step, 'working', await inputOnFlow(world, name)),
 );
 
 Given('work whose agent is on the step {string}', (world: TFlowWorld, step: string) =>
@@ -68,8 +77,14 @@ Given(
   },
 );
 
-Given('the work came to the gate {string}', async (world: TFlowWorld, gate: string) => {
+Given('the work came/comes to the gate {string}', async (world: TFlowWorld, gate: string) => {
   const { works } = await world.tFlow();
   await works.walkTo(world.work, gate);
   expect(await world.workNow()).toMatchObject({ step: gate, state: 'waiting' });
+});
+
+Given('the work came to the step {string}', async (world: TFlowWorld, step: string) => {
+  const { works } = await world.tFlow();
+  await works.walkTo(world.work, step);
+  expect(await world.workNow()).toMatchObject({ step, state: 'working' });
 });

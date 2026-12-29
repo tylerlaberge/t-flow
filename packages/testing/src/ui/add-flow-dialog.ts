@@ -43,6 +43,16 @@ export class AddFlowDialog {
     return this.dialog.getByRole('alert');
   }
 
+  /** Any button of the form, by its name. Command and Enter stand on one of them, after its name. */
+  button(name: string): Locator {
+    return this.dialog.getByRole('button', { name });
+  }
+
+  /** Either box: `Describe the flow`, or `What to change`. */
+  box(name: string): Locator {
+    return this.dialog.getByRole('textbox', { name });
+  }
+
   // The flow Claude wrote
 
   /** The draft: the flow's name, what it takes, its shape in a line, its timeline and its table. */
@@ -57,6 +67,11 @@ export class AddFlowDialog {
   /** The row of a step in the draft's table: its stage, who does it, and what the agent is told. */
   step(stepName: string): Locator {
     return this.draft.getByRole('row').filter({ hasText: stepName });
+  }
+
+  /** Every step in the draft's table, in the order of the flow. */
+  get steps(): Locator {
+    return this.draft.getByRole('row').filter({ has: this.page.getByRole('cell') });
   }
 
   get changes(): Locator {
@@ -83,6 +98,11 @@ export class AddFlowDialog {
 
   get close(): Locator {
     return this.dialog.getByRole('button', { name: 'Close' });
+  }
+
+  /** Clicks on the page beside the form, in the corner of the window that it never covers. */
+  async clickBeside(): Promise<void> {
+    await this.page.mouse.click(5, 5);
   }
 
   /** Describes a flow and asks Claude to write it. */
