@@ -61,8 +61,8 @@ test.describe('describing the work', () => {
     await expect(app.addWork.dialog).toBeHidden();
     const row = app.board.rowIn('In flight', 'Bump Node to 22 and fix the Docker build');
     await expect(row.turn('Agent')).toBeVisible();
-    await expect(row.row).toContainText('described');
     await expect(row.row).toContainText('Write the plan');
+    await expect(row.row).not.toContainText('described');
   });
 
   test('says that the first line becomes the title', async ({ app }) => {

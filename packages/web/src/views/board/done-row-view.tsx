@@ -25,16 +25,18 @@ export const DoneRowView = observer(function DoneRowView({ row }: { row: BoardRo
             {row.title}
           </AppLink>
         </h3>
-        <p className="tf-row__meta">
-          <RepositoryMark id={row.repository} />
-          <span className="tf-ref">
-            <Icon name={reading.source.icon} />
-            {reading.source.text}
-          </span>
-        </p>
+        {reading.issue && (
+          <p className="tf-row__meta">
+            <span className="tf-ref">
+              <Icon name="issue" />
+              {reading.issue}
+            </span>
+          </p>
+        )}
       </div>
       <TimelineView timeline={row.timeline} size="row" headingLevel={4} />
       <div className="tf-row__now">
+        <RepositoryMark id={row.repository} />
         {pullRequest && (
           <a className="tf-ref" href={pullRequest.href} target="_blank" rel="noreferrer">
             <Icon name="merge" />

@@ -57,7 +57,7 @@ export const WorkHeader = observer(function WorkHeader() {
               title={`${work.source.repository}#${work.source.number} on GitHub`}
             >
               <Icon name="issue" />
-              <span>{reading.source.text}</span>
+              <span>{reading.issue}</span>
               <Icon name="external" size="xs" />
             </a>
           )}

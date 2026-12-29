@@ -3,18 +3,89 @@ import { RecordedBoard } from '../../testers/project/recorded-board.js';
 import { TFlowCli } from '../../testers/server/t-flow-server.js';
 
 // There is one board for every repository, and the app is opened from one of them, or from none. It
-// shows all the work there is, and marks what is in another repository than the one you are in. New
-// work goes to that one, unless you pick another.
+// shows all the work there is, each row with the name of its repository. New work goes to the one you
+// are in, unless you pick another.
 //
 // Here `switchyard` is the repository T-Flow was started in, and `ledger` is another.
 
 const MINE = 'Rate-limit the events API per API key';
 const OTHER = 'Round half to even in the trial balance';
 
+test.describe('the board, while T-Flow knows of one repository', () => {
+  test('names it on every row, and says where it is', async ({ app, works, project }) => {
+    await works.add(MINE);
+
+    await app.openBoard();
+
+    await expect(app.board.rowIn('In flight', MINE).repository).toHaveText('quietloop/switchyard');
+    await expect(app.board.row(MINE).repository).toHaveAttribute(
+      'title',
+      `Works in ${project.directory}`,
+    );
+  });
+
+  test('names it on the work that is done too', async ({ app, works }) => {
+    const { title } = await works.finish(await works.add(MINE));
+
+    await app.openBoard();
+    await app.board.showDone.click();
+
+    await expect(app.board.rowIn('Done today', title).repository).toHaveText(
+      'quietloop/switchyard',
+    );
+  });
+});
+
+test.describe('a row of work that is done, which is one line', () => {
+  test.use({ defaultFlowTakes: 'issue' });
+
+  for (const width of [1440, 1200, 1000]) {
+    test(`has room for the name in a window ${width} wide: nothing is drawn over anything`, async ({
+      app,
+      page,
+      api,
+      project,
+      agents,
+      works,
+      ledger,
+    }) => {
+      const added = await api.in('switchyard').addWork({ issue: 412 });
+      const work = await works.walkTo(added, 'Run the code-review agent');
+      const url = 'https://github.com/quietloop/switchyard/pull/441';
+      await project.addPullRequest({
+        number: 441,
+        url,
+        title: MINE,
+        headRefName: work.branch,
+        isDraft: false,
+        state: 'OPEN',
+      });
+      await agents
+        .of(work)
+        .handsOver({ title: 'Reviewed', links: [{ label: 'pull request', url }] });
+      await works.finish(work);
+      await ledger.works.finish(await ledger.works.add(OTHER, { flow: 'quick-fix' }));
+      await page.setViewportSize({ width, height: 900 });
+
+      await app.openBoard();
+      await app.board.showDone.click();
+
+      await expect(app.board.rowIn('Done today', MINE).row).toContainText('#412');
+      await expect(app.board.rowIn('Done today', MINE).row).toContainText('#441');
+      for (const done of [MINE, OTHER]) {
+        const row = app.board.rowIn('Done today', done);
+        await expect(row.repository).toBeVisible();
+        expect(await row.coveredParts()).toEqual([]);
+      }
+    });
+  }
+});
+
 test.describe('the board, opened in one of several repositories', () => {
-  test('shows the work of all, and marks what is in another repository with its name', async ({
+  test('shows the work of all, each with the name of its repository', async ({
     app,
     works,
+    project,
     ledger,
   }) => {
     await works.add(MINE);
@@ -28,11 +99,35 @@ test.describe('the board, opened in one of several repositories', () => {
       'title',
       `Works in ${ledger.project.directory}`,
     );
-    await expect(app.board.rowIn('In flight', MINE).row).toBeVisible();
-    await expect(app.board.row(MINE).repository).toBeHidden();
+    await expect(app.board.rowIn('In flight', MINE).repository).toHaveText('quietloop/switchyard');
+    await expect(app.board.row(MINE).repository).toHaveAttribute(
+      'title',
+      `Works in ${project.directory}`,
+    );
   });
 
-  test('marks the other work when it is opened in the other', async ({ app, works, ledger }) => {
+  test('draws every name the same, that of the repository you are in and that of any other', async ({
+    app,
+    works,
+    ledger,
+  }) => {
+    await works.add(MINE);
+    await ledger.works.add(OTHER);
+
+    for (const [openedIn, here, elsewhere] of [
+      ['switchyard', MINE, OTHER],
+      ['ledger', OTHER, MINE],
+    ] as const) {
+      await app.openBoardIn(openedIn);
+      await expect(app.board.row(here).repository).toBeVisible();
+
+      expect(await app.board.row(elsewhere).colorOfRepository()).toBe(
+        await app.board.row(here).colorOfRepository(),
+      );
+    }
+  });
+
+  test('names both when it is opened in the other', async ({ app, works, ledger }) => {
     await works.add(MINE);
     await ledger.works.add(OTHER);
 
@@ -40,8 +135,7 @@ test.describe('the board, opened in one of several repositories', () => {
 
     await expect(app.repository).toHaveText('quietloop/ledger');
     await expect(app.board.row(MINE).repository).toHaveText('quietloop/switchyard');
-    await expect(app.board.row(OTHER).row).toBeVisible();
-    await expect(app.board.row(OTHER).repository).toBeHidden();
+    await expect(app.board.row(OTHER).repository).toHaveText('quietloop/ledger');
   });
 
   test('stays in that repository from view to view, and after a reload', async ({
@@ -79,7 +173,7 @@ test.describe('the board, opened in one of several repositories', () => {
 });
 
 test.describe('the board, opened in no repository', () => {
-  test('marks every row with its repository, and names none as the one you are in', async ({
+  test('names the repository on every row, and none as the one you are in', async ({
     app,
     works,
     ledger,

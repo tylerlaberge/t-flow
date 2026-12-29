@@ -10,7 +10,7 @@ const OPENED_IN = 't-flow.opened-in';
 const IN = 'in';
 
 /**
- * The repository the app was opened in, which the board marks no work of and new work goes to. The
+ * The repository the app was opened in, which the top bar names and new work goes to. The
  * address says it once, and this tab remembers it. A tab that was opened in none is in the only one
  * there is, and in none where there are several.
  *

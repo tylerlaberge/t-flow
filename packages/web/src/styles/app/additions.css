@@ -54,6 +54,14 @@
   position: relative;
   z-index: 1;
 }
+/* Where a finished piece of work is, and its pull request: there is no room for the first by the title. */
+.tf-row--done .tf-row__now {
+  display: flex;
+  gap: 14px;
+}
+.tf-row--done .tf-row__now > a {
+  flex: none;
+}
 .tf-row--done .tf-row__clock .tf-clock {
   font-size: var(--tf-text-sm);
 }
@@ -741,7 +749,7 @@
   gap: 8px;
   align-items: start;
 }
-/* Work on a board of several repositories: which one it is in, where that is not the one you are in. */
+/* The repository a row's work is in. */
 .tf-row__repository {
   max-width: 24ch;
   overflow: hidden;

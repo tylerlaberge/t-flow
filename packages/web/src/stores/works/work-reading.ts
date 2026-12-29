@@ -4,12 +4,6 @@ import type { Hold } from '../repositories/repositories-store';
 import { timeOf } from '../time/spans';
 import { STANDINGS, type Standing } from './work-standing';
 
-/** Where a piece of work came from, as a row says it: `#412`, or `described`. */
-export interface SourceRef {
-  icon: 'issue' | 'message';
-  text: string;
-}
-
 export type Tone = 'agent' | 'you' | 'fail' | 'held' | 'done';
 
 /** Whose turn it is, as a small tag. */
@@ -161,16 +155,10 @@ export class WorkReading {
     return `${this.work.stage ?? ''} · ${this.work.step ?? ''}`;
   }
 
-  get source(): SourceRef {
+  /** The issue it came from, as a row says it: `#412`. `null`: it was described in words. */
+  get issue(): string | null {
     const { source } = this.work;
-    switch (source.kind) {
-      case 'issue':
-        return { icon: 'issue', text: `#${source.number}` };
-      case 'described':
-        return { icon: 'message', text: 'described' };
-      default:
-        return source satisfies never;
-    }
+    return source.kind === 'issue' ? `#${source.number}` : null;
   }
 
   /** `Cycle 2`, from the second cycle on. */

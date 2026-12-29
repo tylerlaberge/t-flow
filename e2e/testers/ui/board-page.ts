@@ -60,9 +60,47 @@ export class BoardRow {
     return this.row.getByText(name, { exact: true });
   }
 
-  /** The mark of work that is in another repository than the one T-Flow was opened in. */
+  /** The name of the repository its work is in. */
   get repository(): Locator {
     return this.row.getByTitle(/^Works in /);
+  }
+
+  /** The parts of the row that the words of the part before them are drawn over, by their class. */
+  coveredParts(): Promise<string[]> {
+    return this.row.evaluate((row) => {
+      /** Where the last of an element's words end that can be seen: some are cut off by what they are in. */
+      const endOfWords = (part: Element) => {
+        const words = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        let end = 0;
+        while (words.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(words.currentNode);
+          let { right } = range.getBoundingClientRect();
+          for (let at = words.currentNode.parentElement; at && at !== row; at = at.parentElement) {
+            if (getComputedStyle(at).overflowX === 'visible') continue;
+            right = Math.min(right, at.getBoundingClientRect().right);
+          }
+          end = Math.max(end, right);
+        }
+        return end;
+      };
+      const parts = [...row.children]
+        .filter((part) => part.getBoundingClientRect().width > 0)
+        .map((part) => ({
+          name: part.className,
+          from: part.getBoundingClientRect().left,
+          to: endOfWords(part),
+        }))
+        .sort((one, other) => one.from - other.from);
+      return parts
+        .filter(({ from }, at) => parts.slice(0, at).some(({ to }) => to > from + 1))
+        .map(({ name }) => name);
+    });
+  }
+
+  /** The color that name is drawn in. */
+  colorOfRepository(): Promise<string> {
+    return this.repository.evaluate((name) => getComputedStyle(name).color);
   }
 
   /** The chip a row carries from its second cycle on. */

@@ -89,7 +89,7 @@ test.describe('work the agent has', () => {
   test.describe('beside work that came from an issue', () => {
     test.use({ defaultFlowTakes: 'issue' });
 
-    test('its row says where the work came from and which flow it follows', async ({
+    test('its row says which issue the work came from, if it did, and which flow it follows', async ({
       app,
       api,
       works,
@@ -105,8 +105,8 @@ test.describe('work the agent has', () => {
       await expect(app.board.row('Rate-limit the events API per API key').row).toContainText(
         'GitHub issue',
       );
-      await expect(app.board.row('Bump Node to 22').row).toContainText('described');
       await expect(app.board.row('Bump Node to 22').row).toContainText('Quick fix');
+      await expect(app.board.row('Bump Node to 22').row).not.toContainText('described');
     });
   });
 
@@ -253,6 +253,7 @@ test.describe('finished work', () => {
     const row = app.board.rowIn('Done today', done.title);
     await expect(row.stateMark('Done')).toBeVisible();
     await expect(row.row).toContainText('1 cycle');
+    await expect(row.row).not.toContainText('described');
   });
 
   test('leaves Needs you as it finishes', async ({ app, api, works }) => {
