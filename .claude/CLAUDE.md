@@ -84,8 +84,8 @@ tests, which say what each agent does, and only where the environment has `T_FLO
 where `T_FLOW_HOME` says. `HomeLock` makes sure that one server has it: a lock of the system's, which
 ends with the process however that ends, so the note in `server.json` proves nothing and nobody is
 sent the key by it. `t-flow start` takes the lock, or has the server that holds it open the
-repository it was typed in (`RunningServer`, `Openings`). It is the only thing that puts one on the
-board.
+repository it was typed in (`RunningServer`, `Openings`). The app puts one on the board the same way,
+by a folder that the human types.
 
 **A piece of work is in one repository**, for good, by the id that has in the register. A request names
 a repository as `?in=<id>`, and need not while there is one. `RepositoryOnBoard` is all T-Flow has of
@@ -261,7 +261,7 @@ packages/server     the server and the `t-flow` command
 packages/web        the app
   src/services      the API, the stream of events, the browser
   src/stores        one store per view or part of one, and the pure classes they decide with
-  src/views         the board, a piece of work, flows, the two forms that add, the frame around them
+  src/views         the board, a piece of work, flows, the three forms that add, the frame around them
   src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
 e2e                 end-to-end tests: test/api, test/ui, test/live, and testers/ (the harness)
 skills, bin, .claude-plugin   the Claude Code plugin
