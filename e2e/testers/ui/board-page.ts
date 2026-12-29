@@ -157,6 +157,13 @@ export class BoardPage {
     return this.page.getByRole('heading', { name: 'No repository yet.' });
   }
 
+  // A developer who has opened T-Flow in no repository yet
+
+  /** The button of that board that opens the Add a repository form. */
+  get emptyAddRepository(): Locator {
+    return this.page.getByRole('main').getByRole('button', { name: 'Add a repository' });
+  }
+
   // A developer with no flows yet
 
   get noFlowsHeading(): Locator {

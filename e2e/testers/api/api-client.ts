@@ -14,6 +14,7 @@ import type {
   KnownRepository,
   LinkPreview,
   Models,
+  OpenedRepository,
   Project,
   QueuedMessage,
   Session,
@@ -77,6 +78,11 @@ export class ApiClient {
       '/api/repositories',
     );
     return repositories;
+  }
+
+  /** Puts the repository that is in this folder on the board, as `t-flow start` typed there does. */
+  openRepository(directory: string): Promise<OpenedRepository> {
+    return this.post('/api/repositories', { directory });
   }
 
   /**
