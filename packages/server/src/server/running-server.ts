@@ -27,6 +27,7 @@ const Known = z.object({ repositories: z.array(Repository) });
 const Opened: z.ZodType<OpenedRepository> = z.object({
   repository: Repository.nullable(),
   told: z.array(z.string()),
+  lacks: z.array(z.string()).optional(),
 });
 const PassAnswer: z.ZodType<Pass> = z.object({ pass: z.string() });
 const Refused = z.object({ error: z.object({ message: z.string() }) });

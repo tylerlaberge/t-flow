@@ -9,6 +9,16 @@ export interface Found {
   name: string;
   /** What it is, for an agent to be told: `GitLab merge request`. */
   what: string;
+  /** The repository it is in. `null`: the link names none. */
+  repository: RepositoryThere | null;
+}
+
+/** A repository on a site, as its links name it. */
+export interface RepositoryThere {
+  /** What it is called there: `acme/platform/switchyard`. */
+  name: string;
+  /** Where it is cloned from, in one of the ways that a remote may have it. */
+  address: string;
 }
 
 /**

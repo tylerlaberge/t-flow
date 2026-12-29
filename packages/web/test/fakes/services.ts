@@ -180,7 +180,7 @@ export class FakeServices extends AppServices {
   override readonly clipboard = new FakeClipboard();
   override readonly memory = new FakeMemory();
   override readonly keyboard = new FakeKeyboard();
-  override readonly clock = new StillClock();
+  override readonly clock: Clock = new StillClock();
 
   constructor(answers: Answers, address = '/') {
     super();

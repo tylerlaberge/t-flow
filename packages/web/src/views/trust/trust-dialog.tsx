@@ -33,8 +33,8 @@ export const TrustDialog = observer(function TrustDialog() {
         <div className="tf-dialog__body tf-trust" tabIndex={0} data-autofocus>
           <div className="tf-confirm" id="trust-text">
             <p>
-              Agents will work in <b>{trust.repository}</b> as Claude Code would: with this
-              repository's instructions, hooks and MCP servers.
+              Agents will work in <b>{trust.repository}</b>, at <code>{trust.directory}</code>, as
+              Claude Code would: with this repository's instructions, hooks and MCP servers.
             </p>
             <p>
               They act with your own rights on this machine. Hooks and MCP servers run by themselves

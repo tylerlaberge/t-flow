@@ -33,7 +33,8 @@ export type DevelopersFile = 'flows.yaml' | 'settings.yaml';
 export class HomeFolder {
   private constructor(
     readonly path: string,
-    private readonly userHome: string,
+    /** The home of the developer, that the usual one is in. */
+    readonly userHome: string,
   ) {}
 
   /** The folder as the environment names it, or else the usual one in the developer's home. */

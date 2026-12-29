@@ -168,6 +168,20 @@ export class RepositoryOnBoard {
     ]);
   }
 
+  /**
+   * The addresses of its remotes: all that it has now, or the one it was last seen with while its disk
+   * does not say. Nobody waits for a disk that was silent just now.
+   */
+  async remotes(): Promise<string[]> {
+    const { remote } = this.kept;
+    let found = remote === null ? [] : [remote];
+    if (this.standing === 'not-there' || this.mayOnlyBeSlow) return found;
+    await this.read(async () => {
+      found = await this.tools.repository.remotes();
+    });
+    return found;
+  }
+
   /** Reads something to show, if that can be done soon. What was read before is shown otherwise. */
   private async read(it: () => Promise<unknown>): Promise<void> {
     if ((await this.look()) === 'not-there') return;

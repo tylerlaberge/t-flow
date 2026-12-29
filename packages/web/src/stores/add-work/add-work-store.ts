@@ -1,5 +1,5 @@
-import type { AddWork, FlowInput, Upload } from '@t-flow/contract';
-import { makeAutoObservable } from 'mobx';
+import type { AddWork, Flow, FlowInput, Upload } from '@t-flow/contract';
+import { makeAutoObservable, reaction } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { Clock } from '../../services/time/clock';
@@ -12,14 +12,12 @@ import type { HereStore } from '../repositories/here-store';
 import type { RepositoriesStore } from '../repositories/repositories-store';
 import { FlowChoiceStore } from './flow-choice-store';
 import { LinkLookupStore } from './link-lookup-store';
+import { LinkedRepositoryStore } from './linked-repository-store';
 import { ModelChoiceStore } from './model-choice-store';
 import { RepositoryChoiceStore } from './repository-choice-store';
 
 interface AddWorkStores {
-  repositories: Pick<
-    RepositoriesStore,
-    'known' | 'ready' | 'areSeveral' | 'labelOf' | 'find' | 'naming'
-  >;
+  repositories: Pick<RepositoriesStore, 'known' | 'ready' | 'labelOf' | 'find' | 'naming'>;
   here: Pick<HereStore, 'repository'>;
   flows: Pick<FlowsStore, 'flows' | 'for' | 'followedIn'>;
   project: Pick<ProjectStore, 'project'>;
@@ -51,14 +49,16 @@ export class AddWorkStore {
   isStarting = false;
   /** Why the work could not be added, in the server's words. */
   refusal: string | null = null;
+  private stops: (() => void)[] = [];
 
   constructor(
     private readonly api: Pick<TFlowApi, 'link' | 'addWork' | 'upload' | 'project'>,
     clock: Pick<Clock, 'after'>,
     private readonly stores: AddWorkStores,
   ) {
-    this.repositoryChoice = new RepositoryChoiceStore(api, stores);
     this.lookup = new LinkLookupStore(api, clock, () => this.repositoryChoice.naming);
+    const linked = new LinkedRepositoryStore(stores, this.lookup, () => this.flowOfLink);
+    this.repositoryChoice = new RepositoryChoiceStore(api, stores, linked);
     this.flowChoice = new FlowChoiceStore(
       stores.flows,
       () => this.repositoryChoice.repository?.name ?? null,
@@ -80,7 +80,7 @@ export class AddWorkStore {
   get comesFirst(): string | null {
     const { flows, repositories } = this.stores;
     const { known, ready } = repositories;
-    if (known?.length === 0) return 'Run t-flow start in a git repository first';
+    if (known?.length === 0) return 'Add a repository first';
     if (known !== null && ready.length === 0) return 'No repository takes work now';
     if (known === null || flows.flows === null) return null;
     const hasFlow = ready.some(({ name }) => flows.for(name).length > 0);
@@ -99,19 +99,29 @@ export class AddWorkStore {
     this.reset();
     this.isOpen = true;
     void this.stores.models.refresh();
+    this.stops = [
+      reaction(() => this.repositoryChoice.repository?.id, this.goElsewhere),
+      reaction(() => this.stores.repositories.known?.map(({ id }) => id).join(), this.lookup.again),
+    ];
   }
 
   close(): void {
+    for (const stop of this.stops) stop();
+    this.stops = [];
     this.lookup.stop();
     this.isOpen = false;
   }
 
   // Where it goes
 
-  /** Sends the work to another repository, whose branches and whose default model are others. */
   pickRepository(id: string): void {
     this.repositoryChoice.pick(id);
+  }
+
+  /** The work goes to another repository now, whose branches and whose default model are others. */
+  private goElsewhere(): void {
     this.lookup.again();
+    void this.repositoryChoice.readBranch();
     void this.stores.models.refresh(this.repositoryChoice.naming);
   }
 
@@ -120,6 +130,20 @@ export class AddWorkStore {
   /** What the chosen flow is given: the form asks for this, and for nothing else. */
   get input(): FlowInput {
     return this.flowChoice.flow?.input ?? 'description';
+  }
+
+  /**
+   * The flow that a link is given to: the one that was picked, or else the one followed where the app was
+   * opened. Which repository the link is of then changes nothing about it.
+   */
+  private get flowOfLink(): Flow | null {
+    const here = this.stores.here.repository?.name ?? null;
+    return this.flowChoice.pickedAnywhere ?? this.stores.flows.followedIn(here);
+  }
+
+  writeLink(text: string): void {
+    this.flowChoice.keep();
+    this.lookup.write(text);
   }
 
   writeDescription(text: string): void {
@@ -171,11 +195,11 @@ export class AddWorkStore {
 
   /**
    * `4 of 4 agents are running. This starts as #2 in the queue, when one is free.` Nothing while it cannot
-   * start at all, for want of a flow.
+   * start at all, for want of a repository or of a flow.
    */
   get whenItStarts(): string {
     const agents = this.stores.project.project?.agents;
-    if (!agents || this.lacksFlow !== null) return '';
+    if (!agents || this.repositoryChoice.repository === null || this.lacksFlow !== null) return '';
     const running = `${agents.running} of ${agents.limit} agents are running.`;
     if (agents.running < agents.limit) return `${running} This starts now.`;
     return `${running} This starts as #${agents.queued + 1} in the queue, when one is free.`;
@@ -188,7 +212,8 @@ export class AddWorkStore {
   get canStart(): boolean {
     if (this.isStarting || !this.stores.link.canAct) return false;
     if (this.repositoryChoice.repository === null || this.flowChoice.flow === null) return false;
-    return this.input === 'link' ? this.lookup.found !== null : this.description.trim() !== '';
+    if (this.input === 'description') return this.description.trim() !== '';
+    return this.lookup.found !== null && this.lookup.problem === null;
   }
 
   async start(): Promise<void> {

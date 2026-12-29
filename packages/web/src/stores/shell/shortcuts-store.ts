@@ -2,6 +2,7 @@ import { makeAutoObservable } from 'mobx';
 import type { Keyboard, KeyPress } from '../../services/browser/keyboard';
 import type { Clock } from '../../services/time/clock';
 import type { AddFlowStore } from '../add-flow/add-flow-store';
+import type { AddRepositoryStore } from '../add-repository/add-repository-store';
 import type { AddWorkStore } from '../add-work/add-work-store';
 import type { AttentionStore } from '../attention/attention-store';
 import type { BoardStore } from '../board/board-store';
@@ -42,6 +43,7 @@ interface ShortcutStores {
   router: Pick<RouterStore, 'route' | 'show'>;
   attention: Pick<AttentionStore, 'listIsOpen' | 'closeList' | 'openNext'>;
   addWork: Pick<AddWorkStore, 'isOpen' | 'open' | 'close' | 'start'>;
+  addRepository: Pick<AddRepositoryStore, 'isOpen' | 'close' | 'send'>;
   addFlow: Pick<AddFlowStore, 'isOpen' | 'close' | 'goOn'>;
   board: Pick<BoardStore, 'moveCursor'>;
   /** The piece of work that is open, when one is. */
@@ -91,18 +93,19 @@ export class ShortcutsStore {
   }
 
   private get dialogIsOpen(): boolean {
-    const { shell, addWork, addFlow } = this.stores;
-    if (shell.keysAreOpen || addWork.isOpen || addFlow.isOpen) return true;
+    const { shell, addWork, addRepository, addFlow } = this.stores;
+    if (shell.keysAreOpen || addWork.isOpen || addRepository.isOpen || addFlow.isOpen) return true;
     return this.work?.discard.isAsking ?? false;
   }
 
   /** Escape shuts whatever is open, innermost first. With nothing open it interrupts the agent. */
   private escape(): boolean {
-    const { shell, addWork, addFlow, attention } = this.stores;
+    const { shell, addWork, addRepository, addFlow, attention } = this.stores;
     const work = this.work;
     if (work?.discard.isAsking) work.discard.keep();
     else if (work?.discard.menuIsOpen) work.discard.closeMenu();
     else if (shell.keysAreOpen) shell.closeKeys();
+    else if (addRepository.isOpen) addRepository.close();
     else if (addWork.isOpen) addWork.close();
     else if (addFlow.isOpen) addFlow.close();
     else if (attention.listIsOpen) attention.closeList();
@@ -113,6 +116,10 @@ export class ShortcutsStore {
 
   /** Command and Enter send the form that is open, or decide at the open gate. */
   private commandEnter(): boolean {
+    if (this.stores.addRepository.isOpen) {
+      this.stores.addRepository.send();
+      return true;
+    }
     if (this.stores.addWork.isOpen) {
       void this.stores.addWork.start();
       return true;

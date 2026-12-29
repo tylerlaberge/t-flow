@@ -36,6 +36,11 @@ export function isFolder(path: string): Promise<boolean> {
   return orNothing(stat(path), (found) => found.isDirectory());
 }
 
+/** Whether something is there that is no folder, or a link to such a thing. */
+export function isNoFolder(path: string): Promise<boolean> {
+  return orNothing(stat(path), (found) => !found.isDirectory());
+}
+
 /**
  * What a small file holds that somebody else may have made. `null`: nothing is there, or it is a
  * link, or no file at all, or larger than any such file is.

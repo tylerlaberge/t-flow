@@ -3,7 +3,7 @@ import { Refusal } from '../errors/refusal.js';
 import { inOneLine } from '../text/in-one-line.js';
 import { MOST_OF_A_TITLE } from '../work/work-title.js';
 import { SITES } from './sites/index.js';
-import type { Found } from './sites/site.js';
+import type { Found, RepositoryThere } from './sites/site.js';
 
 /** An address of the web, in one word: no space, and no character that has no look of its own. */
 export const WEB_ADDRESS = /^https?:\/\/[^\s\p{C}]+$/iu;
@@ -63,6 +63,11 @@ export class GivenLink {
     if (this.known) return this.known.name;
     const place = this.given.replace(BEFORE_ITS_HOST, '').replace(AFTER_ITS_PATH, '');
     return inOneLine(place, MOST_OF_A_TITLE);
+  }
+
+  /** The repository it is an issue or a request of. `null`: its address names none. */
+  get repository(): RepositoryThere | null {
+    return this.known?.repository ?? null;
   }
 
   /** What it leads to, for an agent to be told: `this Jira ticket`. */

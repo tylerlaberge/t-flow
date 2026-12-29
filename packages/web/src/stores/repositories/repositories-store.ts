@@ -61,6 +61,15 @@ export class RepositoriesStore {
     return this.known?.find((repository) => repository.id === id) ?? null;
   }
 
+  /** Has one that was put on the board just now, though the server has not told everybody of it yet. */
+  include(added: KnownRepository): void {
+    const known = this.known ?? [];
+    const isThere = known.some(({ id }) => id === added.id);
+    this.known = isThere
+      ? known.map((one) => (one.id === added.id ? added : one))
+      : [...known, added];
+  }
+
   /** What to call one among the others: its name, and its id too where two have the same name. */
   labelOf({ id, name }: KnownRepository): string {
     const isShared = this.known?.some((other) => other.name === name && other.id !== id);

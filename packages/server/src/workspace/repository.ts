@@ -2,6 +2,7 @@ import { basename, dirname, isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import type { Commands } from '../system/commands.js';
+import { isFolder, isNoFolder } from '../system/what-is-there.js';
 import { Git, GitFailure } from './git.js';
 import { onDisk } from './on-disk.js';
 
@@ -14,6 +15,9 @@ const PrintedLine = z.string().trim().min(1);
 
 /** `owner/name` at the end of a remote's address: `git@github.com:owner/name.git`. */
 const OWNER_AND_NAME = /[:/]([^/:\s]+\/[^/\s]+?)(?:\.git)?\/?$/;
+
+/** A line of `git remote -v`: `origin<tab>git@github.com:owner/name.git (fetch)`. */
+const LISTED_REMOTE = /^[^\t\n]+\t(.+) \((?:fetch|push)\)/gm;
 
 /** What is known of a repository without asking git: enough to find it again. */
 export interface RepositoryPlace {
@@ -94,7 +98,14 @@ export class Repository implements RepositoryPlace {
   static async open(commands: Commands, directory: string): Promise<Repository> {
     const found = await Repository.find(commands, directory);
     if (found) return found;
-    throw new CannotStart(`${directory} is not a git repository.`);
+    throw new CannotStart(await Repository.whyNoneIn(directory));
+  }
+
+  /** Why there is no repository in it, for whoever named the folder. */
+  private static async whyNoneIn(directory: string): Promise<string> {
+    if (await isFolder(directory)) return `${directory} is not a git repository.`;
+    if (await isNoFolder(directory)) return `${directory} is a file, and not a folder.`;
+    return `There is no folder ${directory}.`;
   }
 
   /** The name of the folder the repository was made in, whichever of its worktrees this is. */
@@ -144,6 +155,12 @@ export class Repository implements RepositoryPlace {
       const branch = /^branch refs\/heads\/(.+)$/m.exec(told)?.[1];
       return path ? [{ path, branch: branch ?? null, isLocked: /^locked\b/m.test(told) }] : [];
     });
+  }
+
+  /** The addresses of all its remotes, as git goes to them. */
+  async remotes(): Promise<string[]> {
+    const listed = await this.git.read('remote', '-v');
+    return [...listed.matchAll(LISTED_REMOTE)].flatMap(([, address]) => address ?? []);
   }
 
   /** The commit that is checked out: where the branch of new work starts. */

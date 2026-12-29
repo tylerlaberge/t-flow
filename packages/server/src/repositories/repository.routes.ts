@@ -9,20 +9,22 @@ import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
 import type { Openings } from './openings.js';
 import type { Repositories } from './repositories.js';
+import { wholePathOf } from './typed-folder.js';
 
 const WholePath = z.string().refine(isAbsolute, 'a folder is named by its whole path');
 const KnownQuery = z.object({ at: WholePath.optional() });
-const OpenBody = z.object({ directory: WholePath.nullable() });
+const OpenBody = z.object({ directory: z.string().nullable() });
 
 /**
  * `/api/repositories`: the repositories of the board, and opening one more. That is asked for by
- * `t-flow start`, typed in it, and by nobody else.
+ * `t-flow start`, typed in it, and by the human, who names its folder in the app.
  */
 export class RepositoryRoutes extends Routes {
   constructor(
     private readonly repositories: Repositories,
     private readonly openings: Pick<Openings, 'open'>,
     private readonly flows: Pick<FlowsFile, 'missingFor'>,
+    private readonly userHome: string,
     private readonly input: Input,
   ) {
     super();
@@ -43,13 +45,14 @@ export class RepositoryRoutes extends Routes {
       { config: { about: 'seen-to-by-the-route' } },
       async (request): Promise<OpenedRepository> => {
         const { directory } = this.input.read(OpenBody, request.body);
+        const folder = directory === null ? null : wholePathOf(directory, this.userHome);
         // Whoever types it may have plugged a disk back in: any may be there again.
         const looked = this.repositories.lookAtAll();
-        const opened = directory === null ? null : await this.open(directory);
+        const opened = folder === null ? null : await this.open(folder);
         await looked;
         const repository = opened?.repository.shown ?? null;
-        const told = [...(opened?.told ?? []), ...this.flows.missingFor(repository?.name ?? null)];
-        return { repository, told };
+        const lacks = this.flows.missingFor(repository?.name ?? null);
+        return { repository, told: opened?.told ?? [], lacks };
       },
     );
   }

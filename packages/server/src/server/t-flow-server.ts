@@ -43,6 +43,7 @@ import { WebApp } from '../http/web-app.js';
 import { HoldWatch } from '../limits/hold-watch.js';
 import { PlanHoldRepository } from '../limits/plan-hold.repository.js';
 import { LinkRoutes } from '../links/link.routes.js';
+import { LinkedRepositories } from '../links/linked-repositories.js';
 import { ModelCatalog } from '../models/model-catalog.js';
 import { ModelChoice } from '../models/model-choice.js';
 import { ModelsRoutes } from '../models/models.routes.js';
@@ -321,11 +322,11 @@ export class TFlowServer {
       behindTheKey: [
         new ProjectRoutes(project, repositories, input),
         new TrustRoutes(repositories, answers, project, input),
-        new RepositoryRoutes(repositories, openings, flows, input),
+        new RepositoryRoutes(repositories, openings, flows, home.userHome, input),
         new PassRoutes(passes),
         new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), repositories, input),
         new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
-        new LinkRoutes(repositories, input),
+        new LinkRoutes(repositories, new LinkedRepositories(repositories), input),
         new WorkRoutes(
           {
             board,

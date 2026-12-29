@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite';
 import type { ReactNode } from 'react';
 import type { Route } from '../stores/router/route';
 import { AddFlowDialog } from '../views/add-flow/add-flow-dialog';
+import { AddRepositoryDialog } from '../views/add-repository/add-repository-dialog';
 import { AddWorkDialog } from '../views/add-work/add-work-dialog';
 import { BoardView } from '../views/board/board-view';
 import { FlowsView } from '../views/flows/flows-view';
@@ -54,6 +55,7 @@ export const App = observer(function App({ stores }: { stores: AppStores }) {
       ) : (
         <>
           <AddWorkDialog />
+          <AddRepositoryDialog />
           <AddFlowDialog />
           <KeysSheet />
         </>

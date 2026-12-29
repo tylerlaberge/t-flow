@@ -21,8 +21,8 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
 ## Start it
 
 1. **Find the repository:** `git rev-parse --show-toplevel`. T-Flow has one board, for every
-   repository the human works in, and a start puts the one it is run in on it. Outside a repository
-   it starts as well, and shows the work there is.
+   repository the human works in, and a start puts the one it is run in on it. They can add others in
+   the app, by their folder. Outside a repository it starts as well, and shows the work there is.
 2. **Start it in the background.** Run `start` at the root of the repository as a background
    command, whether or not T-Flow runs already. If it does not, the command keeps running: it is the
    server. If it does, the command puts this repository on the board of the one that runs, opens the

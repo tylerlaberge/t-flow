@@ -96,7 +96,7 @@ export class StartCommand {
   ): Promise<Outcome> {
     const { terminal } = this.setting;
     const opened = await server.open({ directory: repository?.root ?? null });
-    for (const line of opened.told) terminal.say(line);
+    for (const line of [...opened.told, ...(opened.lacks ?? [])]) terminal.say(line);
     if (opened.repository?.standing === 'not-trusted') terminal.say(NOT_TRUSTED_YET);
     const id = opened.repository?.id ?? null;
     terminal.say(`T-Flow is already running at ${server.url}`);
