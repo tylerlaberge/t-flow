@@ -54,6 +54,18 @@
   position: relative;
   z-index: 1;
 }
+/* Where a finished piece of work came from is a word, and keeps its place. A long title is cut short for it. */
+.tf-row--done .tf-row__meta {
+  flex: none;
+}
+/* Where a finished piece of work is, and its pull request: there is no room for the first by the title. */
+.tf-row--done .tf-row__now {
+  display: flex;
+  gap: 14px;
+}
+.tf-row--done .tf-row__now > a {
+  flex: none;
+}
 .tf-row--done .tf-row__clock .tf-clock {
   font-size: var(--tf-text-sm);
 }
@@ -741,9 +753,10 @@
   gap: 8px;
   align-items: start;
 }
-/* Work on a board of several repositories: which one it is in, where that is not the one you are in. */
+/* The repository a row's work is in. The one you are in is on most rows, so it is quiet, and any other is not. */
 .tf-row__repository {
   max-width: 24ch;
+  color: var(--tf-fg-2);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -751,6 +764,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tf-row__repository--elsewhere {
+  color: var(--tf-fg-0);
 }
 .tf-whead__hold {
   display: flex;
