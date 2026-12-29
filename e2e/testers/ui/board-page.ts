@@ -60,9 +60,14 @@ export class BoardRow {
     return this.row.getByText(name, { exact: true });
   }
 
-  /** The mark of work that is in another repository than the one T-Flow was opened in. */
+  /** The name of the repository its work is in. */
   get repository(): Locator {
     return this.row.getByTitle(/^Works in /);
+  }
+
+  /** The color that name is drawn in, by which one stands out from another. */
+  colorOfRepository(): Promise<string> {
+    return this.repository.evaluate((name) => getComputedStyle(name).color);
   }
 
   /** The chip a row carries from its second cycle on. */
