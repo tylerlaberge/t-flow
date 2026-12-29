@@ -630,13 +630,16 @@
 
 /* ── Less motion ──
    The design shortens every animation to nothing for those who ask for less motion. An
-   animation that short still counts as running for the instant it starts, so here none starts. */
+   animation that short still counts as running for the instant it starts, so here none starts. Nor
+   does a transition: a box that fits itself to its text would have one each time the text changes. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     /* biome-ignore lint/complexity/noImportantStyles: it must win over every animation the design sets, whatever its selector. */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: and over every transition. */
+    transition: none !important;
   }
 }
 
