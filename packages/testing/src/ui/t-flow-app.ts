@@ -102,6 +102,11 @@ export class TFlowApp {
     return this.page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name });
   }
 
+  /** A button of the top bar, by its name: "Pause all". One with a key says that after it: "Add work A". */
+  topBarButton(name: string): Locator {
+    return this.page.getByRole('banner').getByRole('button', { name });
+  }
+
   /** How many agents run against the limit, and how much work is queued: `4/4 +1 queued`. */
   get agentsMeter(): Locator {
     return this.page.getByRole('status', { name: 'Agents' });
@@ -109,12 +114,12 @@ export class TFlowApp {
 
   /** Pauses every agent, and all work that waits for one. There while there is anything to pause. */
   get pauseAll(): Locator {
-    return this.page.getByRole('banner').getByRole('button', { name: 'Pause all' });
+    return this.topBarButton('Pause all');
   }
 
   /** Resumes all paused work. There while any is paused. */
   get resumeAll(): Locator {
-    return this.page.getByRole('banner').getByRole('button', { name: 'Resume all' });
+    return this.topBarButton('Resume all');
   }
 
   /** The pill that counts what waits on the human: `2 need you`, `1 needs you`, `All clear`. */
@@ -128,7 +133,7 @@ export class TFlowApp {
   }
 
   get addWorkButton(): Locator {
-    return this.page.getByRole('banner').getByRole('button', { name: 'Add work' });
+    return this.topBarButton('Add work');
   }
 
   /** The bar along the bottom: the link to the server, the day's tokens, the version. */
