@@ -1,11 +1,4 @@
-import type {
-  Answer,
-  ContextUsage,
-  PullRequest,
-  Question,
-  Usage,
-  WorkState,
-} from '@t-flow/contract';
+import type { Answer, ContextUsage, Question, Usage, WorkLink, WorkState } from '@t-flow/contract';
 import type {
   FileForAgent,
   Instruction,
@@ -15,6 +8,7 @@ import type {
   ToolCallFinished,
   ToolCallStarted,
 } from '../agents/agent-runtime.js';
+import { Refusal } from '../errors/refusal.js';
 import type { Place } from '../flows/flow-course.js';
 import type { Transcript } from '../session/transcript.js';
 import type { Clock } from '../system/clock.js';
@@ -28,6 +22,7 @@ import { Journey } from './journey.js';
 import type { Places } from './places.js';
 import { Standing } from './standing.js';
 import type { OpenQuestion, WorkRecord } from './work-record.js';
+import { titleFromAgent } from './work-title.js';
 
 const INTERRUPTED = 'You interrupted the agent. It waits for your next message.';
 const STOPPED_WITHOUT_A_WORD =
@@ -281,7 +276,31 @@ export class Work {
     this.record.context = context;
   }
 
-  linkPullRequest(pullRequest: PullRequest): void {
-    this.record.pullRequest = pullRequest;
+  /**
+   * Its agent has read what the work is, and gives it a title. Work that the human described has the one
+   * they gave it.
+   */
+  isNamed(title: string): void {
+    if (this.record.source.kind === 'described') {
+      throw new Refusal(
+        'named_by_human',
+        'The human described this work, and its first line is its title. Only work that came from a link gets one from its agent.',
+      );
+    }
+    this.record.title = titleFromAgent(title);
   }
+
+  /** Links it to what its agent handed over, after what it has. A link that it has stays where it is. */
+  isLinkedTo(links: readonly WorkLink[]): void {
+    for (const link of links) {
+      if (this.record.links.some((had) => isSameLink(had, link))) continue;
+      this.record.links = [...this.record.links, link];
+    }
+  }
+}
+
+/** The sites T-Flow knows take an address however its letters are written. Another may not. */
+function isSameLink(one: WorkLink, other: WorkLink): boolean {
+  if (one.site === null || other.site === null) return one.url === other.url;
+  return one.url.toLowerCase() === other.url.toLowerCase();
 }

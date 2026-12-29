@@ -14,18 +14,6 @@ export class HeaderReading {
     return turn.tone === 'you' ? { label: 'Your turn', tone: 'you' } : turn;
   }
 
-  /** The pull request as the header's chip says it: `#449 draft`. */
-  get pullRequest(): { text: string; name: string; href: string } | null {
-    const pullRequest = this.reading.work.pullRequest;
-    if (!pullRequest) return null;
-    const state = pullRequest.state === 'open' ? '' : ` ${pullRequest.state}`;
-    return {
-      text: `#${pullRequest.number}${state}`,
-      name: `Pull request #${pullRequest.number}, ${pullRequest.state}`,
-      href: pullRequest.url,
-    };
-  }
-
   /** How long the work has run in all: `1h 31m`. */
   get running(): string {
     return spell(this.reading.runningFor);

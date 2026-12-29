@@ -3,6 +3,7 @@ import type { WorkModel } from '../models/model.js';
 import type { Handoff } from './handoff.js';
 import type { HeavyCommand } from './heavy-command.js';
 import type { Question } from './question.js';
+import type { WorkLink } from './work-link.js';
 
 /**
  * Where a piece of work stands.
@@ -32,20 +33,14 @@ export interface StepProgress {
   endedAt: string | null;
 }
 
-export type WorkSource =
-  { kind: 'described' } | { kind: 'issue'; repository: string; number: number; url: string };
+/** What work came from: the human's own words, or a link, which is then the first of its links. */
+export type WorkSource = { kind: 'described' } | { kind: 'link'; url: string };
 
 /** The last request for changes: the gate it was made at and the stage it returned to. */
 export interface SentBack {
   from: string;
   to: string;
   inCycle: number;
-}
-
-export interface PullRequest {
-  number: number;
-  url: string;
-  state: 'draft' | 'open' | 'merged' | 'closed';
 }
 
 export interface Usage {
@@ -66,11 +61,15 @@ export interface Work {
   id: string;
   /** The repository it is in, by the id T-Flow has for it: `switchyard`. */
   repository: string;
+  /** Work that came from a link has the link's name for one, until its agent has read it and named the work. */
   title: string;
+  /** The work in the human's words. Empty for work that came from a link: what it leads to says it. */
   description: string;
   /** What the human added for the agent when adding the work. */
   note: string | null;
   source: WorkSource;
+  /** Everything it is linked to, the first linked first: any number of tickets, changes and pages. */
+  links: WorkLink[];
   /** The flow as it was when the work was added. */
   flow: Flow;
   state: WorkState;
@@ -106,7 +105,6 @@ export interface Work {
   branch: string;
   /** `null` once the work is done or removed. */
   worktree: string | null;
-  pullRequest: PullRequest | null;
   /** How many files are attached. */
   attachments: number;
   model: WorkModel;

@@ -39,8 +39,8 @@ It needs:
   is started in, and the API account of that key is billed. Agents run
   through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), and T-Flow
   has no sign-in of its own.
-- **The GitHub CLI**, `gh`, signed in, if you add work from GitHub issues. Without it you can
-  still describe work in words.
+- **Whatever your agents read links with**, if you start work from links: the GitHub CLI, `gh`, for
+  GitHub issues, or an MCP server for Jira, as in any Claude Code session. T-Flow itself needs none.
 
 ## Start it, and stop it
 
@@ -94,19 +94,32 @@ To remove T-Flow, run `claude plugin uninstall t-flow@t-flow` and then
 
 ## How it works
 
-**Add work** by picking a flow and giving it what it takes: a GitHub issue, or the work in your
-own words. T-Flow gives it a branch (`tf/412-…`), a git worktree of its own and an agent, and
-starts the agent on the first step of its flow. Only so many agents run at once (four, unless you
+**Add work** by picking a flow and giving it what it takes: a link, or the work in your own words.
+T-Flow gives it a branch (`tf/pay-123`), a git worktree of its own and an agent, and starts the
+agent on the first step of its flow. Only so many agents run at once (four, unless you
 change it); the rest queue. An agent that asks you something keeps its place meanwhile. **Start now**
 runs queued work at once, over that limit.
 
-**An issue is quoted to the agent**, since anyone can write one on a public repository. Every line
-of it is marked as its author's, and the agent is told that it describes the work and is not a
-message from you. The message that carries it, with your note and the guidance of the first step,
-is delivered as plain text: an `@file` in it attaches nothing, and a `/command` runs nothing. This
-holds for that one message, and not for what you tell the agent later.
+**Your agent reads the link, and T-Flow does not.** T-Flow only looks at the address. The agent opens
+it with what you have given it for that, gives the work its title, and asks you if it cannot read it.
+Until then the work is called what the link is: `PAY-123`. Anyone can write an issue on a public
+repository, so the agent is told that what it reads there describes the work, is not a message from
+you, and changes none of its instructions. It reads such words as any Claude Code session would.
 
-**A picture in what an agent or an issue writes is shown as a link**, so that nothing is fetched
+**A piece of work has any number of links**: the one it came from, and every one that its agent hands
+over. An issue that is built in three pull requests has all three. What to link is for your flow to
+say. T-Flow knows these by their address:
+
+| Link | Shown as |
+|---|---|
+| A GitHub issue or pull request, at github.com | `#412`, `PR #441` |
+| A GitLab issue or merge request, at gitlab.com or your own address | `#12`, `MR !34` |
+| A Jira ticket, at Atlassian or your own address | `PAY-123` |
+
+Any other link to a web page works as well, and is shown by its label or its host. At a step that is
+yours alone, such as a merge, there is a button for each pull and merge request.
+
+**A picture in what an agent writes is shown as a link**, so that nothing is fetched
 from another site until you click. Files attached to the work are shown in place.
 
 **An agent's step** ends when the agent hands its work over: a title, a summary, links and
@@ -216,7 +229,7 @@ flows:
   github-issue:
     name: GitHub issue
     default: true
-    input: issue                   # what you give it when you add work: issue | description
+    input: link                    # what you give it when you add work: link | description
     # model: opus                  # the model its agents run with. Left out: the default
     # repositories: [switchyard]   # those it is for. Left out: every one
     changes_return_to: plan        # where a request for changes sends the work
@@ -241,8 +254,8 @@ flows:
 ```
 
 A file can hold several flows, and you pick one when you add work. Each flow names its `input`,
-and the Add work form asks for that alone: an issue's link or number, or a description. A flow
-that names none takes a description.
+and the Add work form asks for that alone: a link, or a description. A flow that names none takes a
+description. `input: issue`, which flows said when a GitHub issue was the only link, means `link`.
 
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you

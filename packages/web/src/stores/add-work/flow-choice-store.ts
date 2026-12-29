@@ -12,7 +12,7 @@ export interface FlowOption {
   isDefault: boolean;
   /** `5 stages · 4 gates` */
   summary: string;
-  /** What the form will ask for when this flow is picked: `takes a GitHub issue`. */
+  /** What the form will ask for when this flow is picked: `takes a link`. */
   takes: string;
   isPicked: boolean;
   timeline: Timeline;

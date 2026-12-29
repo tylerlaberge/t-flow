@@ -4,7 +4,7 @@ import type { PlanUsage } from './plan-usage.js';
 import type { ProjectTrust } from './trust.js';
 
 export interface StartupCheck {
-  id: 'agent' | 'github' | 'git' | 'limit';
+  id: 'agent' | 'git' | 'limit';
   ok: boolean;
   text: string;
 }

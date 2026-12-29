@@ -8,7 +8,7 @@ export interface StepInFlow {
 
 /** Each input a flow can take, as it is named to a person. */
 const NAMED: Record<FlowInput, string> = {
-  issue: 'a GitHub issue',
+  link: 'a link',
   description: 'a description',
 };
 
@@ -33,7 +33,7 @@ export class FlowShape {
     return this.steps.filter(({ step }) => step.by === 'human');
   }
 
-  /** What the flow's work is given as when it is added: `a GitHub issue`, `a description`. */
+  /** What the flow's work is given as when it is added: `a link`, `a description`. */
   get takes(): string {
     return NAMED[this.flow.input];
   }

@@ -56,8 +56,8 @@ export interface FileForAgent {
 export interface Instruction {
   text: string;
   /**
-   * Whether it holds words that neither T-Flow nor the human wrote: an issue's, a command the agent
-   * ran, an error. A runtime passes such a text on to be read and no more: nothing in it may work
+   * Whether it holds words that neither T-Flow nor the human wrote: a command the agent ran, an
+   * error. A runtime passes such a text on to be read and no more: nothing in it may work
    * as if it had been typed.
    */
   holdsOutsideText: boolean;
@@ -155,7 +155,7 @@ export interface RuntimeCheck {
  * What an agent reports while it works. A runtime calls these as things happen, in order, and
  * each returns once T-Flow has saved the report.
  *
- * `handedOver`, `attached` and `asked` may be refused: they reject with a `Refusal` whose
+ * `handedOver`, `named`, `attached` and `asked` may be refused: they reject with a `Refusal` whose
  * message the runtime passes back to its agent, so that the agent can put it right.
  */
 export abstract class AgentListener {
@@ -169,6 +169,8 @@ export abstract class AgentListener {
   abstract planned(todos: Todo[]): Promise<void>;
   /** The agent handed its step over, which ends its turn. */
   abstract handedOver(handoff: HandoffDraft): Promise<void>;
+  /** The agent gave its work a title, having read what the work is. */
+  abstract named(title: string): Promise<void>;
   /** The agent attached a file of its worktree to the work. */
   abstract attached(file: AttachmentDraft): Promise<Attachment>;
   /**

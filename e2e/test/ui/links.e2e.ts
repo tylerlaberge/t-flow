@@ -43,7 +43,9 @@ test.describe('the Add work form, for a flow that takes a link', () => {
     await app.addWork.start.click();
     await expect(app.board.rowIn('In flight', 'PAY-123').links).toHaveText(['PAY-123']);
 
-    await agents.of(await works.theOnly()).names(REFUND);
+    const agent = agents.of(await works.theOnly());
+    // The row is there a moment before the agent is.
+    await expect(() => agent.names(REFUND)).toPass();
 
     await expect(app.board.rowIn('In flight', REFUND).links).toHaveText(['PAY-123']);
     await expect(app.board.row('PAY-123').row).toHaveCount(0);
@@ -151,6 +153,41 @@ test.describe('a row of the board', () => {
       expect(await row.coveredParts()).toEqual([]);
     });
   }
+});
+
+test.describe('a link that a browser can make nothing of, though the server can', () => {
+  // The host has a digit before a Hebrew letter, which browsers do not allow.
+  const ODD = 'https://1\u05d0.dev/spec';
+
+  test('is on the board like any other, and leaves the rest as it is', async ({
+    app,
+    works,
+    agents,
+  }) => {
+    const work = await works.addAt('Implement');
+    await agents.of(work).handsOver({
+      title: 'Built',
+      links: [{ label: 'the spec', url: ODD }, pullRequest(441)],
+    });
+
+    await app.openBoard();
+
+    await expect(app.board.row(work.title).links).toHaveText(['the spec', 'PR #441']);
+  });
+
+  test.describe('in the Add work form', () => {
+    test.use({ defaultFlowTakes: 'link' });
+
+    test('is taken, and the form stays', async ({ app }) => {
+      await app.openBoard();
+      await app.addWorkButton.click();
+
+      await app.addWork.link.fill(ODD);
+
+      await expect(app.addWork.preview).toBeVisible();
+      await expect(app.addWork.start).toBeEnabled();
+    });
+  });
 });
 
 test.describe('the work, opened', () => {

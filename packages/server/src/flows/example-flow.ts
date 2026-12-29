@@ -3,7 +3,7 @@ export const EXAMPLE_FLOW = `flows:
   github-issue:
     name: GitHub issue
     description: "For work that starts from an issue: plan it, pin it with tests, build it, review it, merge it."
-    input: issue
+    input: link
     changes_return_to: plan
     stages:
       - id: plan

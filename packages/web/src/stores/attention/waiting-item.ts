@@ -1,4 +1,5 @@
 import type { Actor } from '@t-flow/contract';
+import { ticketBeside } from '../links/work-links';
 import { addressOfWork } from '../router/route';
 import { stopwatch } from '../time/spans';
 import type { WorkReading } from '../works/work-reading';
@@ -22,8 +23,8 @@ export class WaitingItem {
 
   /** The work it is about: `#412 Rate-limit the events API per API key`. */
   get where(): string {
-    const { source } = this.reading.work;
-    return source.kind === 'issue' ? `#${source.number} ${this.title}` : this.title;
+    const ticket = ticketBeside(this.reading.work);
+    return ticket === null ? this.title : `${ticket} ${this.title}`;
   }
 
   /** The id of the repository the work is in. */

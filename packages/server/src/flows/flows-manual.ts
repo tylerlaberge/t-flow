@@ -13,9 +13,9 @@ export const FLOWS_MANUAL = `# Your flows, for every repository: the stages a pi
 #   by: human   a gate: the work waits there until you approve it, or ask for changes
 #
 # input names what the work of a flow is given as when you add it:
-#   input: issue         a GitHub issue, by its link or number
+#   input: link          a link to it: an issue on GitHub or GitLab, a ticket in Jira, any other page
 #   input: description   the work in your own words
-# A flow that names no input takes a description.
+# A flow that names no input takes a description. The agent reads what a link leads to: T-Flow does not.
 #
 # model names the model the agents of a flow run with, such as opus or claude-opus-5-6. A flow
 # that names none runs with the default. A model picked when work is added goes before both.

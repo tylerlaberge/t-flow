@@ -11,7 +11,7 @@ import type { ProjectStore } from '../project/project-store';
 import type { HereStore } from '../repositories/here-store';
 import type { RepositoriesStore } from '../repositories/repositories-store';
 import { FlowChoiceStore } from './flow-choice-store';
-import { IssueLookupStore } from './issue-lookup-store';
+import { LinkLookupStore } from './link-lookup-store';
 import { ModelChoiceStore } from './model-choice-store';
 import { RepositoryChoiceStore } from './repository-choice-store';
 
@@ -29,15 +29,15 @@ interface AddWorkStores {
 
 /**
  * The Add work form: which repository the work is for, which flow it follows, what that flow takes,
- * what goes with it, and the branch it will get. The flow decides what is asked for: a GitHub issue, or the work in
+ * what goes with it, and the branch it will get. The flow decides what is asked for: a link, or the work in
  * words. Nothing is added until Start work.
  */
 export class AddWorkStore {
   isOpen = false;
   /** The repository the work goes to. */
   readonly repositoryChoice: RepositoryChoiceStore;
-  /** The issue the work would come from, for a flow that takes one. Kept while another flow is picked. */
-  readonly lookup: IssueLookupStore;
+  /** The link the work would start from, for a flow that takes one. Kept while another flow is picked. */
+  readonly lookup: LinkLookupStore;
   /** The work in words, for a flow that takes a description. Kept while another flow is picked. */
   description = '';
   note = '';
@@ -53,12 +53,12 @@ export class AddWorkStore {
   refusal: string | null = null;
 
   constructor(
-    private readonly api: Pick<TFlowApi, 'issue' | 'addWork' | 'upload' | 'project'>,
+    private readonly api: Pick<TFlowApi, 'link' | 'addWork' | 'upload' | 'project'>,
     clock: Pick<Clock, 'after'>,
     private readonly stores: AddWorkStores,
   ) {
     this.repositoryChoice = new RepositoryChoiceStore(api, stores);
-    this.lookup = new IssueLookupStore(api, clock, () => this.repositoryChoice.naming);
+    this.lookup = new LinkLookupStore(api, clock, () => this.repositoryChoice.naming);
     this.flowChoice = new FlowChoiceStore(
       stores.flows,
       () => this.repositoryChoice.repository?.name ?? null,
@@ -108,7 +108,7 @@ export class AddWorkStore {
 
   // Where it goes
 
-  /** Sends the work to another repository, whose issues and whose default model are others. */
+  /** Sends the work to another repository, whose branches and whose default model are others. */
   pickRepository(id: string): void {
     this.repositoryChoice.pick(id);
     this.lookup.again();
@@ -152,10 +152,10 @@ export class AddWorkStore {
 
   // The branch
 
-  /** The branch the box shows: the human's, or else the one the server would give an issue. */
+  /** The branch the box shows: the human's, or else the one the server would name for the link. */
   get branch(): string {
     if (this.branchTyped !== '') return this.branchTyped;
-    return this.input === 'issue' ? (this.lookup.preview?.branch ?? '') : '';
+    return this.input === 'link' ? (this.lookup.branch ?? '') : '';
   }
 
   /** The branch new work starts from. */
@@ -183,12 +183,12 @@ export class AddWorkStore {
 
   /**
    * Start work is off until there is a repository to start it in, a flow that it follows, and something
-   * to start: an issue that was read, or words.
+   * to start: a link that will do, or words.
    */
   get canStart(): boolean {
     if (this.isStarting || !this.stores.link.canAct) return false;
     if (this.repositoryChoice.repository === null || this.flowChoice.flow === null) return false;
-    return this.input === 'issue' ? this.lookup.preview !== null : this.description.trim() !== '';
+    return this.input === 'link' ? this.lookup.found !== null : this.description.trim() !== '';
   }
 
   async start(): Promise<void> {
@@ -208,14 +208,14 @@ export class AddWorkStore {
     const note = this.note.trim();
     const branch = this.branchTyped.trim();
     return {
-      ...(this.input === 'issue'
-        ? { issue: this.lookup.preview?.number ?? this.lookup.typed.trim() }
+      ...(this.input === 'link'
+        ? { link: this.lookup.typed.trim() }
         : { description: this.description.trim() }),
       ...(note === '' ? {} : { note }),
       ...(this.flowChoice.flow ? { flow: this.flowChoice.flow.id } : {}),
       ...(this.modelChoice.picked === '' ? {} : { model: this.modelChoice.picked }),
       // The server names the branch unless the human did.
-      ...(branch === '' || branch === this.lookup.preview?.branch ? {} : { branch }),
+      ...(branch === '' || branch === this.lookup.branch ? {} : { branch }),
       ...(this.files.length === 0 ? {} : { attachments: this.files.map((file) => file.id) }),
     };
   }

@@ -139,7 +139,6 @@ describe('a repository on the board', () => {
     const repository = await trust(board, root);
     const { worktree } = await repository.tools.worktrees.make({
       title: 'Bump Node',
-      issue: null,
       branch: null,
     });
 
@@ -283,7 +282,6 @@ describe('a disk that does not answer', () => {
     const slow = await trust(board, await disk.repository('slow'));
     const { worktree } = await slow.tools.worktrees.make({
       title: 'Bump Node',
-      issue: null,
       branch: null,
     });
     const works = { find: () => ({ repository: slow.id }) as never };

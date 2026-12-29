@@ -8,6 +8,7 @@ import { TurnTag } from '../../components/turn/turn-tag';
 import type { BoardRow } from '../../stores/board/board-row';
 import { RepositoryMark } from './repository-mark';
 import { RowActionView, RowPauseView } from './row-action-view';
+import { RowLinks } from './row-links';
 import { useCursorFocus } from './use-cursor-focus';
 import { useStacking } from './use-stacking';
 
@@ -35,14 +36,9 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
             {row.title}
           </AppLink>
         </h3>
-        <p className="tf-row__meta tf-row__meta--wraps">
+        <div className="tf-row__meta tf-row__meta--wraps">
           <RepositoryMark id={row.repository} />
-          {reading.issue && (
-            <span className="tf-ref">
-              <Icon name="issue" />
-              {reading.issue}
-            </span>
-          )}
+          <RowLinks row={row} />
           <span className="tf-row__flow">{reading.work.flow.name}</span>
           {row.model && <span title="The model its agent runs with">{row.model}</span>}
           <span title={row.age.inWords}>
@@ -54,7 +50,7 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
               {reading.cycleChip}
             </span>
           )}
-        </p>
+        </div>
       </div>
       <TimelineView timeline={row.timeline} size="row" headingLevel={4} />
       <div className="tf-row__now">

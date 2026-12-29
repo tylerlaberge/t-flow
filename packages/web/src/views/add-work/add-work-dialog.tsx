@@ -6,7 +6,7 @@ import { Icon } from '../../components/icon/icon';
 import { BranchLine } from './branch-line';
 import { FilesField } from './files-field';
 import { FlowPicker } from './flow-picker';
-import { IssueField } from './issue-field';
+import { LinkField } from './link-field';
 import { ModelField } from './model-field';
 import { RepositoryField } from './repository-field';
 
@@ -53,7 +53,7 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
         <div className="tf-dialog__body">
           <RepositoryField />
           <FlowPicker />
-          {addWork.input === 'issue' ? <IssueField /> : <DescriptionField />}
+          {addWork.input === 'link' ? <LinkField /> : <DescriptionField />}
           <div className="tf-field">
             <label className="tf-field__label" htmlFor="add-work-note">
               Anything to add for the agent <span className="tf-field__aside">(optional)</span>

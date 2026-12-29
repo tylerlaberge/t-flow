@@ -68,7 +68,7 @@ ${this.fenced(EXAMPLE_FLOW)}`;
 - The guidance of an agent's step is all the agent is told when the step begins, besides the work itself. Say in one to four sentences what to do, what not to do, and what to hand over. Speak to the agent: "Read the issue and the code it touches." The agent remembers its earlier steps.
 - Name no tool, agent or skill unless the description does, and then by the name it has there. An agent has those that the person has in Claude Code.
 - Give the flow a name of one to three words that none of the other flows has, and a description of one sentence that says which work it is for.
-- Write \`input: issue\` only for work that starts from a GitHub issue.
+- Write \`input: link\` only for work that starts from something with a link: an issue, a ticket, a page.
 - Name a model only when the description does. Never write \`default\`.
 - Name repositories only when the description does: "for this repository" is the one the person is in.
 - Quote a text that holds a colon followed by a space.`;

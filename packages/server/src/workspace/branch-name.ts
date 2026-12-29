@@ -4,14 +4,14 @@ const PREFIX = 'tf/';
 const MOST_CHARACTERS = 60;
 
 /**
- * The branch T-Flow names for a piece of work: `tf/`, the issue's number when it has one, and
- * its title in a few words, short enough to read.
+ * The branch T-Flow names for a piece of work: `tf/`, and its title in a few words, short enough
+ * to read. Work that came from a link has the link's name for a title then: `tf/pay-123`.
  */
 export class BranchName {
   private readonly words: Slug;
 
-  constructor(title: string, issue: number | null) {
-    const slug = new Slug(issue === null ? title : `${issue} ${title}`);
+  constructor(title: string) {
+    const slug = new Slug(title);
     this.words = slug.text ? slug : new Slug('work');
   }
 

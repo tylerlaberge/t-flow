@@ -407,3 +407,22 @@ test.describe('when no gate is open', () => {
     await expect(app.work.handoff.lastHandoff).toBeHidden();
   });
 });
+
+test.describe('an approval that is refused', () => {
+  test('says why, in the color of what went wrong', async ({ app, works }) => {
+    const work = await works.addAt('Approve the plan');
+    await app.page.route('**/api/work/*/approve', (route) =>
+      route.fulfill({
+        status: 409,
+        json: { error: { code: 'not_waiting', message: 'This work waits for nobody.' } },
+      }),
+    );
+    await app.openWork(work);
+
+    await app.work.handoff.approve.click();
+
+    const why = app.page.getByText('This work waits for nobody.');
+    await expect(why).toHaveCSS('color', 'rgb(255, 93, 120)');
+    await expect(why).toHaveCSS('border-left-width', '0px');
+  });
+});

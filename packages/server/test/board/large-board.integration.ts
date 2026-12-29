@@ -32,6 +32,7 @@ function largeBoard() {
       description: 'One of many',
       note: null,
       source: { kind: 'described' },
+      links: [],
       flow: twoStageFlow(),
       modelPicked: null,
     },

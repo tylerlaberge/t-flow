@@ -1,6 +1,6 @@
 export interface AddWork {
-  /** An issue's number or link. Either this or `description`. */
-  issue?: string | number;
+  /** A link to the work, on any site. Either this or `description`. */
+  link?: string;
   /** The work in the human's words. Its first line is the title. */
   description?: string;
   note?: string;

@@ -1,5 +1,6 @@
 import type { Actor, QuestionKind, StepProgress, Work } from '@t-flow/contract';
 import { FlowShape, type StepInFlow } from '../flows/flow-shape';
+import { WorkLinks } from '../links/work-links';
 import type { Hold } from '../repositories/repositories-store';
 import { timeOf } from '../time/spans';
 import { STANDINGS, type Standing } from './work-standing';
@@ -155,10 +156,9 @@ export class WorkReading {
     return `${this.work.stage ?? ''} · ${this.work.step ?? ''}`;
   }
 
-  /** The issue it came from, as a row says it: `#412`. `null`: it was described in words. */
-  get issue(): string | null {
-    const { source } = this.work;
-    return source.kind === 'issue' ? `#${source.number}` : null;
+  /** What it is linked to. */
+  get links(): WorkLinks {
+    return new WorkLinks(this.work.links);
   }
 
   /** `Cycle 2`, from the second cycle on. */

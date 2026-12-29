@@ -8,9 +8,9 @@ import type { WorkRecord } from '../work/work-record.js';
 import type { Workspace } from '../workspace/workspace.js';
 import {
   OpenQuestionSchema,
-  PullRequestSchema,
   SentBackSchema,
   StepTimesSchema,
+  WorkLinkSchema,
   WorkSourceSchema,
   WorkStateSchema,
 } from './work.schema.js';
@@ -23,6 +23,7 @@ const WorkRow = z
     description: z.string(),
     note: z.string().nullable(),
     source: jsonColumn(WorkSourceSchema),
+    links: jsonColumn(z.array(WorkLinkSchema)),
     flow: jsonColumn(FlowSchema),
     state: WorkStateSchema,
     cycle: z.number(),
@@ -44,7 +45,6 @@ const WorkRow = z
     branch: z.string(),
     base_commit: z.string(),
     worktree: z.string().nullable(),
-    pull_request: jsonColumn(PullRequestSchema).nullable(),
     model_picked: z.string().nullable(),
     model_running: z.string().nullable(),
     input_tokens: z.number(),
@@ -65,6 +65,7 @@ const WorkRow = z
       description: row.description,
       note: row.note,
       source: row.source,
+      links: row.links,
       flow: row.flow,
       state: row.state,
       cycle: row.cycle,
@@ -88,7 +89,6 @@ const WorkRow = z
       branch: row.branch,
       baseCommit: row.base_commit,
       worktree: row.worktree,
-      pullRequest: row.pull_request,
       modelPicked: row.model_picked,
       modelRunning: row.model_running,
       usage: {
@@ -120,6 +120,7 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   description: (work) => work.description,
   note: (work) => work.note,
   source: (work) => JSON.stringify(work.source),
+  links: (work) => JSON.stringify(work.links),
   flow: (work) => JSON.stringify(work.flow),
   state: (work) => work.state,
   cycle: (work) => work.cycle,
@@ -141,7 +142,6 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   branch: (work) => work.branch,
   base_commit: (work) => work.baseCommit,
   worktree: (work) => work.worktree,
-  pull_request: (work) => jsonOrNull(work.pullRequest),
   model_picked: (work) => work.modelPicked,
   model_running: (work) => work.modelRunning,
   input_tokens: (work) => work.usage.inputTokens,

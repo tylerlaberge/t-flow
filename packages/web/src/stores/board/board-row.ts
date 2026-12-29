@@ -68,6 +68,11 @@ export class BoardRow {
     return addressOfWork(this.work.id);
   }
 
+  /** Where all of what it is linked to can be read. */
+  get hrefOfDetails(): string {
+    return addressOfWork(this.id, 'details');
+  }
+
   /** The id of the repository the work is in. */
   get repository(): string {
     return this.work.repository;
@@ -201,12 +206,5 @@ export class BoardRow {
     return this.work.doneAt === null
       ? cycles
       : `${timeOfDay(timeOf(this.work.doneAt))} · ${cycles}`;
-  }
-
-  /** For a finished row: its pull request, in a few words. */
-  get pullRequest(): { text: string; href: string } | null {
-    const pullRequest = this.work.pullRequest;
-    if (!pullRequest) return null;
-    return { text: `PR #${pullRequest.number} ${pullRequest.state}`, href: pullRequest.url };
   }
 }

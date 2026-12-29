@@ -9,8 +9,8 @@ import type {
   Flows,
   Handoff,
   History,
-  IssuePreview,
   KnownRepository,
+  LinkPreview,
   MessageReceipt,
   Models,
   Project,
@@ -92,9 +92,9 @@ export class TFlowApi {
     return this.http.get(about(repository, '/api/models'));
   }
 
-  /** Looks an issue up on GitHub, by number or link, before any work is added from it. */
-  issue(reference: string, repository: string | null): Promise<IssuePreview> {
-    return this.http.get(about(repository, `/api/issue?ref=${encodeURIComponent(reference)}`));
+  /** What the server makes of a link, before any work is started from it. */
+  link(url: string, repository: string | null): Promise<LinkPreview> {
+    return this.http.get(about(repository, `/api/link?url=${encodeURIComponent(url)}`));
   }
 
   // Work

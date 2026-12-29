@@ -100,6 +100,8 @@ board yourself.
 - **Agents cannot start:** `status` says which checks failed when T-Flow started, and how to put
   each right. Agents use Claude Code's own sign-in on this machine, a Claude plan included: if it is
   missing, the human signs in with `/login`. Or they set `ANTHROPIC_API_KEY` in the environment the
-  server is started in, which bills that key's API account. Work from GitHub issues needs the `gh`
-  command, signed in. The checks are made at the start: after putting one right, stop T-Flow and
-  start it again.
+  server is started in, which bills that key's API account. The checks are made at the start: after
+  putting one right, stop T-Flow and start it again.
+- **An agent cannot read the link it was given:** T-Flow reads no link itself. An agent reads it with
+  what the human's Claude Code sessions have for that: `gh`, signed in, for GitHub, or an MCP server
+  for Jira. It asks the human when it has nothing.

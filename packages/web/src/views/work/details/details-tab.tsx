@@ -36,13 +36,15 @@ export const DetailsTab = observer(function DetailsTab() {
             )}
           </section>
         )}
-        <section aria-labelledby={workId}>
-          <h3 className="tf-caps tf-block__title" id={workId}>
-            The work
-          </h3>
-          <Markdown text={work.description} small />
-          {work.note && <p className="tf-handoff__note">{work.note}</p>}
-        </section>
+        {details.hasWords && (
+          <section aria-labelledby={workId}>
+            <h3 className="tf-caps tf-block__title" id={workId}>
+              The work
+            </h3>
+            <Markdown text={work.description} small />
+            {work.note && <p className="tf-handoff__note">{work.note}</p>}
+          </section>
+        )}
         <section aria-labelledby={factsId}>
           <h3 className="tf-caps tf-block__title" id={factsId}>
             Facts

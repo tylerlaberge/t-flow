@@ -1,5 +1,6 @@
 import type { EntryOf, Marker, Work } from '@t-flow/contract';
 import { FlowShape } from '../flows/flow-shape';
+import { startedFrom } from '../links/work-links';
 
 /** How a marker is toned: a step beginning, the human's decision, the system speaking, a failure. */
 export type MarkerTone = 'stage' | 'you' | 'system' | 'fail';
@@ -126,10 +127,7 @@ export class MarkerWriter {
   }
 
   private startedFrom(): string {
-    const { source } = this.work;
-    return source.kind === 'issue'
-      ? `Started from issue #${source.number}`
-      : 'Started from a description';
+    return `Started from ${startedFrom(this.work) ?? 'a description'}`;
   }
 
   /** ` · back to Plan`: where the gate of this entry sends the work when changes are asked. */

@@ -1,16 +1,15 @@
-import type { IssuePreview } from '@t-flow/contract';
+import type { LinkPreview } from '@t-flow/contract';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
 import type { Repositories } from '../repositories/repositories.js';
+import { GivenLink } from './given-link.js';
 
-const IssueQuery = z.object({
-  ref: z.string({ error: 'say which issue: its number or its link' }),
-});
+const LinkQuery = z.object({ url: z.string({ error: 'say which link' }) });
 
-/** `GET /api/issue?ref=`: an issue, previewed before work is added from it. */
-export class IssueRoutes extends Routes {
+/** `GET /api/link?url=`: what T-Flow makes of a link, before work is started from it. */
+export class LinkRoutes extends Routes {
   constructor(
     private readonly repositories: Pick<Repositories, 'named' | 'mustBeThere'>,
     private readonly input: Input,
@@ -19,11 +18,12 @@ export class IssueRoutes extends Routes {
   }
 
   register(app: FastifyInstance): void {
-    app.get('/api/issue', async (request): Promise<IssuePreview> => {
-      const { ref } = this.input.read(IssueQuery, request.query);
+    app.get('/api/link', async (request): Promise<LinkPreview> => {
+      const given = GivenLink.read(this.input.read(LinkQuery, request.query).url);
       const repository = this.repositories.named(this.input.repository(request.query));
       await this.repositories.mustBeThere(repository);
-      return repository.tools.issues.preview(ref);
+      const branch = await repository.tools.worktrees.branchFor(given.title);
+      return { ...given.link(), branch };
     });
   }
 }

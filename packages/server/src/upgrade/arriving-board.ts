@@ -67,9 +67,9 @@ const OF_ITS_WORK = '+work_id IN (SELECT id FROM work)';
 /** After how many rows whoever else waits gets a turn: one server serves every repository. */
 const ROWS_AT_ONCE = 200;
 
-/** The columns of work that an old board has. */
+/** The columns of work that an old board has, once it is brought up to date. */
 const WORK_BEFORE =
-  'id, title, description, note, source, flow, state, cycle, position, step_times, sent_back, gate_handoff, question, briefing, briefing_holds_outside_text, failure, said, command, resumed, plan_limit, queue_ticket, branch, base_commit, worktree, pull_request, model_picked, model_running, input_tokens, output_tokens, cost_usd, context_tokens, context_window, agent_reference, added_at, done_at, needs_you_since';
+  'id, title, description, note, source, links, flow, state, cycle, position, step_times, sent_back, gate_handoff, question, briefing, briefing_holds_outside_text, failure, said, command, resumed, plan_limit, queue_ticket, branch, base_commit, worktree, model_picked, model_running, input_tokens, output_tokens, cost_usd, context_tokens, context_window, agent_reference, added_at, done_at, needs_you_since';
 
 const WORK = `${WORK_BEFORE}, notice`;
 

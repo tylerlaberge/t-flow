@@ -6,9 +6,8 @@ import { useWork } from '../work-context';
 
 /** A step that is the human's alone: the flow's guidance, and one thing to do. */
 export const OwnStep = observer(function OwnStep() {
-  const { gate, work } = useWork();
-  if (!work) return null;
-  const pullRequest = work.pullRequest;
+  const { gate, work, reading } = useWork();
+  if (!work || !reading) return null;
   return (
     <div className="tf-handoff">
       <header className="tf-handoff__head">
@@ -35,13 +34,19 @@ export const OwnStep = observer(function OwnStep() {
             <b>Mark as done</b> {gate.approveLeads}
           </p>
           <div className="tf-decide__acts">
-            {pullRequest && (
-              <a className="tf-btn" href={pullRequest.url} target="_blank" rel="noreferrer">
-                <Icon name="pr" />
-                Open #{pullRequest.number}
+            {reading.links.changes.map((change) => (
+              <a
+                className="tf-btn"
+                key={change.href}
+                href={change.href}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name={change.icon} />
+                Open {change.name}
                 <Icon name="external" size="sm" />
               </a>
-            )}
+            ))}
             <button
               className="tf-btn tf-btn--you"
               type="button"

@@ -14,7 +14,7 @@ import type { WorkViews } from './work-views.js';
 
 const AddWorkBody = z
   .object({
-    issue: z.union([z.string().trim().min(1), z.number().int().positive()]).optional(),
+    link: z.string().trim().min(1).optional(),
     description: z.string().optional(),
     note: z.string().optional(),
     flow: z.string().min(1).optional(),
@@ -24,17 +24,17 @@ const AddWorkBody = z
   })
   .superRefine((work, issues) => {
     const described = (work.description ?? '').trim() !== '';
-    const fromIssue = work.issue !== undefined;
-    if (described && fromIssue) {
+    const linked = work.link !== undefined;
+    if (described && linked) {
       issues.addIssue({
         code: 'custom',
-        message: 'Work starts from an issue or from a description, not from both.',
+        message: 'Work starts from a link or from a description, not from both.',
       });
     }
-    if (!described && !fromIssue) {
+    if (!described && !linked) {
       issues.addIssue({
         code: 'custom',
-        message: 'Work needs something to do: an issue, or a description.',
+        message: 'Work needs something to do: a link, or a description.',
       });
     }
   });

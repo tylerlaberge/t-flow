@@ -1,4 +1,4 @@
-import type { Flow, WorkSource } from '@t-flow/contract';
+import type { Flow, WorkLink, WorkSource } from '@t-flow/contract';
 import { FlowCourse } from '../flows/flow-course.js';
 import type { Clock } from '../system/clock.js';
 import type { IdGenerator } from '../system/id-generator.js';
@@ -14,6 +14,8 @@ export interface WorkOrder {
   /** What the human added for the agent. */
   note: string | null;
   source: WorkSource;
+  /** What it is linked to from the start. */
+  links: WorkLink[];
   /** The flow it will follow, as it is now. */
   flow: Flow;
   /** The model the human picked for its agent. `null`: they picked none. */
@@ -48,7 +50,6 @@ export class NewWork {
       overLimit: false,
       queueTicket: null,
       ...workspace,
-      pullRequest: null,
       modelRunning: null,
       usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
       context: null,
