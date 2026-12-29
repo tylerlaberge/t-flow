@@ -500,12 +500,13 @@ t-flow settings                              print the settings in force
 ## Working on T-Flow
 
 T-Flow is built test-first: the tests of a change are its first commit, and are read and approved
-before the change is implemented.
+before the change is implemented. Every new test is a feature, in the `__features__` of the package it
+is about: [how one is written](packages/testing/README.md).
 
 ```sh
 npm install
 npx playwright install chromium
-npm run check                     # lint, typecheck, build, unit tests, end-to-end tests
+npm run check                     # lint, typecheck, build, all tests and features
 npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cents
 ```
 
@@ -514,7 +515,8 @@ npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cen
 | `packages/contract` | What the server and the app share: the shapes of what the API takes and answers |
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
-| `e2e`               | End-to-end tests of the API and of the app. They say what T-Flow does        |
+| `packages/testing`  | What the features share, and how one is written. They say what T-Flow does   |
+| `e2e`               | End-to-end tests from before the features                                    |
 | `skills`            | What the plugin gives Claude Code: the `flow-state` skill                    |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
 | `docs`              | The demo at the top of this page                                             |

@@ -1,4 +1,7 @@
-# The end-to-end tests
+# The end-to-end tests from before the features
+
+**Nothing new goes here.** Every new test is a [feature](../packages/testing/README.md), and this folder
+goes once the features cover all that is in it.
 
 These tests say what T-Flow does. They were written before T-Flow was, and each one drives the
 real thing from the outside: the `t-flow` command, its HTTP API, and the app in a browser.
@@ -63,42 +66,12 @@ Content-Security-Policy forbids.
 
 ## How they work
 
-Every test gets a git repository of its own in a temporary folder, and starts a T-Flow server
-in it, as a developer would. Nothing is shared between tests.
-
-- **The developer's home is the test's own.** `T_FLOW_HOME` names a `.t-flow` folder in the test's
-  temporary folder (`project.home`) for every command. `TempProject` refuses to run one that would
-  use any other, so no test reads or writes the `~/.t-flow` of whoever runs the tests.
-- **There can be several repositories.** `works` adds work to the one T-Flow was started in.
-  `ledger` is a second one on the same board, `api.in('ledger')` asks about it, and
-  `others.startIn(...)` starts T-Flow from any other place. A repository's remote is a bare one in
-  the test's folder: `push()`, `deleteLocalCopy()`, `cloneFromRemote()`.
-- **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to
-  keep a board in each repository really kept, with what its API answered of them. `RecordedBoard`
-  leaves one behind in a repository.
-- **The version before is there itself**, for the one test that upgrades from it: `earlier` is a server of
-  it, started in the project, for a developer who has no `~/.t-flow` yet. `fixtures/earlier-version.tgz` is
-  its server and its contract as `npm run build` made them at commit `e3a1cb0`, without types and source
-  maps. What it depends on it takes from this repository's `node_modules`.
-- **Agents are puppets.** The tests set `agents.runtime: puppet` in the developer's settings, and
-  start the server with `T_FLOW_PUPPET=1` in its environment: without it, T-Flow refuses to start.
-  An agent then does nothing by itself: the test says what it does (`agent.says(...)`,
-  `agent.handsOver(...)`, `agent.asks(...)`), and reads back what T-Flow told it
-  (`agent.told()`). The same server code runs Claude when the runtime is `claude`.
-- **So is Claude as the writer of flows.** A request for a flow waits until the test says what
-  Claude wrote (`flowWriter.writes(...)`, with the flows of `testers/flow/written-flows.ts`), and
-  the test reads back what Claude was asked (`flowWriter.asked()`).
-- **Every caller shows the key.** The server prints it as it starts. `ApiClient.fetch` sends it with
-  each request, and the `app` fixture gives it to the browser. A test of who has no key makes an
-  `ApiClient` without a cookie, or has the app `loseKey()`.
-- **The repository is trusted.** The harness says so as soon as a server listens, as a human would in
-  the app. A test of the question sets `trusted: false`. A server of `others` trusts nothing.
-- **The flows are `fixtures/flows/owner.yaml`**: a five-stage flow, a three-stage one and a
-  seven-stage one, shaped differently on purpose.
-
-`testers/` holds everything a test needs that is not the test: the project, the server, the API
-client, the puppet agents, and a page object for each view of the app. `testers/fixtures.ts`
-gives them to a test by name.
+Every test gets a git repository of its own in a temporary folder, and starts a T-Flow server in it, as a
+developer would. The harness that does it is in `packages/testing`, whose README says
+[how it works](../packages/testing/README.md#how-the-harness-works): the features use it too. `testers/`
+holds a line for each of its files that a test names, and `testers/fixtures.ts`, which gives it to a test
+by name: `works` adds work, `ledger` is a second repository, `flowWriter` is Claude as the writer of flows.
+A test of the question whether to trust sets `trusted: false`.
 
 ## Running them
 

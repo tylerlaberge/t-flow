@@ -5,7 +5,9 @@ taking one piece of work through configured stages and stopping at every gate un
 approves. It is a Node server, a React page, and a Claude Code plugin that starts them.
 
 - `README.md`: what it is, and how to run and configure it. Keep its commands working.
-- `e2e/README.md`: how the end-to-end tests work, and the order to read them in.
+- `packages/testing/README.md`: how a feature and its steps are written, and where they live. Every new
+  test is a feature. Read it before you write one.
+- `e2e/README.md`: the end-to-end tests from before the features, and the order to read them in.
 - This file: how T-Flow is designed and the rules for changing it. Keep it to what holds now.
 
 ## Design
@@ -263,7 +265,12 @@ packages/web        the app
   src/stores        one store per view or part of one, and the pure classes they decide with
   src/views         the board, a piece of work, flows, the three forms that add, the frame around them
   src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
-e2e                 end-to-end tests: test/api, test/ui, test/live, and testers/ (the harness)
+packages/*/__features__   the features about that package, and their steps: developers, agents, maintainers
+packages/testing    what the features share, and nothing of the product
+  src/features      the world, the steps that both packages use, and the settings of the runner
+  src               the harness: the temporary project, the server, the puppets, the API client, the pages
+  fixtures, parity  what the harness starts from; which scenario covers each test from before
+e2e                 end-to-end tests from before the features. Nothing new goes here
 skills, bin, .claude-plugin   the Claude Code plugin
 design              the approved mockup
 ```
@@ -272,11 +279,13 @@ design              the approved mockup
 
 ```sh
 npm install && npx playwright install chromium
-npm run check                          # lint, typecheck, build, unit tests, api and ui tests
-npm run build                          # the end-to-end tests run the built server and app
+npm run check                          # lint, typecheck, build, unit tests, features, api and ui tests
+npm run build                          # the features and the end-to-end tests run what was built
+npm run features                       # all; -w @t-flow/server -- cycles for those with that in their path
+npm run parity                         # whether each test from before is covered as its table says
 npm run e2e:api -w @t-flow/e2e         # or e2e:ui; add -- test/api/cycles.e2e.ts for one file
 npm run e2e:live -w @t-flow/e2e        # a real agent on a cheap model: a few cents
-npm test -w @t-flow/server             # unit tests; also -w @t-flow/web
+npm test -w @t-flow/server             # unit tests from before the features; also -w @t-flow/web
 npx biome check --write .
 claude plugin validate .
 ```
@@ -285,7 +294,9 @@ claude plugin validate .
 
 1. **Tests first.** A change to what T-Flow does starts with its tests, committed alone as the
    first commit and approved before anything is implemented. An approved test is never deleted,
-   skipped or loosened to pass: when one is wrong, raise it.
+   skipped or loosened to pass: when one is wrong, raise it. **Every new test is a feature,** and a step
+   checks all that its words say and says all that it checks. Where the change makes a test from before
+   the features wrong, that one is corrected too.
 2. **No hard-coded stages.** Nothing may depend on a stage's or a step's name, id or count. The
    test flows are shaped differently on purpose.
 3. **The domain decides, the edges translate.** `src/work` knows nothing of HTTP, SQL or
@@ -361,7 +372,9 @@ claude plugin validate .
 - `git worktree prune` forgets every worktree that is not there now, those on a disk that is not plugged in
   too. Take back one by its path.
 - `packages/server/bin/t-flow.js` loads `dist`, and the server serves `packages/web/dist`: build
-  before running the end-to-end tests, or they test the last build.
+  before running the features or the end-to-end tests, or they test the last build.
+- The server and the app do not name `@t-flow/testing` as a dependency, which is on purpose: the first
+  run of the plugin would then install Playwright and QuickPickle.
 - Two Playwright runs at once clear each other's results: give each its own `--output`.
 - Anything that runs `t-flow` outside of the tests uses the real `~/.t-flow` of whoever runs it. Set
   `T_FLOW_HOME` to a folder of its own to try something out.

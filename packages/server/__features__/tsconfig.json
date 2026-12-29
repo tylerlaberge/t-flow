@@ -3,7 +3,9 @@
   // server's, its code could use `document` and nothing would say so.
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // `import.meta.glob`, which finds the steps, is Vite's.
+    "types": ["node", "vite/client"]
   },
   "include": ["."]
 }
