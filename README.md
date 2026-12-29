@@ -3,9 +3,9 @@
 Run several [Claude Code](https://claude.com/claude-code) agents at once, each taking one piece of
 work through the stages you configure, and stopping at every gate until you say go.
 
-[![T-Flow in a minute: a flow is described and Claude writes it, three agents start on work, one of them stops at a gate and is approved, and the board shows what waits.](docs/demo.gif)](docs/demo.mp4)
+[![T-Flow in two minutes: a flow is described and Claude writes it. Three agents start on work from links, in two repositories. One asks a question, one is approved at a gate, all are paused and resumed, and one is sent back for a change and hands over a screenshot of it. The server is stopped, and every agent picks up where it was.](docs/demo.gif)](docs/demo.mp4)
 
-*A real session in a minute, with the waits sped up. [Watch it as a video](docs/demo.mp4).*
+*Real agents on made-up tickets, in two minutes, with the waits sped up. [Watch it as a video](docs/demo.mp4).*
 
 T-Flow is a local app: a small server and a page in your browser. Each piece of work is a row with
 a timeline of its stages. A step is done by the **Agent** or by **You**: the agent writes a plan
