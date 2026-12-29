@@ -30,10 +30,6 @@ import { EventRoutes } from '../events/events.routes.js';
 import { FlowDrafts } from '../flows/flow-drafts.js';
 import { FlowsRoutes } from '../flows/flows.routes.js';
 import type { FlowsFile } from '../flows/flows-file.js';
-import { GitHubCli } from '../github/github-cli.js';
-import { IssueRoutes } from '../github/issue.routes.js';
-import { Issues } from '../github/issues.js';
-import { PullRequests } from '../github/pull-requests.js';
 import { HandoffRepository } from '../handoffs/handoff.repository.js';
 import { Handoffs } from '../handoffs/handoffs.js';
 import { HeavyRoutes } from '../heavy/heavy.routes.js';
@@ -46,6 +42,7 @@ import { OwnAddress } from '../http/own-address.js';
 import { WebApp } from '../http/web-app.js';
 import { HoldWatch } from '../limits/hold-watch.js';
 import { PlanHoldRepository } from '../limits/plan-hold.repository.js';
+import { LinkRoutes } from '../links/link.routes.js';
 import { ModelCatalog } from '../models/model-catalog.js';
 import { ModelChoice } from '../models/model-choice.js';
 import { ModelsRoutes } from '../models/models.routes.js';
@@ -172,7 +169,6 @@ export class TFlowServer {
     const handoffs = new Handoffs(new HandoffRepository(database), attachments, ids, clock);
     const mailbox = new Mailbox(messages, attachments);
 
-    const github = new GitHubCli(commands, home.path);
     const worktreesOf = (repository: Repository, claims?: Claims) =>
       new WorktreeKeeper(
         repository,
@@ -188,7 +184,6 @@ export class TFlowServer {
       return {
         repository,
         worktrees,
-        issues: new Issues(github, repository, worktrees),
         baseBranch: new BaseBranch(repository),
         inventory: new Inventory(
           new RepositoryFiles(repository),
@@ -241,7 +236,7 @@ export class TFlowServer {
       puppets ?? (await TFlowServer.claude(home, settings, machine, filesFor)),
       new BoardPermit(repositories, works),
     );
-    const checks = new StartupChecks(runtime, github, limit);
+    const checks = new StartupChecks(runtime, limit);
     const takeover = new Takeover();
     const plan = new PlanGauge();
     const heavy = new HeavyTurns(settings.agents.heavy);
@@ -314,7 +309,6 @@ export class TFlowServer {
       handoffs,
       attachments,
       worktreeFiles: new WorktreeFiles(),
-      pullRequests: new PullRequests(github),
       usage,
       clock,
     };
@@ -331,7 +325,7 @@ export class TFlowServer {
         new PassRoutes(passes),
         new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), repositories, input),
         new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
-        new IssueRoutes(repositories, input),
+        new LinkRoutes(repositories, input),
         new WorkRoutes(
           {
             board,

@@ -118,7 +118,7 @@ export class ClaudeAgent extends AgentSession {
     return new SessionReference(this.session, this.meter?.mayBeKept ?? this.kept).toString();
   }
 
-  /** Outside text is sent as composed: were it typed, an `@path` in an issue would attach a file. */
+  /** Outside text is sent as composed: were it typed, an `@path` in it would attach a file. */
   async instruct({ text, holdsOutsideText }: Instruction): Promise<void> {
     this.say(text, holdsOutsideText ? 'composed' : 'typed');
   }

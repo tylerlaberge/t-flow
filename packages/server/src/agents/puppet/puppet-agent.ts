@@ -104,6 +104,9 @@ export class PuppetAgent extends AgentSession {
           }),
         );
         return {};
+      case 'name-work':
+        await this.listener.named(act.title);
+        return {};
       case 'attach':
         return {
           attachment: await this.listener.attached({

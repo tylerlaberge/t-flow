@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Refusal } from '../../src/errors/refusal.js';
-import { FROM_AN_ISSUE, WorkBench } from './work-bench.js';
+import { FROM_A_LINK, WorkBench } from './work-bench.js';
 
 /** The code of the refusal that `act` is met with. */
 function refusalOf(act: () => void): string | undefined {
@@ -38,25 +38,71 @@ describe('new work', () => {
   });
 });
 
-describe('work from an issue', () => {
-  test('has its agent told that the first instruction holds outside text, and no later one', () => {
-    const bench = WorkBench.begun(1, FROM_AN_ISSUE);
+describe('work from a link', () => {
+  test('takes the title its agent gives it, and another once the agent knows better', () => {
+    const { work } = WorkBench.begun(1, FROM_A_LINK);
 
-    bench.work.handOver({ id: 'handoff-1', title: 'Written' });
+    work.isNamed('Refund a payment twice');
+    work.isNamed(' Refuse to refund a payment twice ');
 
-    expect(bench.instructed.map((instruction) => instruction.holdsOutsideText)).toEqual([
-      true,
-      false,
-    ]);
-    expect(bench.instructed.map((instruction) => instruction.text)).toEqual(bench.told);
+    expect(work.record.title).toBe('Refuse to refund a payment twice');
+    expect(work.record.branch).toBe('tf/rate-limit-the-events-api');
   });
 
-  test('that queues still knows it when its agent starts', () => {
-    const bench = WorkBench.begun(0, FROM_AN_ISSUE);
+  test('keeps the title it has when it is given none that will do', () => {
+    const { work } = WorkBench.begun(1, FROM_A_LINK);
 
-    bench.work.start();
+    expect(() => work.isNamed('One\nTwo')).toThrow('A title is one line');
 
-    expect(bench.instructed).toMatchObject([{ holdsOutsideText: true }]);
+    expect(work.record.title).toBe('PAY-123');
+  });
+});
+
+describe('work described in words', () => {
+  test('has the title the human gave it: its agent may not give it another', () => {
+    const { work } = WorkBench.begun();
+
+    expect(() => work.isNamed('Slow down')).toThrow(
+      expect.objectContaining({ code: 'named_by_human' }),
+    );
+
+    expect(work.record.title).toBe('Rate-limit the events API');
+  });
+});
+
+describe('the links of a piece of work', () => {
+  const change = (number: number, name = `PR #${number}`) =>
+    ({ url: `https://acme.dev/${number}`, kind: 'change', site: 'github', name }) as const;
+
+  test('are what it came from, then each its agent hands over, once and in order', () => {
+    const { work } = WorkBench.begun(1, FROM_A_LINK);
+
+    work.isLinkedTo([change(441), change(442), change(441)]);
+    work.isLinkedTo([change(443), change(442, 'another name')]);
+
+    expect(work.record.links.map((link) => link.name)).toEqual([
+      'PAY-123',
+      'PR #441',
+      'PR #442',
+      'PR #443',
+    ]);
+  });
+
+  test('are the same where a site takes them for the same, however they are written', () => {
+    const { work } = WorkBench.begun();
+    const page = { ...change(1), kind: 'page', site: null } as const;
+
+    work.isLinkedTo([change(441), { ...change(441), url: 'https://ACME.dev/441' }]);
+    work.isLinkedTo([
+      { ...page, url: 'https://acme.dev/a' },
+      { ...page, url: 'https://acme.dev/A' },
+    ]);
+
+    expect(work.record.links.map((link) => link.url)).toEqual([
+      'https://acme.dev/441',
+      'https://acme.dev/a',
+      'https://acme.dev/A',
+    ]);
   });
 });
 

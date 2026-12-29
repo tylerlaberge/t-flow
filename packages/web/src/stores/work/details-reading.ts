@@ -1,4 +1,5 @@
 import type { KnownRepository, StepProgress } from '@t-flow/contract';
+import type { DrawnLink } from '../links/work-links';
 import type { ModelReading } from '../models/model-reading';
 import { dollars, tokens } from '../project/usage-reading';
 import { spell, spellExactly, stopwatch, timeOf, timeOfDay } from '../time/spans';
@@ -9,15 +10,8 @@ import { ContextReading } from './context-reading';
 export type Fact =
   /** Plain words, with small print after them. */
   | { kind: 'words'; name: string; words: string; small: string | null; mono: boolean }
-  /** A link out, as to the issue or the pull request. */
-  | {
-      kind: 'link';
-      name: string;
-      icon: 'issue' | 'pr';
-      text: string;
-      href: string;
-      tag: string | null;
-    }
+  /** Links out, each with where it leads. */
+  | { kind: 'links'; name: string; links: DrawnLink[] }
   /** Something to copy: the branch, the worktree's path. */
   | { kind: 'copy'; name: string; icon: 'branch' | 'folder'; text: string }
   /** Nothing yet, said in small print. */
@@ -47,6 +41,12 @@ export class DetailsReading {
     return { step: this.reading.stageAndStep, clock: span === null ? '' : stopwatch(span) };
   }
 
+  /** Whether the human wrote anything about it. A link says nothing by itself: its agent reads it. */
+  get hasWords(): boolean {
+    const { description, note } = this.reading.work;
+    return description !== '' || note !== null;
+  }
+
   get facts(): Fact[] {
     const { work, shape } = this.reading;
     const facts: (Fact | null)[] = [
@@ -57,16 +57,9 @@ export class DetailsReading {
         small: this.repository.directory,
         mono: false,
       },
-      work.source.kind === 'issue'
-        ? {
-            kind: 'link',
-            name: 'Issue',
-            icon: 'issue',
-            text: `${work.source.repository}#${work.source.number}`,
-            href: work.source.url,
-            tag: null,
-          }
-        : null,
+      work.links.length === 0
+        ? { kind: 'none', name: 'Links', small: 'none yet' }
+        : { kind: 'links', name: 'Links', links: this.reading.links.all },
       { kind: 'words', name: 'Flow', words: work.flow.name, small: shape.summary, mono: false },
       this.model.name === null
         ? { kind: 'none', name: 'Model', small: 'not recorded' }
@@ -88,16 +81,6 @@ export class DetailsReading {
       work.worktree === null
         ? null
         : { kind: 'copy', name: 'Worktree', icon: 'folder', text: work.worktree },
-      work.pullRequest
-        ? {
-            kind: 'link',
-            name: 'Pull request',
-            icon: 'pr',
-            text: `#${work.pullRequest.number}`,
-            href: work.pullRequest.url,
-            tag: work.pullRequest.state,
-          }
-        : { kind: 'none', name: 'Pull request', small: 'none yet' },
       { kind: 'words', name: 'Created', words: this.created, small: null, mono: false },
       {
         kind: 'words',

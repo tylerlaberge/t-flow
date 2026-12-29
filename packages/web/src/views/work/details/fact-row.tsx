@@ -3,7 +3,7 @@ import { Icon } from '../../../components/icon/icon';
 import type { Fact } from '../../../stores/work/details-reading';
 import { useWork } from '../work-context';
 
-/** What stands after a fact's name: words, a link out, something to copy, or nothing yet. */
+/** What stands after a fact's name: words, links out, something to copy, or nothing yet. */
 const FactValue = observer(function FactValue({ fact }: { fact: Fact }) {
   const work = useWork();
   switch (fact.kind) {
@@ -19,16 +19,26 @@ const FactValue = observer(function FactValue({ fact }: { fact: Fact }) {
           )}
         </>
       );
-    case 'link':
+    case 'links':
       return (
-        <>
-          <a className="tf-ref" href={fact.href} target="_blank" rel="noreferrer">
-            <Icon name={fact.icon} />
-            <span>{fact.text}</span>
-            <Icon name="external" size="xs" />
-          </a>
-          {fact.tag && <span className="tf-tag">{fact.tag}</span>}
-        </>
+        <ul className="tf-facts__links">
+          {fact.links.map((link) => (
+            <li key={link.href}>
+              <a
+                className="tf-ref"
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                title={link.hint}
+              >
+                <Icon name={link.icon} />
+                <span>{link.name}</span>
+                <Icon name="external" size="xs" />
+              </a>{' '}
+              {link.place && <small>{link.place}</small>}
+            </li>
+          ))}
+        </ul>
       );
     case 'copy':
       return (

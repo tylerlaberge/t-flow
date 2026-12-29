@@ -215,17 +215,6 @@ test.describe('new work', () => {
   test('need not say so while there is one: that one it is', async ({ api }) => {
     expect((await api.addWork({ description: 'Write a greeting' })).repository).toBe('switchyard');
   });
-
-  test.describe('from an issue', () => {
-    test.use({ defaultFlowTakes: 'issue' });
-
-    test('is read from the GitHub of its own repository', async ({ api, ledger }) => {
-      const work = await ledger.api.addWork({ issue: 451 });
-
-      expect(work.source).toMatchObject({ kind: 'issue', repository: 'quietloop/ledger' });
-      expect((await api.in('switchyard').issue(451)).repository).toBe('quietloop/switchyard');
-    });
-  });
 });
 
 test.describe('what the agents of all repositories share', () => {
@@ -338,7 +327,7 @@ test.describe('the checks at start-up', () => {
   }) => {
     const { api } = await others.startIn(await project.folderOfNoRepository());
 
-    expect((await api.project()).checks.map(({ id }) => id)).toEqual(['agent', 'github', 'limit']);
+    expect((await api.project()).checks.map(({ id }) => id)).toEqual(['agent', 'limit']);
   });
 });
 

@@ -2,6 +2,7 @@ import type { Work } from '@t-flow/contract';
 import { reaction } from 'mobx';
 import type { BrowserTab } from '../../services/browser/browser-tab';
 import type { Notifier } from '../../services/browser/notifier';
+import { ticketBeside } from '../links/work-links';
 import { addressOfWork } from '../router/route';
 import type { RouterStore } from '../router/router-store';
 import type { WorksStore } from '../works/works-store';
@@ -20,8 +21,9 @@ export interface Notice {
 
 /** What a notification says about work that began to wait on the human. */
 export function noticeOf(work: Work): Notice {
-  const issue = work.source.kind === 'issue' ? [`#${work.source.number}`] : [];
-  const where = [work.title, ...issue, `${work.stage}, cycle ${work.cycle}`].join(' · ');
+  const where = [work.title, ticketBeside(work), `${work.stage}, cycle ${work.cycle}`]
+    .filter((part) => part !== null)
+    .join(' · ');
   switch (work.state) {
     case 'failed':
       return { title: `Failed: ${work.title}`, body: work.failure ?? '' };

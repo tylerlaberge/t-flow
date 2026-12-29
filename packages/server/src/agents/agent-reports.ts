@@ -2,8 +2,8 @@ import type { Attachment, ContextUsage, Question, Usage } from '@t-flow/contract
 import type { Attachments, StagedFile } from '../attachments/attachments.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
-import type { PullRequests } from '../github/pull-requests.js';
 import type { Handoffs } from '../handoffs/handoffs.js';
+import { GivenLink } from '../links/given-link.js';
 import type { Moves } from '../moves/moves.js';
 import type { UsageRepository } from '../project/usage.repository.js';
 import type { Repositories } from '../repositories/repositories.js';
@@ -29,7 +29,6 @@ export interface ReportParts {
   handoffs: Handoffs;
   attachments: Attachments;
   worktreeFiles: WorktreeFiles;
-  pullRequests: PullRequests;
   usage: UsageRepository;
   clock: Clock;
 }
@@ -67,21 +66,21 @@ export class AgentReports extends AgentListener {
   }
 
   /**
-   * The files handed over are taken in first, and the pull request among the links is looked
-   * up, so that the handoff, its files and the work's next step are saved as one move.
+   * The files handed over are taken in first, so that the handoff, its files, its links and the work's
+   * next step are saved as one move. Whatever of its links leads to a web page is one of the work's.
    */
   async handedOver(draft: HandoffDraft): Promise<void> {
     const worktree = this.worktreeOfWorkingAgent();
     const staged = await this.staged(worktree, draft.attachments);
     try {
-      const pullRequest = await this.parts.pullRequests.linkedIn(draft.links);
+      const links = draft.links.flatMap(({ url, label }) => GivenLink.in(url)?.link(label) ?? []);
       const kept = await this.parts.moves.make((move) => {
         const work = move.work(this.work);
         const files = staged.map((file) =>
           this.parts.attachments.keep(work, file, { by: 'agent', caption: null }),
         );
         work.handOver(this.parts.handoffs.keep(work, draft, files));
-        if (pullRequest) work.linkPullRequest(pullRequest);
+        work.isLinkedTo(links);
         return files;
       });
       await this.unstageUnless(staged, kept);
@@ -89,6 +88,10 @@ export class AgentReports extends AgentListener {
       await this.parts.attachments.unstage(staged);
       throw error;
     }
+  }
+
+  named(title: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).isNamed(title));
   }
 
   async attached(draft: AttachmentDraft): Promise<Attachment> {

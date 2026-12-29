@@ -7,8 +7,6 @@ import { FileStore } from '../../src/attachments/file-store.js';
 import { WorkRepository } from '../../src/board/work.repository.js';
 import { FlowsFile } from '../../src/flows/flows-file.js';
 import { FlowsReader } from '../../src/flows/flows-reader.js';
-import { GitHubCli } from '../../src/github/github-cli.js';
-import { Issues } from '../../src/github/issues.js';
 import { UsageRepository } from '../../src/project/usage.repository.js';
 import { Answers } from '../../src/repositories/answers.js';
 import { Offers } from '../../src/repositories/offers.js';
@@ -118,7 +116,6 @@ export class OpenedBoard {
       return {
         repository,
         worktrees,
-        issues: new Issues(new GitHubCli(commands, home.path), repository, worktrees),
         baseBranch: new BaseBranch(repository),
         inventory: new Inventory(
           new RepositoryFiles(repository),

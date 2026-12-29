@@ -1,11 +1,11 @@
-# Flows that differ in what they take: a GitHub issue, a description, or nothing said.
+# Flows that differ in what they take: a link, a description, or nothing said.
 
 flows:
   from-issue:
     name: From an issue
     description: For work that is tracked in a GitHub issue.
     default: true
-    input: issue
+    input: link
     stages:
       - id: work
         name: Work

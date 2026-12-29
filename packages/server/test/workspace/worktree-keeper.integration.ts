@@ -31,7 +31,7 @@ const test = base.extend<{
   },
 });
 
-const order = (title: string) => ({ title, issue: null, branch: null });
+const order = (title: string) => ({ title, branch: null });
 
 describe('what is at the path of a worktree', () => {
   test('is ours only when it is a worktree of this very repository', async ({ disk, keeperOf }) => {
@@ -292,7 +292,7 @@ describe('what other work on the board has', () => {
     claims.branches.add('tf/bump-node');
     claims.worktrees.add(place(keeper, 'tf-bump-node-2'));
 
-    expect(await keeper.branchFor('Bump Node', null)).toBe('tf/bump-node-2');
+    expect(await keeper.branchFor('Bump Node')).toBe('tf/bump-node-2');
     const made = await keeper.make(order('Bump Node'));
     expect(made).toMatchObject({
       branch: 'tf/bump-node-2',

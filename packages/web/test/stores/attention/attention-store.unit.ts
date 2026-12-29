@@ -96,10 +96,13 @@ describe('the next thing waiting', () => {
 });
 
 describe('a notification for work that began to wait', () => {
+  const ISSUE = 'https://github.com/quietloop/switchyard/issues/412';
+
   test('at a gate leads with the step to do, then the work and where it stands', () => {
     const work: Work = {
       ...workAt({ title: 'Rate-limit the events API', at: 'Approve the plan', state: 'waiting' }),
-      source: { kind: 'issue', repository: 'quietloop/switchyard', number: 412, url: '' },
+      source: { kind: 'link', url: ISSUE },
+      links: [{ url: ISSUE, kind: 'ticket', site: 'github', name: '#412' }],
     };
 
     expect(noticeOf(work)).toEqual({

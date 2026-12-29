@@ -21,28 +21,30 @@ test.describe('the header of a piece of work', () => {
   });
 
   test.describe('of work that came from an issue', () => {
-    test.use({ defaultFlowTakes: 'issue' });
+    test.use({ defaultFlowTakes: 'link' });
 
     test('links to the GitHub issue the work came from', async ({ app, api }) => {
-      const work = await api.addWork({ issue: 412 });
+      const work = await api.addWork({
+        link: 'https://github.com/quietloop/switchyard/issues/412',
+      });
 
       await app.openWork(work);
 
-      await expect(app.work.issueLink).toHaveText('#412');
-      await expect(app.work.issueLink).toHaveAttribute(
+      await expect(app.work.links).toHaveText('#412');
+      await expect(app.work.links).toHaveAttribute(
         'href',
         'https://github.com/quietloop/switchyard/issues/412',
       );
     });
   });
 
-  test('described work has no issue link', async ({ app, works }) => {
+  test('described work has no link', async ({ app, works }) => {
     const work = await works.add('Bump Node to 22');
 
     await app.openWork(work);
 
     await expect(app.work.title).toBeVisible();
-    await expect(app.work.issueLink).toBeHidden();
+    await expect(app.work.links).toHaveCount(0);
   });
 
   test('shows the branch, which copies its name', async ({ app, works }) => {
@@ -60,19 +62,10 @@ test.describe('the header of a piece of work', () => {
     app,
     works,
     agents,
-    project,
   }) => {
     const work = await works.addAt('Write the tests first');
-    await project.addPullRequest({
-      number: 449,
-      url: 'https://github.com/quietloop/switchyard/pull/449',
-      title: 'Retry deliveries with backoff and jitter',
-      headRefName: work.branch,
-      isDraft: true,
-      state: 'OPEN',
-    });
     await app.openWork(work);
-    await expect(app.work.pullRequestLink).toBeHidden();
+    await expect(app.work.links).toHaveCount(0);
 
     await agents.of(work).handsOver({
       title: 'Tests first: 9 tests in 2 files',
@@ -81,8 +74,8 @@ test.describe('the header of a piece of work', () => {
       ],
     });
 
-    await expect(app.work.pullRequestLink).toHaveText('#449 draft');
-    await expect(app.work.pullRequestLink).toHaveAttribute(
+    await expect(app.work.links).toHaveText('PR #449');
+    await expect(app.work.links).toHaveAttribute(
       'href',
       'https://github.com/quietloop/switchyard/pull/449',
     );
@@ -232,7 +225,7 @@ test.describe('Details', () => {
     await expect(app.work.fact('Cycle')).toHaveText('1');
     await expect(app.work.fact('Branch')).toContainText(work.branch);
     await expect(app.work.fact('Worktree')).toContainText(project.worktreesDirectory);
-    await expect(app.work.fact('Pull request')).toHaveText('none yet');
+    await expect(app.work.fact('Links')).toHaveText('none yet');
   });
 
   test('says when changes were requested, and where', async ({ app, api, works }) => {

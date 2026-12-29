@@ -31,7 +31,8 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/flow-repositories.e2e.ts` | Flows that are for some repositories alone: where they can be followed, and what is the default there |
 | `test/api/flow-repositories-later.e2e.ts` | Work goes on with its flow when that is for another repository from then on |
 | `test/api/add-flow.e2e.ts` | Adding a flow by describing it: Claude writes it, the human looks, and only then is it in the file |
-| `test/api/add-work.e2e.ts` | Adding work, in words or from a GitHub issue, with a branch and a worktree |
+| `test/api/add-work.e2e.ts` | Adding work, with a branch and a worktree |
+| `test/api/links.e2e.ts` | The links T-Flow knows, work that starts from one, its title, and what an agent links |
 | `test/api/models.e2e.ts` | Which model an agent runs with: picked for the work, named by its flow or the settings |
 | `test/api/stages.e2e.ts` | Moving through a flow: handoffs, gates, approving, finishing |
 | `test/api/cycles.e2e.ts` | Requesting changes: going back, cycles, history |
@@ -92,8 +93,6 @@ in it, as a developer would. Nothing is shared between tests.
   `ApiClient` without a cookie, or has the app `loseKey()`.
 - **The repository is trusted.** The harness says so as soon as a server listens, as a human would in
   the app. A test of the question sets `trusted: false`. A server of `others` trusts nothing.
-- **GitHub is a stand-in.** A fake `gh` is first on the server's path and serves
-  `fixtures/issues.json`, so T-Flow's own code for reading issues is what runs.
 - **The flows are `fixtures/flows/owner.yaml`**: a five-stage flow, a three-stage one and a
   seven-stage one, shaped differently on purpose.
 

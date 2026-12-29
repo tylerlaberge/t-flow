@@ -43,11 +43,11 @@ export class FlowDrawing {
     return this.flow.description;
   }
 
-  /** What its work is given as when it is added: `Takes a GitHub issue`. */
-  get takes(): { words: string; icon: 'issue' | 'message' } {
+  /** What its work is given as when it is added: `Takes a link`. */
+  get takes(): { words: string; icon: 'link' | 'message' } {
     return {
       words: `Takes ${this.shape.takes}`,
-      icon: this.flow.input === 'issue' ? 'issue' : 'message',
+      icon: this.flow.input === 'link' ? 'link' : 'message',
     };
   }
 

@@ -4,7 +4,6 @@ export type { Actor, Flow, FlowInput, Flows, FlowsProblem, Stage, Step } from '.
 export type { AddFlow, DescribeFlow, FlowDraft } from './flows/flow-draft.js';
 export { flowIsFor } from './flows/flow-is-for.js';
 export type { Model, ModelAsker, Models, WorkModel } from './models/model.js';
-export type { IssuePreview } from './project/issue-preview.js';
 export type { LimitUsage, PlanUsage } from './project/plan-usage.js';
 export type { AgentPermissions, Project, StartupCheck } from './project/project.js';
 export type {
@@ -33,7 +32,6 @@ export type {
 } from './work/question.js';
 export type {
   ContextUsage,
-  PullRequest,
   SentBack,
   StepProgress,
   StepState,
@@ -42,3 +40,4 @@ export type {
   WorkSource,
   WorkState,
 } from './work/work.js';
+export type { LinkKind, LinkPreview, LinkSite, WorkLink } from './work/work-link.js';

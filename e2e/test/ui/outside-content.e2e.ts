@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../testers/fixtures.js';
 import type { TFlowServer } from '../../testers/server/t-flow-server.js';
 
-// An agent may have read hostile text, and a stranger may have written an issue. What they write is
-// shown without the browser fetching anything for it: an address may carry data out, and asking
-// for it alone tells its owner that someone is reading. A file an agent attached is held to the
+// An agent may have read hostile text, such as an issue that a stranger wrote. What it writes is shown
+// without the browser fetching anything for it: an address may carry data out, and asking for it
+// alone tells its owner that someone is reading. A file an agent attached is held to the
 // same when it is opened by itself. And no other page may show the app inside its own.
 
 const PICTURE = 'https://pictures.example/trace.png?d=what-the-agent-knows';
@@ -56,23 +56,6 @@ test.describe('a picture in someone’s markdown is a link, and is fetched by no
     await expect(said.getByRole('link', { name: PICTURE })).toHaveAttribute('href', PICTURE);
     await expect(said.locator('img')).toHaveCount(0);
     expect(asked).toEqual([]);
-  });
-
-  test.describe('in an issue', () => {
-    test.use({ defaultFlowTakes: 'issue' });
-
-    test('that is only being previewed', async ({ app }) => {
-      const asked = await requestsForThePicture(app.page);
-      await app.openBoard();
-      await app.addWorkButton.click();
-
-      await app.addWork.issue.fill('464');
-
-      const { preview } = app.addWork;
-      await expect(preview.getByRole('link', { name: 'the stack trace' })).toBeVisible();
-      await expect(preview.locator('img')).toHaveCount(0);
-      expect(asked).toEqual([]);
-    });
   });
 });
 

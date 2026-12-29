@@ -23,6 +23,32 @@ const test = base.extend<{ disk: Disk; board: OpenedBoard }>({
 
 const oldBoardIn = (root: string) => new OldBoardFolder(join(root, '.git'));
 
+describe('work whose board arrives', () => {
+  test('has the issue it came from and its pull request as its links', async ({ disk, board }) => {
+    const root = await disk.repository('switchyard');
+    const onGitHub = 'https://github.com/quietloop/switchyard';
+    const issue = { kind: 'issue', repository: 'quietloop/switchyard', number: 412 };
+    oldBoardIn(root)
+      .trusted()
+      .work('w1', {
+        source: JSON.stringify({ ...issue, url: `${onGitHub}/issues/412` }),
+        pull_request: JSON.stringify({ number: 441, url: `${onGitHub}/pull/441`, state: 'open' }),
+      })
+      .work('w2')
+      .close();
+
+    await board.open(root);
+
+    const [fromIssue, described] = board.works.all();
+    expect(fromIssue?.source).toEqual({ kind: 'link', url: `${onGitHub}/issues/412` });
+    expect(fromIssue?.links.map(({ name, url }) => [name, url])).toEqual([
+      ['#412', `${onGitHub}/issues/412`],
+      ['PR #441', `${onGitHub}/pull/441`],
+    ]);
+    expect(described).toMatchObject({ source: { kind: 'described' }, links: [] });
+  });
+});
+
 describe('the worktree of work whose board arrives', () => {
   test('comes along from wherever the settings had it, and whatever its agent has checked out', async ({
     disk,

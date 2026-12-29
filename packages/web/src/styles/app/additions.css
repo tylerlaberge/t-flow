@@ -50,17 +50,40 @@
   flex-wrap: wrap;
   row-gap: 0;
 }
+/* The whole row opens the work, and what is more to follow or to point at in it lies above that. */
+.tf-row .tf-links a,
+.tf-row__more,
 .tf-row--done .tf-row__now .tf-ref {
   position: relative;
   z-index: 1;
 }
-/* Where a finished piece of work is, and its pull request: there is no room for the first by the title. */
+/* Where a finished piece of work is, and its links: there is no room for them by the title. */
 .tf-row--done .tf-row__now {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 14px;
 }
-.tf-row--done .tf-row__now > a {
-  flex: none;
+/* What a piece of work is linked to, side by side. */
+.tf-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+  list-style: none;
+}
+.tf-links > li {
+  display: flex;
+  min-width: 0;
+  max-width: 24ch;
+}
+.tf-whead__refs .tf-links {
+  gap: inherit;
+}
+.tf-facts__links {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  list-style: none;
 }
 .tf-row--done .tf-row__clock .tf-clock {
   font-size: var(--tf-text-sm);
@@ -367,6 +390,31 @@
   font-size: var(--tf-text-sm);
   color: var(--tf-fail);
 }
+/* The link that work will start from, under the box it was typed in. */
+.tf-found {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-1);
+  background: var(--tf-bg-2);
+  border: 1px solid var(--tf-line-2);
+  border-left: 3px solid var(--tf-chrome-lo);
+}
+.tf-found__link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 500 var(--tf-text-md) / 1.4 var(--tf-font-mono);
+  color: var(--tf-fg-0);
+}
+.tf-found__place {
+  margin-left: 4px;
+  font-weight: 400;
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-2);
+}
 .tf-add__lacks {
   font-size: var(--tf-text-sm);
   color: var(--tf-you);
@@ -630,13 +678,16 @@
 
 /* ── Less motion ──
    The design shortens every animation to nothing for those who ask for less motion. An
-   animation that short still counts as running for the instant it starts, so here none starts. */
+   animation that short still counts as running for the instant it starts, so here none starts. Nor
+   does a transition: a box that fits itself to its text would have one each time the text changes. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     /* biome-ignore lint/complexity/noImportantStyles: it must win over every animation the design sets, whatever its selector. */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: and over every transition. */
+    transition: none !important;
   }
 }
 

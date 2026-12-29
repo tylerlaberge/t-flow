@@ -126,7 +126,7 @@ describe('a piece of work the agent has, drawn', () => {
     expect(words).toContain('Develop · Implement');
     expect(words).toContain('FlowGitHub issue 5 stages · 4 gates');
     expect(words).toContain('1.84M in · 96k out about $7.42');
-    expect(words).toContain('Pull requestnone yet');
+    expect(words).toContain('Linksnone yet');
     expect(words).toContain('Attachments 2');
     expect(html).toContain('aria-label="The agent&#x27;s todo list: 1 of 3 done"');
     expect(html).toContain('aria-label="Todo 1/3: Cap a replay"');

@@ -109,6 +109,23 @@ test.describe('a real agent', () => {
   });
 });
 
+test.describe('a real agent, given a link', () => {
+  test.use({ agentPermissions: 'auto' });
+
+  test('reads it, names the work after what it says, and links what it is told to', async ({
+    api,
+  }) => {
+    const work = await api.addWork({ link: 'https://example.com/', flow: 'linked' });
+    expect(work.title).toBe('example.com');
+
+    await expect.poll(async () => (await api.work(work.id)).state, SLOW).toBe('waiting');
+
+    const { title, links } = await api.work(work.id);
+    expect(title).not.toBe('example.com');
+    expect(links.map((link) => link.name)).toEqual(['example.com', 'PR #1', 'PR #2']);
+  });
+});
+
 test.describe('a real agent, with a model picked for its work', () => {
   test('runs with that model, and not with the one of the settings', async ({ api }) => {
     const { default: ofTheSettings } = await api.models();

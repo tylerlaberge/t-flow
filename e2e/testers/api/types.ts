@@ -25,8 +25,8 @@ export interface Flow {
   name: string;
   description: string;
   default: boolean;
-  /** What its work is given as: a GitHub issue, or a description in the human's own words. */
-  input: 'issue' | 'description';
+  /** What its work is given as: a link, or a description in the human's own words. */
+  input: 'link' | 'description';
   /** The model its work runs with, as the file writes it: `haiku`. `null`: the flow names none. */
   model: string | null;
   /** The repositories it is for, as the file names them: `switchyard`. `null`: every one. */
@@ -160,8 +160,18 @@ export interface Question {
   options: { label: string; description: string | null }[];
 }
 
-export type WorkSource =
-  { kind: 'described' } | { kind: 'issue'; repository: string; number: number; url: string };
+/** What work came from: the human's words, or a link, which is then the first of its links. */
+export type WorkSource = { kind: 'described' } | { kind: 'link'; url: string };
+
+/** A link of a piece of work: what it came from, or what its agent handed over. */
+export interface WorkLink {
+  url: string;
+  /** `ticket`: an issue. `change`: a pull or merge request. `page`: anything T-Flow does not know. */
+  kind: 'ticket' | 'change' | 'page';
+  site: 'github' | 'gitlab' | 'jira' | null;
+  /** What it is called there: `#412`, `PR #441`, `MR !34`, `PAY-123`. A page: its label, or its host. */
+  name: string;
+}
 
 export interface Work {
   id: string;
@@ -172,6 +182,8 @@ export interface Work {
   /** What the human added for the agent when adding the work. */
   note: string | null;
   source: WorkSource;
+  /** Everything it is linked to, the first linked first: any number of tickets, changes and pages. */
+  links: WorkLink[];
   /** The flow as it was when the work was added. */
   flow: Flow;
   state: WorkState;
@@ -199,11 +211,6 @@ export interface Work {
   branch: string;
   /** `null` once the work is done or removed. */
   worktree: string | null;
-  pullRequest: {
-    number: number;
-    url: string;
-    state: 'draft' | 'open' | 'merged' | 'closed';
-  } | null;
   attachments: number;
   model: WorkModel;
   usage: Usage;
@@ -314,19 +321,14 @@ export interface History {
   cycles: { cycle: number; current: boolean; events: HistoryEvent[] }[];
 }
 
-export interface IssuePreview {
-  repository: string;
-  number: number;
-  title: string;
-  body: string;
-  url: string;
-  state: 'open' | 'closed';
-  labels: string[];
-  comments: number;
+/** A link, looked at before work is started from it. */
+export interface LinkPreview extends WorkLink {
+  /** The branch the work would get. */
+  branch: string;
 }
 
 export interface StartupCheck {
-  id: 'agent' | 'github' | 'git' | 'limit';
+  id: 'agent' | 'git' | 'limit';
   ok: boolean;
   text: string;
 }
@@ -419,8 +421,8 @@ export interface Upload {
 }
 
 export interface AddWork {
-  /** An issue's number or link. Either this or `description`. */
-  issue?: string | number;
+  /** A link to the work. Either this or `description`. */
+  link?: string;
   /** The work in the human's words. Its first line is the title. */
   description?: string;
   note?: string;

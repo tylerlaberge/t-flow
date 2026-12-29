@@ -1,9 +1,9 @@
-import type { AddWork, Flow, FlowInput, WorkSource } from '@t-flow/contract';
+import type { AddWork, Flow, FlowInput } from '@t-flow/contract';
 import type { Attachments } from '../attachments/attachments.js';
 import type { Uploads } from '../attachments/uploads.js';
 import { Refusal } from '../errors/refusal.js';
 import type { FlowsFile } from '../flows/flows-file.js';
-import type { Issues } from '../github/issues.js';
+import { GivenLink } from '../links/given-link.js';
 import type { Moves } from '../moves/moves.js';
 import type { RepositoryOnBoard } from '../repositories/repository-on-board.js';
 import type { NewWork, WorkOrder } from '../work/new-work.js';
@@ -12,15 +12,12 @@ import type { WorkRepository } from './work.repository.js';
 
 /** Each input a flow can take, as it is named to a person. */
 const NAMED: Record<FlowInput, string> = {
-  issue: 'a GitHub issue',
+  link: 'a link',
   description: 'a description',
 };
 
-/** The words of a piece of work, and the number of the issue they came from, if any. */
-interface Origin {
-  words: Pick<WorkOrder, 'title' | 'description' | 'source'>;
-  issue: number | null;
-}
+/** What a piece of work is, as it was given: in words, or as the link that leads to it. */
+type Origin = Pick<WorkOrder, 'title' | 'description' | 'source' | 'links'>;
 
 /** What the board needs to put work on it and take it off. */
 export interface BoardParts {
@@ -43,7 +40,7 @@ export class Board {
   }
 
   /**
-   * Adds work to a repository, given as its flow takes it: a GitHub issue, or a description in words.
+   * Adds work to a repository, given as its flow takes it: a link, or a description in words.
    * It gets a branch and a worktree of its own there, follows the flow as it is now, and starts on
    * its first step.
    */
@@ -52,22 +49,19 @@ export class Board {
     { id: repository, record, tools }: RepositoryOnBoard,
   ): Promise<WorkRecord> {
     const { moves, flows, uploads, attachments, newWork } = this.parts;
-    const { worktrees, issues } = tools;
     const flow = flows.pick(asked.flow, record.name);
     this.mustBeWhatTheFlowTakes(flow, asked);
     const files = asked.attachments ?? [];
     uploads.mustAllWait(files);
-    const origin = await this.originOf(asked, issues);
     const order = {
       repository,
-      ...origin.words,
+      ...this.originOf(asked),
       note: asked.note?.trim() || null,
       flow,
       modelPicked: asked.model ?? null,
     };
-    const workspace = await worktrees.make({
+    const workspace = await tools.worktrees.make({
       title: order.title,
-      issue: origin.issue,
       branch: asked.branch?.trim() || null,
     });
     try {
@@ -78,7 +72,7 @@ export class Board {
         return work.record;
       });
     } catch (error) {
-      await worktrees.release(workspace, true);
+      await tools.worktrees.release(workspace, true);
       throw error;
     }
   }
@@ -94,9 +88,9 @@ export class Board {
     });
   }
 
-  /** Refuses work that is given as an issue to a flow that takes a description, or the reverse. */
+  /** Refuses work that is given as a link to a flow that takes a description, or the reverse. */
   private mustBeWhatTheFlowTakes(flow: Flow, asked: AddWork): void {
-    const given: FlowInput = asked.issue === undefined ? 'description' : 'issue';
+    const given: FlowInput = asked.link === undefined ? 'description' : 'link';
     if (given === flow.input) return;
     throw new Refusal(
       'invalid_input',
@@ -104,16 +98,16 @@ export class Board {
     );
   }
 
-  /** The words of the work, and the issue they came from if they came from one. */
-  private async originOf(asked: AddWork, issues: Issues): Promise<Origin> {
-    if (asked.issue !== undefined) {
-      const { title, body, repository, number, url } = await issues.read(asked.issue);
-      const source: WorkSource = { kind: 'issue', repository, number, url };
-      return { words: { title, description: body, source }, issue: number };
+  /** Where a link leads is not looked at: its agent reads it, and gives the work a title of its own. */
+  private originOf(asked: AddWork): Origin {
+    if (asked.link !== undefined) {
+      const given = GivenLink.read(asked.link);
+      const link = given.link();
+      const source = { kind: 'link', url: link.url } as const;
+      return { title: given.title, description: '', source, links: [link] };
     }
     const description = (asked.description ?? '').trim();
     const [firstLine = ''] = description.split('\n');
-    const source: WorkSource = { kind: 'described' };
-    return { words: { title: firstLine.trim(), description, source }, issue: null };
+    return { title: firstLine.trim(), description, source: { kind: 'described' }, links: [] };
   }
 }

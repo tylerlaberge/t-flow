@@ -31,10 +31,7 @@ export class World {
     permissions: 'auto',
     trust: { isGiven: true, brings: null },
     needsYou: 3,
-    checks: [
-      { id: 'agent', ok: true, text: 'puppet agents, driven by tests' },
-      { id: 'github', ok: true, text: 'gh signed in' },
-    ],
+    checks: [{ id: 'agent', ok: true, text: 'puppet agents, driven by tests' }],
     usageToday: { inputTokens: 2_300_000, outputTokens: 110_000, costUsd: 18.6 },
     planUsage: {
       fiveHour: { percent: 28, resetsAt: minutesAgo(-180.5) },
@@ -88,12 +85,15 @@ export class World {
       state: 'waiting',
       needsYouFor: 6,
     }),
-    source: {
-      kind: 'issue',
-      repository: 'quietloop/switchyard',
-      number: 412,
-      url: 'https://github.com/quietloop/switchyard/issues/412',
-    },
+    source: { kind: 'link', url: 'https://github.com/quietloop/switchyard/issues/412' },
+    links: [
+      {
+        url: 'https://github.com/quietloop/switchyard/issues/412',
+        kind: 'ticket',
+        site: 'github',
+        name: '#412',
+      },
+    ],
     live: 'Token bucket in Redis, 5 files',
     handoff: this.plan,
   };

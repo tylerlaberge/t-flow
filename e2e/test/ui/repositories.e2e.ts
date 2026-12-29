@@ -37,29 +37,23 @@ test.describe('the board, while T-Flow knows of one repository', () => {
 });
 
 test.describe('a row of work that is done, which is one line', () => {
-  test.use({ defaultFlowTakes: 'issue' });
+  test.use({ defaultFlowTakes: 'link' });
 
   for (const width of [1440, 1200, 1000]) {
     test(`has room for the name in a window ${width} wide: nothing is drawn over anything`, async ({
       app,
       page,
       api,
-      project,
       agents,
       works,
       ledger,
     }) => {
-      const added = await api.in('switchyard').addWork({ issue: 412 });
+      const added = await api
+        .in('switchyard')
+        .addWork({ link: 'https://github.com/quietloop/switchyard/issues/412' });
+      await agents.of(added).names(MINE);
       const work = await works.walkTo(added, 'Run the code-review agent');
       const url = 'https://github.com/quietloop/switchyard/pull/441';
-      await project.addPullRequest({
-        number: 441,
-        url,
-        title: MINE,
-        headRefName: work.branch,
-        isDraft: false,
-        state: 'OPEN',
-      });
       await agents
         .of(work)
         .handsOver({ title: 'Reviewed', links: [{ label: 'pull request', url }] });

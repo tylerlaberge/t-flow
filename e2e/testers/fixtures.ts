@@ -10,7 +10,6 @@ import {
   type AgentPermissions,
   type AgentRuntime,
   type FlowInput,
-  type GitHubState,
   type HeavySetting,
   TempProject,
 } from './project/temp-project.js';
@@ -26,7 +25,7 @@ export interface Options {
   flows: string | null;
   /**
    * What the default flow of that file takes. The fixtures' flows name no input, so they take
-   * a description; `issue` makes the default flow take a GitHub issue in its place.
+   * a description; `link` makes the default flow take a link in its place.
    */
   defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
@@ -35,8 +34,6 @@ export interface Options {
   agentModel: string | null;
   /** The commands of which only so many may run at once. `null`: the settings name none. */
   heavy: HeavySetting | null;
-  /** Whether the server finds the GitHub CLI, and finds it signed in. */
-  github: GitHubState;
   /** Puppet agents, which a test drives, everywhere but in the live tests. */
   agentRuntime: AgentRuntime;
   /** Whether the server's environment lets puppets in: `T_FLOW_PUPPET=1`. */
@@ -123,7 +120,6 @@ export const test = base.extend<Testers & Options>({
   agentLimit: [4, { option: true }],
   agentModel: [null, { option: true }],
   heavy: [null, { option: true }],
-  github: ['signed-in', { option: true }],
   agentRuntime: ['puppet', { option: true }],
   puppetsLetIn: [true, { option: true }],
   agentPermissions: ['accept-edits', { option: true }],
@@ -140,7 +136,6 @@ export const test = base.extend<Testers & Options>({
       agentLimit,
       agentModel,
       heavy,
-      github,
       agentRuntime,
       puppetsLetIn,
       agentPermissions,
@@ -155,7 +150,6 @@ export const test = base.extend<Testers & Options>({
       agentLimit,
       agentModel,
       heavy,
-      github,
       runtime: agentRuntime,
       puppetsLetIn,
       permissions: agentPermissions,

@@ -54,12 +54,17 @@ const RepositoryName = z
 export const namedInFlows = (repository: string): string =>
   REPOSITORY_NAME.test(repository) ? repository : repository.slice(repository.lastIndexOf('/') + 1);
 
+/** What the work of a flow is given as. `issue` is what a flow said when a GitHub issue was the only link. */
+const FlowInputSchema = z
+  .enum(['link', 'description', 'issue'], { error: 'must be link or description' })
+  .transform((input) => (input === 'issue' ? 'link' : input));
+
 const FlowSchema = z
   .strictObject({
     name: z.string({ error: 'a flow needs a name' }).trim().min(1, 'a flow needs a name'),
     description: z.string().trim().optional(),
     default: z.boolean({ error: 'must be true or false' }).optional(),
-    input: z.enum(['issue', 'description'], { error: 'must be issue or description' }).optional(),
+    input: FlowInputSchema.optional(),
     model: ModelName.optional(),
     repositories: z
       .array(RepositoryName, { error: 'must be a list, though of one: [switchyard]' })

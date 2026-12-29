@@ -2,9 +2,9 @@ import type {
   Answer,
   ContextUsage,
   Flow,
-  PullRequest,
   SentBack,
   Usage,
+  WorkLink,
   WorkSource,
   WorkState,
 } from '@t-flow/contract';
@@ -34,6 +34,8 @@ export interface WorkRecord {
   /** What the human added for the agent when adding the work. */
   note: string | null;
   source: WorkSource;
+  /** What it came from, if that was a link, and what its agent handed over, each once. */
+  links: WorkLink[];
   /** The flow as it was when the work was added. */
   flow: Flow;
   state: WorkState;
@@ -73,7 +75,6 @@ export interface WorkRecord {
   /** The commit its branch was made from. */
   baseCommit: string;
   worktree: string | null;
-  pullRequest: PullRequest | null;
   /** The model the human picked for it, as it was written. `null`: they picked none. */
   modelPicked: string | null;
   /** The model its agent last said it runs with. `null`: not known yet. */

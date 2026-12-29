@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { WorkRepository } from '../../src/board/work.repository.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
-import { FROM_AN_ISSUE, WorkBench } from '../work/work-bench.js';
+import { FROM_A_LINK, WorkBench } from '../work/work-bench.js';
 
 /** The board of a server that has just started on a new database. */
 function emptyBoard(): WorkRepository {
@@ -14,17 +14,22 @@ function emptyBoard(): WorkRepository {
 describe('what queued work will tell its agent', () => {
   test('is read back as it was kept, and whether it holds outside text', () => {
     const works = emptyBoard();
-    const { record } = WorkBench.begun(0, FROM_AN_ISSUE).work;
+    const { record } = WorkBench.begun(0, FROM_A_LINK).work;
+    const briefing = {
+      text: 'Your last run stopped with an error: /deploy',
+      holdsOutsideText: true,
+    };
 
     works.insert(record);
 
-    expect(record.briefing).toMatchObject({ holdsOutsideText: true });
     expect(works.find(record.id)?.briefing).toEqual(record.briefing);
+    works.update({ ...record, briefing });
+    expect(works.find(record.id)?.briefing).toEqual(briefing);
   });
 
   test('is nothing once the agent was told', () => {
     const works = emptyBoard();
-    const bench = WorkBench.begun(0, FROM_AN_ISSUE);
+    const bench = WorkBench.begun(0, FROM_A_LINK);
     works.insert(bench.work.record);
 
     bench.work.start();

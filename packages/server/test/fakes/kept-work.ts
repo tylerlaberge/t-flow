@@ -15,13 +15,14 @@ export async function workIn(
   title: string,
   unusual: Partial<WorkRecord> = {},
 ): Promise<WorkRecord & { worktree: string }> {
-  const workspace = await repository.tools.worktrees.make({ title, issue: null, branch: null });
+  const workspace = await repository.tools.worktrees.make({ title, branch: null });
   const order = {
     repository: repository.id,
     title,
     description: title,
     note: null,
     source: { kind: 'described' } as const,
+    links: [],
     flow: twoStageFlow(),
     modelPicked: null,
   };

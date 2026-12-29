@@ -298,16 +298,8 @@ test.describe('what an agent cannot do', () => {
 });
 
 test.describe('the pull request of a piece of work', () => {
-  test('is the one its agent links in a handoff', async ({ api, works, agents, project }) => {
+  test('is the one its agent links in a handoff', async ({ api, works, agents }) => {
     const work = await works.addAt('Write the tests first');
-    await project.addPullRequest({
-      number: 449,
-      url: 'https://github.com/quietloop/switchyard/pull/449',
-      title: 'Retry deliveries with backoff and jitter',
-      headRefName: work.branch,
-      isDraft: true,
-      state: 'OPEN',
-    });
 
     await agents.of(work).handsOver({
       title: 'Tests first: 9 tests in 2 files',
@@ -316,16 +308,19 @@ test.describe('the pull request of a piece of work', () => {
       ],
     });
 
-    expect((await api.work(work.id)).pullRequest).toEqual({
-      number: 449,
-      url: 'https://github.com/quietloop/switchyard/pull/449',
-      state: 'draft',
-    });
+    expect((await api.work(work.id)).links).toEqual([
+      {
+        url: 'https://github.com/quietloop/switchyard/pull/449',
+        kind: 'change',
+        site: 'github',
+        name: 'PR #449',
+      },
+    ]);
   });
 
   test('is none until a handoff links one', async ({ works }) => {
     const work = await works.addAt('Approve the plan');
 
-    expect(work.pullRequest).toBeNull();
+    expect(work.links).toEqual([]);
   });
 });

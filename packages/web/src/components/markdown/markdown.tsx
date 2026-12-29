@@ -17,7 +17,7 @@ interface MarkdownProps {
 /** Whether what is drawn is already inside a link. */
 const InLink = createContext(false);
 
-/** A link an agent or an issue wrote: it opens beside the app, never in place of it. */
+/** A link an agent wrote: it opens beside the app, never in place of it. */
 function OutsideLink({
   node: _node,
   children,
@@ -31,9 +31,9 @@ function OutsideLink({
 }
 
 /**
- * An image an agent or an issue wrote, as a link to it. Drawn as a picture, the browser would ask
- * its address for it unasked, and an address can carry out what the agent knows, or tell a
- * stranger that their issue is being read. One inside a link, as a badge is, is that link's text.
+ * An image an agent wrote, as a link to it. Drawn as a picture, the browser would ask
+ * its address for it unasked, and an address can carry out what the agent knows. One inside a link,
+ * as a badge is, is that link's text.
  */
 function ImageAsLink({ src, alt }: ImgHTMLAttributes<HTMLImageElement>) {
   const isInLink = useContext(InLink);
@@ -46,7 +46,7 @@ function ImageAsLink({ src, alt }: ImgHTMLAttributes<HTMLImageElement>) {
 const COMPONENTS = { a: OutsideLink, img: ImageAsLink };
 
 /**
- * Markdown, drawn: what an agent says, a handoff's summary, an issue's body. Markup written
+ * Markdown, drawn: what an agent says, a handoff's summary, what the work is. Markup written
  * into the text is shown as text and never run.
  */
 export function Markdown({ text, small, className }: MarkdownProps) {

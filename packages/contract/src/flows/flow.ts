@@ -17,8 +17,8 @@ export interface Stage {
   steps: Step[];
 }
 
-/** What the work of a flow is given as: a GitHub issue, or a description in the human's own words. */
-export type FlowInput = 'issue' | 'description';
+/** What the work of a flow is given as: a link, or a description in the human's own words. */
+export type FlowInput = 'link' | 'description';
 
 export interface Flow {
   id: string;

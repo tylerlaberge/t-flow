@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * The Add work form: which flow the work follows, what that flow takes (a GitHub issue, or the
+ * The Add work form: which flow the work follows, what that flow takes (a link, or the
  * work in words), and what goes with it.
  */
 export class AddWorkDialog {
@@ -27,19 +27,19 @@ export class AddWorkDialog {
     return this.repository.locator('option:checked');
   }
 
-  // For a flow that takes a GitHub issue
+  // For a flow that takes a link
 
-  get issue(): Locator {
-    return this.dialog.getByRole('textbox', { name: 'Issue link or number' });
+  get link(): Locator {
+    return this.dialog.getByRole('textbox', { name: 'Link' });
   }
 
-  /** The issue as fetched from GitHub: its title, labels and body. */
+  /** What T-Flow makes of the link: what it is called, and where. */
   get preview(): Locator {
-    return this.dialog.getByRole('region', { name: 'The issue' });
+    return this.dialog.getByRole('region', { name: 'The link' });
   }
 
-  /** What is said in place of the preview when the issue cannot be read. */
-  get issueProblem(): Locator {
+  /** What is said in place of that when no work can start from what was typed. */
+  get linkProblem(): Locator {
     return this.dialog.getByRole('alert');
   }
 

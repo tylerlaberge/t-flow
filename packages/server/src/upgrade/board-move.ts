@@ -7,7 +7,7 @@ import type { BoardToCheck, RegisterRepository } from '../repositories/register.
 import type { HomeFolder } from '../server/home-folder.js';
 import { StateFolder } from '../server/state-folder.js';
 import { Database } from '../store/database.js';
-import { MIGRATIONS, MIGRATIONS_OF_ONE_REPOSITORY } from '../store/migrations/index.js';
+import { MIGRATIONS, MIGRATIONS_TO_MOVE } from '../store/migrations/index.js';
 import type { Clock } from '../system/clock.js';
 import type { Commands } from '../system/commands.js';
 import type { IdGenerator } from '../system/id-generator.js';
@@ -172,7 +172,7 @@ export class BoardMove {
     try {
       // The first look was at a file that nobody held yet.
       refuseIfNotOurs(from);
-      from.migrate(MIGRATIONS_OF_ONE_REPOSITORY);
+      from.migrate(MIGRATIONS_TO_MOVE);
       const isTrusted =
         from.first('SELECT 1 FROM trust WHERE git_folder = ?', repository.gitFolder) !== undefined;
       const mark = isTrusted ? await old.folder.leaveMark() : null;

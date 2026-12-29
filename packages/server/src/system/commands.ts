@@ -23,7 +23,7 @@ export const A_LOOK_MS = 20_000;
 /** How long one gets that writes a whole worktree, or deletes one. */
 export const A_LONG_WHILE_MS = 15 * 60_000;
 
-/** Runs the programs T-Flow leans on: git, gh, the browser. */
+/** Runs the programs T-Flow leans on: git, the browser. */
 export abstract class Commands {
   abstract run(
     program: string,

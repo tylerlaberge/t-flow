@@ -11,9 +11,9 @@ approves. It is a Node server, a React page, and a Claude Code plugin that start
 ## Design
 
 **The flow is configuration.** `~/.t-flow/flows.yaml` names what a flow takes as its input (a
-GitHub issue or a description), the stages, the steps, who does each (`agent` or `human`), what
-the agent is told, and where a request for changes returns. The Add work form asks only for what
-the chosen flow takes. A piece of work keeps the flow it was added with.
+link or a description), the stages, the steps, who does each (`agent` or `human`), what the agent is
+told, and where a request for changes returns. The Add work form asks only for what the chosen flow
+takes. A piece of work keeps the flow it was added with.
 
 **T-Flow brings no way of working.** The plugin holds one skill, the one that starts T-Flow. How
 tests are written, or whether an agent reviews the work, is for the developer's flows to say, with
@@ -178,9 +178,16 @@ being opened: what cannot be added is named, to be copied by hand.
 too: `StartConsent` decides it, before anything is written or run, for settings that come along from
 a checkout as well. The status bar shows the permissions in force.
 
-**Outside words are quoted, and sent as composed.** Anyone can write an issue, so `Instructions`
-quotes its title and body, line by line, and marks the `Instruction` with `holdsOutsideText`, which
-travels through the queue and the port. The Claude runtime sends such a message as
+**A link is known by its address.** `src/links/sites` has a file for each site that T-Flow knows:
+GitHub, GitLab and Jira. Any other link is a page. T-Flow never follows one: the agent reads it, gives
+the work its title with `name_work`, and is told that what it reads there is no message from the human.
+Work has any number of links, first the one it came from and then what its agent hands over, and the
+flow says what to link. Nothing in the core or the app may ask for a site by name, but the registry of
+the sites and the names that the app writes for them.
+
+**Outside words are quoted, and sent as composed.** What another program or person wrote, such as the
+error or the command that `Instructions` repeats to an agent, is quoted, and marks the `Instruction`
+with `holdsOutsideText`, which travels through the queue and the port. The Claude runtime sends such a message as
 `client_composed`: typed, an `@path` in it would attach a file with no question asked, and a
 `/name` would count as the human's. Anything else that brings outside text to an agent does the
 same. What the human types is never marked.
@@ -240,7 +247,8 @@ packages/server     the server and the `t-flow` command
   src/flows         the flows file: read, validated, watched, added to; and Claude's drafts of a flow
   src/limits        the hold a reached limit of the Claude plan puts on every agent
   src/models        which model an agent is started with, and the ones there are
-  src/workspace     git: branches and worktrees; src/github: the `gh` command
+  src/workspace     git: branches and worktrees
+  src/links         what a link leads to, by its address; one file for each site that is known
   src/store         SQLite and its numbered migrations
   src/access        the key: its file, its cookie, and the guard that asks for it
   src/repositories  the repositories of the board: how each stands, opening one, which one a new copy may
@@ -293,7 +301,7 @@ claude plugin validate .
    `helpers`, no flat list of files.
 8. **TypeScript:** strict, no `any`, no `as` or `!` except right after a runtime check. Variants
    are discriminated unions with exhaustive `switch`es. Everything from outside is validated at
-   the boundary with zod: HTTP bodies, both YAML files, what `gh`, `git` and the SDK give back.
+   the boundary with zod: HTTP bodies, both YAML files, what `git` and the SDK give back.
    The server's relative imports end in `.js`; the app's carry no extension.
 9. **The Agent SDK stays inside `agents/claude`.** No SDK type crosses the port.
 10. **Only the developer may call the server.** It starts agents that run commands.
@@ -304,7 +312,7 @@ claude plugin validate .
     heavy commands. Never give the key to an agent, a log or an answer of the API.
     `http/security-headers.ts` holds what every answer tells the browser: no other site may frame
     it, and a page loads only what the server serves. Something new the app loads must be allowed
-    there, and the UI tests fail on what it forbids. Text an agent or an issue wrote is drawn by
+    there, and the UI tests fail on what it forbids. Text an agent wrote is drawn by
     `Markdown`, which fetches nothing: an image is a link.
 11. **In the app, components use stores and stores use services.** A component never calls a
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
@@ -324,7 +332,7 @@ claude plugin validate .
     repository: it is not asked again when the repository's files change, and the README says so.
 16. **Whatever runs over all work says for which repositories.** One server serves all of them, so a
     query, a loop or a wait that forgets this reaches work it may not touch, or holds up everybody.
-    git and `gh` always have a time limit, and to have none left is no answer: it throws.
+    git always has a time limit, and to have none left is no answer: it throws.
 17. **An error is no answer.** That nothing is there is one thing, and that the disk would not say is
     another. Ask through `system/what-is-there.ts`, which throws on the second: taken for the first, it
     has a board begun anew beside the one there is, or the developer's flows written over. A file that

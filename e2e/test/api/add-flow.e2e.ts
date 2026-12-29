@@ -90,7 +90,7 @@ test.describe('describing a flow', () => {
     const triage = await api.draftFlow({ description: 'Size a new issue and wait for my call.' });
     const spike = await api.draftFlow({ description: 'A spike: the quickest thing that answers.' });
 
-    expect(triage.flow.input).toBe('issue');
+    expect(triage.flow.input).toBe('link');
     expect(spike.flow.input).toBe('description');
   });
 
@@ -142,7 +142,7 @@ test.describe('what Claude is asked', () => {
       'by: agent',
       'by: human',
       'guidance',
-      'input: issue',
+      'input: link',
       'input: description',
       'changes_return_to',
     ]) {

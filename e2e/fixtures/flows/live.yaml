@@ -101,3 +101,21 @@ flows:
             guidance: |
               Do nothing at all: read no file and run no command. Hand the step over at once with the
               title "said hello".
+
+  linked:
+    name: Linked
+    input: link
+    stages:
+      - id: read
+        name: Read
+        steps:
+          - by: agent
+            name: Read the link
+            guidance: |
+              Change no file. Once you have read the link and named the work, hand the step over with the
+              title "link read". Link these two pull requests, which you do not have to look at:
+              https://github.com/quietloop/switchyard/pull/1
+              https://github.com/quietloop/switchyard/pull/2
+          - by: human
+            name: Check the title
+            guidance: You check what the work is called.

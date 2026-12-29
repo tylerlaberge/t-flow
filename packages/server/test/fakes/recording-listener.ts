@@ -40,6 +40,10 @@ export class RecordingListener extends AgentListener {
     this.heard.push(`handoff: ${handoff.title}`);
   }
 
+  async named(title: string): Promise<void> {
+    this.heard.push(`named: ${title}`);
+  }
+
   async attached(file: AttachmentDraft): Promise<Attachment> {
     this.heard.push(`attached: ${file.path}`);
     return {

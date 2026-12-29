@@ -1,7 +1,6 @@
 import { expect, test } from '../../testers/fixtures.js';
 
-// "Add work" opens a form: pick a flow, give it what it takes (a GitHub issue's link or number,
-// or the work in words), attach files, start. Starting puts a new row on the board with its
+// "Add work" opens a form: pick a flow, give it what it takes (a link, or the work in words), attach files, start. Starting puts a new row on the board with its
 // agent starting up.
 
 test.describe('opening the form', () => {
@@ -97,99 +96,6 @@ test.describe('describing the work', () => {
   });
 });
 
-test.describe('starting from a GitHub issue', () => {
-  test.use({ defaultFlowTakes: 'issue' });
-
-  test('a number is fetched and previewed before anything is added', async ({ app, api }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('451');
-
-    const preview = app.addWork.preview;
-    await expect(preview.getByRole('heading').first()).toHaveText(
-      'Endpoint health: mark an endpoint degraded after 5 consecutive failures',
-    );
-    await expect(preview).toContainText('quietloop/switchyard#451');
-    await expect(preview.getByText('Open', { exact: true })).toBeVisible();
-    await expect(preview).toContainText('area:delivery');
-    await expect(preview).toContainText('3 comments');
-    await expect(preview).toContainText('After 5 consecutive failures');
-    await expect(preview.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute(
-      'href',
-      'https://github.com/quietloop/switchyard/issues/451',
-    );
-    expect(await api.listWork()).toEqual([]);
-  });
-
-  test('the issue’s body is drawn from its markdown', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('451');
-
-    await expect(app.addWork.preview.getByRole('heading', { name: 'Wanted' })).toBeVisible();
-    await expect(app.addWork.preview.getByRole('listitem')).toHaveCount(3);
-  });
-
-  test('a link works as well as a number', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('https://github.com/quietloop/switchyard/issues/412');
-
-    await expect(app.addWork.preview.getByRole('heading').first()).toHaveText(
-      'Rate-limit the events API per API key',
-    );
-  });
-
-  test('starting adds a row that carries the issue’s number', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-    await app.addWork.issue.fill('412');
-    await expect(app.addWork.preview).toBeVisible();
-
-    await app.addWork.start.click();
-
-    const row = app.board.rowIn('In flight', 'Rate-limit the events API per API key');
-    await expect(row.row).toContainText('#412');
-  });
-
-  test('an issue that does not exist says so, and cannot be started', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('9999');
-
-    await expect(app.addWork.issueProblem).toHaveText('No issue #9999 in quietloop/switchyard.');
-    await expect(app.addWork.start).toBeDisabled();
-  });
-
-  test('a closed issue is previewed as closed, and can still be started', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('377');
-
-    await expect(app.addWork.preview.getByText('Closed', { exact: true })).toBeVisible();
-    await expect(app.addWork.start).toBeEnabled();
-  });
-});
-
-test.describe('an issue, with GitHub signed out', () => {
-  test.use({ github: 'signed-out', defaultFlowTakes: 'issue' });
-
-  test('says how to sign in, and the work cannot be started', async ({ app }) => {
-    await app.openBoard();
-    await app.addWorkButton.click();
-
-    await app.addWork.issue.fill('412');
-
-    await expect(app.addWork.issueProblem).toContainText('gh auth login');
-    await expect(app.addWork.start).toBeDisabled();
-  });
-});
-
 test.describe('picking a flow', () => {
   test('every configured flow is offered with its shape, and the default is chosen', async ({
     app,
@@ -264,28 +170,30 @@ test.describe('attaching files', () => {
 });
 
 test.describe('the branch', () => {
-  test.use({ defaultFlowTakes: 'issue' });
+  test.use({ defaultFlowTakes: 'link' });
+
+  const ISSUE = 'https://github.com/quietloop/switchyard/issues/412';
 
   test('is shown before the work starts, named for the issue', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
 
-    await app.addWork.issue.fill('412');
+    await app.addWork.link.fill(ISSUE);
 
-    await expect(app.addWork.branch).toHaveValue('tf/412-rate-limit-the-events-api-per-api-key');
+    await expect(app.addWork.branch).toHaveValue('tf/412');
     await expect(app.addWork.dialog).toContainText('from main, in a worktree of its own');
   });
 
   test('can be renamed', async ({ app, works }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.issue.fill('412');
+    await app.addWork.link.fill(ISSUE);
     await expect(app.addWork.preview).toBeVisible();
 
     await app.addWork.branch.fill('feature/rate-limit');
     await app.addWork.start.click();
 
-    await expect(app.board.row('Rate-limit the events API per API key').row).toBeVisible();
+    await expect(app.board.row('#412').row).toBeVisible();
     expect((await works.theOnly()).branch).toBe('feature/rate-limit');
   });
 
@@ -296,7 +204,7 @@ test.describe('the branch', () => {
     await project.git('branch', 'feature/rate-limit');
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.issue.fill('412');
+    await app.addWork.link.fill(ISSUE);
     await expect(app.addWork.preview).toBeVisible();
     await app.addWork.branch.fill('feature/rate-limit');
 

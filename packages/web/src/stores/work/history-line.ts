@@ -1,4 +1,5 @@
 import type { Actor, Handoff, HistoryCycle, HistoryEvent } from '@t-flow/contract';
+import { startedFrom } from '../links/work-links';
 import { stopwatch, timeOf, timeOfDay } from '../time/spans';
 import type { WorkReading } from '../works/work-reading';
 
@@ -97,8 +98,8 @@ export class HistoryTeller {
   }
 
   private addedFrom(): string {
-    const { source } = this.reading.work;
-    return source.kind === 'issue' ? ` from issue #${source.number}` : '';
+    const link = startedFrom(this.reading.work);
+    return link === null ? '' : ` from ${link}`;
   }
 
   /** What the agent handed over when it finished a step: its title, and its line for the board. */

@@ -46,6 +46,7 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     /** Files of the worktree to attach, by path. */
     attachments: z.array(z.string()).optional(),
   }),
+  z.object({ act: z.literal('name-work'), title: z.string() }),
   z.object({ act: z.literal('attach'), path: Words, caption: z.string().optional() }),
   z.object({
     act: z.literal('ask'),

@@ -5,7 +5,6 @@ import type {
   RepositoryStanding,
   StartupCheck,
 } from '@t-flow/contract';
-import type { Issues } from '../github/issues.js';
 import { StateFolder } from '../server/state-folder.js';
 import { inTimeOr } from '../system/in-time.js';
 import { isFolder } from '../system/what-is-there.js';
@@ -30,7 +29,6 @@ const MOST_BETWEEN_LOOKS_MS = 20_000;
 export interface RepositoryTools {
   repository: Repository;
   worktrees: WorktreeKeeper;
-  issues: Issues;
   baseBranch: BaseBranch;
   inventory: Inventory;
 }

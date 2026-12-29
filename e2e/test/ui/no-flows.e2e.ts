@@ -33,7 +33,6 @@ test.describe('the board of a repository with no flows yet', () => {
 
     await expect(app.board.startupChecks).toHaveText([
       'puppet agents, driven by tests',
-      'gh signed in',
       'git worktrees ready',
       'up to 4 agents at once',
     ]);

@@ -288,6 +288,10 @@ describe('a board that a stranger wrote', () => {
       write: (old: OldBoardFolder) => old.work('x1', { state: 'flying' }),
     },
     {
+      what: 'a source that is no JSON',
+      write: (old: OldBoardFolder) => old.work('x1', { source: '{"kind":"issue"' }),
+    },
+    {
       what: 'a step its flow does not have',
       write: (old: OldBoardFolder) => old.work('x1', { position: 99 }),
     },

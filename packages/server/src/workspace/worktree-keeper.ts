@@ -11,7 +11,6 @@ import type { Claims, Workspace } from './workspace.js';
 /** What new work asks for: a branch named for it, or the one the human names. */
 export interface WorkspaceOrder {
   title: string;
-  issue: number | null;
   branch: string | null;
 }
 
@@ -67,9 +66,9 @@ export class WorktreeKeeper {
    * The branch work with this title would get: the first of its name that no branch has yet, and no
    * other work. A branch may be gone whose work can still go on once it is there again.
    */
-  async branchFor(title: string, issue: number | null): Promise<string> {
+  async branchFor(title: string): Promise<string> {
     const [taken, claimed] = [await this.repository.branches(), this.claims.branches()];
-    const name = new BranchName(title, issue);
+    const name = new BranchName(title);
     for (let nth = 1; ; nth += 1) {
       const branch = name.nth(nth);
       if (!taken.has(branch) && !claimed.has(branch)) return branch;
@@ -80,9 +79,7 @@ export class WorktreeKeeper {
   make(order: WorkspaceOrder): Promise<Workspace> {
     return this.oneAtATime(async () => {
       const branch =
-        order.branch === null
-          ? await this.branchFor(order.title, order.issue)
-          : await this.named(order.branch);
+        order.branch === null ? await this.branchFor(order.title) : await this.named(order.branch);
       return this.begun(branch);
     });
   }
