@@ -323,8 +323,17 @@ export interface History {
 
 /** A link, looked at before work is started from it. */
 export interface LinkPreview extends WorkLink {
-  /** The branch the work would get. */
-  branch: string;
+  /** The branch the work would get. `null`: nothing says yet which repository it is for. */
+  branch: string | null;
+  /** The repository it is an issue or a request of. `null`: its address names none, as Jira's do. */
+  repository: LinkRepository | null;
+}
+
+export interface LinkRepository {
+  /** What it is called there: `quietloop/ledger`, `acme/platform/ledger`. */
+  name: string;
+  /** The ids of those on the board that it is. None: it is not there. Several: it was cloned twice. */
+  known: string[];
 }
 
 export interface StartupCheck {
@@ -361,6 +370,13 @@ export interface KnownRepository {
    * - `not-there`: it is not at its place now, so nothing can run in it.
    */
   standing: 'ready' | 'not-trusted' | 'not-there';
+}
+
+/** What became of putting a repository on the board. */
+export interface OpenedRepository {
+  repository: KnownRepository | null;
+  /** What the human should be told: what was moved or copied, and what is not read. */
+  told: string[];
 }
 
 /**

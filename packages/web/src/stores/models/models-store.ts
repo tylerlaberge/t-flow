@@ -8,6 +8,8 @@ import type { HereStore } from '../repositories/here-store';
 export class ModelsStore {
   private models: Models | null = null;
   private stop: (() => void) | null = null;
+  /** How often they were asked for: only the answer to the last time counts. */
+  private asked = 0;
 
   constructor(
     private readonly api: Pick<TFlowApi, 'models'>,
@@ -31,8 +33,12 @@ export class ModelsStore {
    * and which a repository may have too. `repository`: where the agent would run.
    */
   async refresh(repository: string | null = this.here.naming): Promise<void> {
+    this.asked += 1;
+    const { asked } = this;
     try {
-      this.take(await this.api.models(repository));
+      const models = await this.api.models(repository);
+      // Another repository was asked about since, and may have answered before this one.
+      if (asked === this.asked) this.take(models);
     } catch {
       // The server is out of reach, or could not say: what was known before still stands.
     }

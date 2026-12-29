@@ -40,4 +40,10 @@ export type {
   WorkSource,
   WorkState,
 } from './work/work.js';
-export type { LinkKind, LinkPreview, LinkSite, WorkLink } from './work/work-link.js';
+export type {
+  LinkKind,
+  LinkPreview,
+  LinkRepository,
+  LinkSite,
+  WorkLink,
+} from './work/work-link.js';

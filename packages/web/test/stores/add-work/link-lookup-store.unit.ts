@@ -10,6 +10,7 @@ const preview = (url: string): LinkPreview => ({
   site: 'jira',
   name: url.slice(url.lastIndexOf('/') + 1),
   branch: 'tf/pay',
+  repository: null,
 });
 
 /** The box with a server that answers when it is told to, and a clock that runs when it is told to. */

@@ -40,6 +40,11 @@ export class FlowChoiceStore {
     return picked ?? this.unpicked;
   }
 
+  /** The flow the human picked, though the work may go where that one is not for. `null`: none. */
+  get pickedAnywhere(): Flow | null {
+    return this.flows.for(null).find((flow) => flow.id === this.picked) ?? null;
+  }
+
   private get all(): Flow[] {
     return this.flows.for(this.repository());
   }
@@ -68,6 +73,11 @@ export class FlowChoiceStore {
 
   pick(id: string): void {
     this.picked = id;
+  }
+
+  /** Keeps the flow that the form asks for now: what is written into the form is written for that one. */
+  keep(): void {
+    this.picked = this.flow?.id ?? this.picked;
   }
 
   /** Moves the pick to the flow beside it, as the arrow keys of a radio group do. */

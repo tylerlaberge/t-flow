@@ -147,8 +147,16 @@ no difference where you type `t-flow start`: all your agents are there. Outside 
 works as well.
 
 **Each piece of work is in one repository.** Its branch and its worktree are made there. Every row of
-the board names it, and pointing at the name shows its directory. New work goes to the one you opened
-T-Flow in unless you pick another in the form.
+the board names it, and pointing at the name shows its directory.
+
+**The Add work form says which one the work goes to.** A link to an issue or a request on GitHub or
+GitLab picks the repository it is in. T-Flow finds that one by its git remotes, so a fork is found too
+when the original is one of them. Any other work goes to the repository you opened T-Flow in. You can
+always pick another, and what you pick stays. When the repository of a link is not on the board, is not
+trusted, or is not one the flow is for, the form says so, and nothing starts until you say where.
+
+**Put a repository on the board** by typing `t-flow start` in it, or with *Add a repository…* in the
+form, which asks for its folder. Either way T-Flow asks whether you trust it before anything runs there.
 
 **What fills your machine or your plan is shared by all of them:** the places for agents, the turns of
 heavy commands, and the limits of your Claude plan.

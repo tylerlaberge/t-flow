@@ -415,6 +415,36 @@
   font-size: var(--tf-text-sm);
   color: var(--tf-fg-2);
 }
+/* That the link is of another repository than the work goes to, and what can be done about it. */
+.tf-add__elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  font-size: var(--tf-text-sm);
+  color: var(--tf-fg-0);
+  background: var(--tf-bg-2);
+  border: 1px solid var(--tf-line-2);
+  border-left: 3px solid var(--tf-you);
+}
+.tf-add__elsewhere > p {
+  flex: 1 1 0;
+  min-width: min(100%, 240px);
+  overflow-wrap: anywhere;
+}
+/* A refusal that says what to type, on lines of its own. */
+.tf-add__refusal--lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tf-add__told {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
 .tf-add__lacks {
   font-size: var(--tf-text-sm);
   color: var(--tf-you);
@@ -504,6 +534,17 @@
   align-items: center;
   color: var(--tf-fg-2);
   pointer-events: none;
+}
+/* The repository the work goes to, with the way to one more beside it, or under it where it is narrow. */
+.tf-add__repository {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tf-add__repository > .tf-select {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 .tf-add__branch {
   display: grid;

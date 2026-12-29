@@ -13,6 +13,8 @@ import type {
   LinkPreview,
   MessageReceipt,
   Models,
+  OpenedRepository,
+  OpenRepository,
   Project,
   SendMessage,
   Session,
@@ -55,6 +57,12 @@ export class TFlowApi {
 
   project(repository: string | null): Promise<Project> {
     return this.http.get(about(repository, '/api/project'));
+  }
+
+  /** Puts the repository on the board that is in this folder. Nothing runs there until it is trusted. */
+  openRepository(directory: string): Promise<OpenedRepository> {
+    const asked: OpenRepository = { directory };
+    return this.http.post('/api/repositories', asked);
   }
 
   /**

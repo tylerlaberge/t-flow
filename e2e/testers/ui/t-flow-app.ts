@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Work } from '../api/types.js';
 import type { TFlowServer } from '../server/t-flow-server.js';
 import { AddFlowDialog } from './add-flow-dialog.js';
+import { AddRepositoryDialog } from './add-repository-dialog.js';
 import { AddWorkDialog } from './add-work-dialog.js';
 import { BoardPage } from './board-page.js';
 import { FlowsPage } from './flows-page.js';
@@ -17,6 +18,7 @@ export class TFlowApp {
   readonly flows: FlowsPage;
   readonly addWork: AddWorkDialog;
   readonly addFlow: AddFlowDialog;
+  readonly addRepository: AddRepositoryDialog;
 
   constructor(
     readonly page: Page,
@@ -27,6 +29,7 @@ export class TFlowApp {
     this.flows = new FlowsPage(page);
     this.addWork = new AddWorkDialog(page);
     this.addFlow = new AddFlowDialog(page);
+    this.addRepository = new AddRepositoryDialog(page);
   }
 
   /** Gives the browser the key, as the address that `t-flow start` opens does. */

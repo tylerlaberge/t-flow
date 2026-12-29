@@ -2,10 +2,11 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
 import { Icon } from '../../components/icon/icon';
 import type { DrawnLink } from '../../stores/links/work-links';
+import { LinkNote } from './link-note';
 
 /** The link that leads to the work, and under it what T-Flow makes of it. */
 export const LinkField = observer(function LinkField() {
-  const { lookup } = useStores().addWork;
+  const { lookup, writeLink } = useStores().addWork;
   return (
     <div className="tf-field">
       <label className="tf-field__label" htmlFor="add-work-link">
@@ -21,13 +22,14 @@ export const LinkField = observer(function LinkField() {
         spellCheck={false}
         data-autofocus
         value={lookup.typed}
-        onChange={(event) => lookup.write(event.target.value)}
+        onChange={(event) => writeLink(event.target.value)}
       />
       {lookup.found ? (
         <FoundLink link={lookup.found} />
       ) : (
         <span className="tf-field__hint">An issue, a ticket, or any other page.</span>
       )}
+      <LinkNote />
       {lookup.problem && (
         <p className="tf-add__refusal" role="alert">
           {lookup.problem}

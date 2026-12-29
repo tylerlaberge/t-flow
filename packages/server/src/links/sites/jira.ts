@@ -26,4 +26,10 @@ export const jira: Site = {
 };
 
 const ticket = (jiraAt: string, key: string) =>
-  ({ url: `${jiraAt}/browse/${key}`, kind: 'ticket', name: key, what: 'Jira ticket' }) as const;
+  ({
+    url: `${jiraAt}/browse/${key}`,
+    kind: 'ticket',
+    name: key,
+    what: 'Jira ticket',
+    repository: null,
+  }) as const;

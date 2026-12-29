@@ -64,6 +64,14 @@ export class HereStore {
     return this.repositories.naming(this.repository?.id ?? null);
   }
 
+  /** Has this tab stay in the one it is in, while that is the only one there is and another is to come. */
+  stay(): void {
+    const { repository } = this;
+    if (this.openedIn !== null || repository === null) return;
+    this.openedIn = repository.id;
+    this.memory.remember(OPENED_IN, repository.id);
+  }
+
   /** The repository with this id, when it is another than this one. */
   elsewhere(id: string): KnownRepository | null {
     return id === this.repository?.id ? null : this.repositories.find(id);

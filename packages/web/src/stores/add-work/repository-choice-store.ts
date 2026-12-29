@@ -4,6 +4,7 @@ import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { ProjectStore } from '../project/project-store';
 import type { HereStore } from '../repositories/here-store';
 import type { RepositoriesStore } from '../repositories/repositories-store';
+import type { LinkedRepositoryStore, LinkNote } from './linked-repository-store';
 
 /** A line of the list of repositories. */
 export interface RepositoryOption {
@@ -13,35 +14,33 @@ export interface RepositoryOption {
 }
 
 interface RepositoryChoiceStores {
-  repositories: Pick<
-    RepositoriesStore,
-    'known' | 'ready' | 'areSeveral' | 'labelOf' | 'find' | 'naming'
-  >;
+  repositories: Pick<RepositoriesStore, 'ready' | 'labelOf' | 'naming'>;
   here: Pick<HereStore, 'repository'>;
   project: Pick<ProjectStore, 'project'>;
 }
 
 /**
- * Which repository new work goes to: the one the app was opened in, until the human picks another.
- * Where that one takes none, or there is none, they have to pick.
+ * Which repository new work goes to: the one the human picked, or else the one its link is of, or else
+ * the one the app was opened in. Where that one takes none, or there is none, they have to pick.
  */
 export class RepositoryChoiceStore {
   private picked: string | null = null;
-  /** The branch that is checked out in the picked repository, once it was asked for. */
-  private pickedBranch: { of: string; name: string | null } | null = null;
+  /** The branch that is checked out in a repository elsewhere, once it was asked for. */
+  private branchElsewhere: { of: string; name: string | null } | null = null;
 
   constructor(
     private readonly api: Pick<TFlowApi, 'project'>,
     private readonly stores: RepositoryChoiceStores,
+    private readonly linked: Pick<LinkedRepositoryStore, 'goes' | 'noteFor'>,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
   /** The repository the work goes to. `null`: the human has to pick one first. */
   get repository(): KnownRepository | null {
-    const { ready } = this.stores.repositories;
-    const id = this.picked ?? this.stores.here.repository?.id;
-    return ready.find((repository) => repository.id === id) ?? null;
+    if (this.picked !== null) return this.chosen;
+    const goes = this.linked.goes;
+    return goes === null ? this.ready(this.stores.here.repository?.id ?? null) : goes.to;
   }
 
   /** The id to name it by to the server. */
@@ -49,9 +48,9 @@ export class RepositoryChoiceStore {
     return this.stores.repositories.naming(this.repository?.id ?? null);
   }
 
-  /** False while there is only one: there is nothing to pick. */
-  get isOffered(): boolean {
-    return this.stores.repositories.areSeveral;
+  /** What there is to say of the repository of the link, where the work is not going there by itself. */
+  get note(): LinkNote | null {
+    return this.linked.noteFor(this.chosen);
   }
 
   /** Those that take work: the ones that are there, and that the human trusts. */
@@ -71,30 +70,41 @@ export class RepositoryChoiceStore {
     if (id === this.stores.here.repository?.id) {
       return this.stores.project.project?.baseBranch ?? null;
     }
-    return this.pickedBranch?.of === id ? this.pickedBranch.name : null;
+    return this.branchElsewhere?.of === id ? this.branchElsewhere.name : null;
   }
 
   pick(id: string): void {
     this.picked = id === '' ? null : id;
-    void this.readBranch(id);
   }
 
-  /** Back to the one the app was opened in, for a form that opens afresh. */
+  /** Back to none, for a form that opens afresh. */
   clear(): void {
-    this.picked = null;
+    this.pick('');
   }
 
-  private async readBranch(id: string): Promise<void> {
-    if (id === '' || id === this.stores.here.repository?.id) return;
+  /** Reads which branch is checked out there, for one that nothing is known of yet. */
+  async readBranch(): Promise<void> {
+    const id = this.repository?.id;
+    if (id === undefined || id === this.stores.here.repository?.id) return;
     try {
       const { baseBranch } = await this.api.project(this.stores.repositories.naming(id));
-      this.keepBranch(id, baseBranch);
+      // The work may go elsewhere by now, and that one may have answered before.
+      if (id === this.repository?.id) this.keepBranch(id, baseBranch);
     } catch {
       // The form then says nothing of the branch: the work starts from it all the same.
     }
   }
 
+  /** The one the human picked. `null`: they picked none, or it takes no work any more. */
+  private get chosen(): KnownRepository | null {
+    return this.ready(this.picked);
+  }
+
+  private ready(id: string | null): KnownRepository | null {
+    return this.stores.repositories.ready.find((repository) => repository.id === id) ?? null;
+  }
+
   private keepBranch(of: string, name: string | null): void {
-    this.pickedBranch = { of, name };
+    this.branchElsewhere = { of, name };
   }
 }

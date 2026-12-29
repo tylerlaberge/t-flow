@@ -25,6 +25,11 @@ export class FakeHttp extends Http {
     super();
   }
 
+  /** From now on the server answers something else there. */
+  nowAnswers(path: string, answer: unknown): void {
+    this.answers[path] = answer;
+  }
+
   override async get<Body>(path: string): Promise<Body> {
     if (!(path in this.answers)) throw new Error(`The fake server has no answer for ${path}.`);
     this.read.push(path);
@@ -180,7 +185,7 @@ export class FakeServices extends AppServices {
   override readonly clipboard = new FakeClipboard();
   override readonly memory = new FakeMemory();
   override readonly keyboard = new FakeKeyboard();
-  override readonly clock = new StillClock();
+  override readonly clock: Clock = new StillClock();
 
   constructor(answers: Answers, address = '/') {
     super();

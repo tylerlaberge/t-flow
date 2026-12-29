@@ -1,5 +1,6 @@
 import { makeAutoObservable, reaction } from 'mobx';
 import { AddFlowStore } from '../stores/add-flow/add-flow-store';
+import { AddRepositoryStore } from '../stores/add-repository/add-repository-store';
 import { AddWorkStore } from '../stores/add-work/add-work-store';
 import { AttentionStore } from '../stores/attention/attention-store';
 import { AwayNoticesStore } from '../stores/attention/away-notices-store';
@@ -48,6 +49,7 @@ export class AppStores {
   readonly firstRun: FirstRunStore;
   readonly flowsView: FlowsViewStore;
   readonly addWork: AddWorkStore;
+  readonly addRepository: AddRepositoryStore;
   readonly addFlow: AddFlowStore;
   /** The piece of work the address names, while it names one. */
   openWork: WorkStore | null = null;
@@ -78,6 +80,7 @@ export class AppStores {
     this.firstRun = new FirstRunStore(this);
     this.flowsView = new FlowsViewStore(clipboard, this);
     this.addWork = new AddWorkStore(api, clock, this);
+    this.addRepository = new AddRepositoryStore(api, this);
     this.addFlow = new AddFlowStore(api, this);
     this.tabSignals = new TabSignalsStore(tab, this.attention, this.works, this.router);
     this.awayNotices = new AwayNoticesStore(notifier, tab, this.works, this.router);
@@ -87,6 +90,7 @@ export class AppStores {
       router: this.router,
       attention: this.attention,
       addWork: this.addWork,
+      addRepository: this.addRepository,
       addFlow: this.addFlow,
       board: this.board,
       openWork: () => this.openWork,

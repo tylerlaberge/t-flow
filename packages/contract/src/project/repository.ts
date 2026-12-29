@@ -17,9 +17,12 @@ export interface KnownRepository {
   standing: RepositoryStanding;
 }
 
-/** What `t-flow start` asks of a server that runs: to open the folder it was typed in. */
+/**
+ * To put a repository on the board, by a folder that is in it: the one `t-flow start` was typed in while
+ * a server runs, or one that the human named in the app.
+ */
 export interface OpenRepository {
-  /** The folder, as a whole path. `null`: it is in no repository, and there is none to open. */
+  /** A whole path, or one from the human's home: `~/code/ledger`. `null`: there is none to open. */
   directory: string | null;
 }
 
@@ -27,8 +30,13 @@ export interface OpenRepository {
 export interface OpenedRepository {
   /** `null`: there was none to open. */
   repository: KnownRepository | null;
-  /** What the human should be told: what was moved or copied, and what is not read. */
+  /**
+   * What the human should be told of it, a line for each thing: what was moved or copied, what is not
+   * read, and what work there still waits for.
+   */
   told: string[];
+  /** Those of the lines that say what work waits for: a flow. The app shows that by itself. */
+  lacks?: string[];
 }
 
 /** Something that opens the app once, in a browser that has no key yet. */

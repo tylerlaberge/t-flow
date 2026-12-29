@@ -7,11 +7,12 @@ export const github: Site = {
   id: 'github',
   find(address) {
     if (address.hostname !== 'github.com') return null;
-    const [, repository, page, number] = ISSUE_OR_PULL.exec(address.pathname) ?? [];
-    if (number === undefined) return null;
-    const url = `https://github.com/${repository}/${page}/${number}`;
+    const [, name, page, number] = ISSUE_OR_PULL.exec(address.pathname) ?? [];
+    if (name === undefined) return null;
+    const repository = { name, address: `https://github.com/${name}` };
+    const url = `${repository.address}/${page}/${number}`;
     return page === 'issues'
-      ? { url, kind: 'ticket', name: `#${number}`, what: 'GitHub issue' }
-      : { url, kind: 'change', name: `PR #${number}`, what: 'GitHub pull request' };
+      ? { url, kind: 'ticket', name: `#${number}`, what: 'GitHub issue', repository }
+      : { url, kind: 'change', name: `PR #${number}`, what: 'GitHub pull request', repository };
   },
 };

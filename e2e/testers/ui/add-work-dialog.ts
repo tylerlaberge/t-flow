@@ -11,7 +11,7 @@ export class AddWorkDialog {
     return this.page.getByRole('dialog', { name: 'Add work' });
   }
 
-  // Where the work goes, once there are several repositories
+  // Where the work goes
 
   /** The repository the work goes to, as a list to pick from. */
   get repository(): Locator {
@@ -25,6 +25,11 @@ export class AddWorkDialog {
   /** The repository that is picked now. */
   get pickedRepository(): Locator {
     return this.repository.locator('option:checked');
+  }
+
+  /** Puts a repository on the board that is not there yet, without leaving the form for good. */
+  get addRepository(): Locator {
+    return this.dialog.getByRole('button', { name: 'Add a repository…' });
   }
 
   // For a flow that takes a link
@@ -41,6 +46,16 @@ export class AddWorkDialog {
   /** What is said in place of that when no work can start from what was typed. */
   get linkProblem(): Locator {
     return this.dialog.getByRole('alert');
+  }
+
+  /** What is said when the link is of a repository, and the work is not going there by itself. */
+  get linkIsElsewhere(): Locator {
+    return this.dialog.getByRole('note', { name: 'The repository of the link' });
+  }
+
+  /** What can be done about that: `Add it…`, `Trust…`. */
+  get putRight(): Locator {
+    return this.linkIsElsewhere.getByRole('button');
   }
 
   // For a flow that takes a description
