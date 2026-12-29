@@ -1,5 +1,5 @@
 import type { KnownRepository, OpenedRepository } from '@t-flow/contract';
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, when } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { AddWorkStore } from '../add-work/add-work-store';
@@ -10,10 +10,10 @@ import type { TrustStore } from '../trust/trust-store';
 
 interface AddRepositoryStores {
   link: Pick<LinkStore, 'canAct'>;
-  repositories: Pick<RepositoriesStore, 'known' | 'include'>;
+  repositories: Pick<RepositoriesStore, 'known' | 'ready' | 'include'>;
   here: Pick<HereStore, 'repository' | 'stay'>;
-  trust: Pick<TrustStore, 'ask'>;
-  addWork: Pick<AddWorkStore, 'repositoryChoice'>;
+  trust: Pick<TrustStore, 'ask' | 'isAsked'>;
+  addWork: Pick<AddWorkStore, 'pickRepository'>;
 }
 
 /**
@@ -69,7 +69,8 @@ export class AddRepositoryStore {
 
   /** What came of adding it that the human should know, a line for each thing: a board that was moved. */
   get told(): string[] {
-    return this.added?.told ?? [];
+    const { told = [], lacks = [] } = this.added ?? {};
+    return told.filter((line) => !lacks.includes(line));
   }
 
   /** Does what the question is there for now: adds the folder, or goes on once all was read. */
@@ -97,7 +98,7 @@ export class AddRepositoryStore {
     if (added.repository) this.stores.repositories.include(added.repository);
     if (opening !== this.opening) return;
     this.added = added;
-    if (added.told.length === 0) this.goOn();
+    if (this.told.length === 0) this.goOn();
   }
 
   /** On to the question whether they trust it, and to the work that waits for it. */
@@ -105,12 +106,25 @@ export class AddRepositoryStore {
     const repository = this.added?.repository ?? null;
     this.added = null;
     this.close();
-    if (repository) this.pick(repository);
+    if (repository === null) return;
+    const { trust } = this.stores;
+    if (repository.standing === 'not-trusted') void trust.ask(repository.id);
+    when(
+      () => !trust.isAsked,
+      () => this.pick(repository),
+    );
   }
 
-  private pick({ id, standing }: KnownRepository): void {
-    this.stores.addWork.repositoryChoice.pickOnceReady(id);
-    if (standing === 'not-trusted') void this.stores.trust.ask(id);
+  /**
+   * Has the work go to the one that was added, if it takes work: the human may have left the question for
+   * later. It may be another one of the board by now, come back in this copy, and is at the same place.
+   */
+  private pick({ id, directory }: KnownRepository): void {
+    const { ready } = this.stores.repositories;
+    const added =
+      ready.find((known) => known.id === id) ??
+      ready.find((known) => known.directory === directory);
+    if (added) this.stores.addWork.pickRepository(added.id);
   }
 
   /** The folder that the repository the human is in is in: others are mostly next to it. */

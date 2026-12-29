@@ -77,7 +77,7 @@ export class FlowChoiceStore {
 
   /** Keeps the flow that the form asks for now: what is written into the form is written for that one. */
   keep(): void {
-    this.picked ??= this.flow?.id ?? null;
+    this.picked = this.flow?.id ?? this.picked;
   }
 
   /** Moves the pick to the flow beside it, as the arrow keys of a radio group do. */

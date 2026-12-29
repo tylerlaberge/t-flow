@@ -101,7 +101,7 @@ export class AddWorkStore {
     void this.stores.models.refresh();
     this.stops = [
       reaction(() => this.repositoryChoice.repository?.id, this.goElsewhere),
-      reaction(() => this.stores.repositories.known?.map(({ id }) => id).join(), this.lookup.again),
+      reaction(() => this.standings, this.lookup.again),
     ];
   }
 
@@ -116,6 +116,12 @@ export class AddWorkStore {
 
   pickRepository(id: string): void {
     this.repositoryChoice.pick(id);
+  }
+
+  /** What the server finds the repository of a link by: which there are, and which of them can be read. */
+  private get standings(): string {
+    const { known } = this.stores.repositories;
+    return (known ?? []).map(({ id, standing }) => `${id}:${standing}`).join(' ');
   }
 
   /** The work goes to another repository now, whose branches and whose default model are others. */

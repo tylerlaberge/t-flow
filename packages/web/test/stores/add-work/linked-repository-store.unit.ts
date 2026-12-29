@@ -81,6 +81,57 @@ describe('work from a link of a repository on the board', () => {
   });
 });
 
+describe('a repository that comes back while the form is open', () => {
+  test('is looked for again: the server knows it by more once it is there', async () => {
+    const gone = repository('ledger', 'not-there');
+    const { services, choice, goesTo } = await given([switchyard, gone], []);
+    expect(choice.note?.remedy?.to).toBe('add');
+
+    services.http.nowAnswers(askedOf(null), previewOf(['ledger']));
+    services.http.nowAnswers(askedOf('ledger'), previewOf(['ledger']));
+    services.http.nowAnswers(askedOf('switchyard'), previewOf(['ledger']));
+    services.events.say({
+      id: '9',
+      type: 'repositories',
+      data: { repositories: [switchyard, ledger] },
+    });
+    await settle();
+
+    expect([goesTo(), choice.note]).toEqual(['ledger', null]);
+  });
+});
+
+describe('the models and the branch that the form shows', () => {
+  test('are those of where the work goes, though another answer comes later', async () => {
+    const answered: Record<string, (answer: unknown) => void> = {};
+    const later = (id: string) =>
+      new Promise((resolve) => Object.assign(answered, { [id]: resolve }));
+    const known = [switchyard, ledger, repository('books')];
+    const { addWork, stores } = await given(known, [], {
+      answers: {
+        '/api/models?in=ledger': later('models of ledger'),
+        '/api/models?in=books': later('models of books'),
+        '/api/project?in=ledger': later('ledger'),
+        '/api/project?in=books': later('books'),
+      },
+    });
+    addWork.pickRepository('ledger');
+    addWork.pickRepository('books');
+
+    answered.books?.({ baseBranch: 'main-of-books' });
+    answered['models of books']?.({ default: 'model-of-books', models: [] });
+    await settle();
+    answered.ledger?.({ baseBranch: 'main-of-ledger' });
+    answered['models of ledger']?.({ default: 'model-of-ledger', models: [] });
+    await settle();
+
+    expect([addWork.baseBranch, stores.models.default]).toEqual([
+      'main-of-books',
+      'model-of-books',
+    ]);
+  });
+});
+
 describe('the flow that a link was given to', () => {
   const forLinks = { ...quickFix, input: 'link' as const };
   const inWords = { ...githubIssue, default: true, repositories: ['ledger'] };
@@ -103,6 +154,36 @@ describe('the flow that a link was given to', () => {
     addWork.flowChoice.pick(githubIssue.id);
 
     expect([goesTo(), addWork.repositoryChoice.note]).toEqual(['switchyard', null]);
+  });
+});
+
+describe('the flow of the box that a link is typed in', () => {
+  test('counts, though another was picked before, for a repository that the work no longer goes to', async () => {
+    const words = { ...githubIssue, input: 'description' as const, repositories: ['switchyard'] };
+    const links = { ...quickFix, input: 'link' as const, repositories: ['ledger'] };
+    const { stores } = await openOver(
+      '/',
+      [switchyard, ledger],
+      {
+        [askedOf('ledger')]: {
+          ...previewOf(['switchyard']),
+          repository: { name: 'quietloop/switchyard', known: ['switchyard'] },
+        },
+      },
+      [words, links],
+    );
+    const { addWork } = stores;
+    addWork.open();
+    addWork.flowChoice.pick(words.id);
+    addWork.pickRepository('ledger');
+    expect(addWork.input).toBe('link');
+
+    addWork.writeLink(ISSUE);
+    await settle();
+
+    expect(addWork.repositoryChoice.note?.text).toBe(
+      '#12 is in quietloop/switchyard. The work goes to quietloop/ledger.',
+    );
   });
 });
 

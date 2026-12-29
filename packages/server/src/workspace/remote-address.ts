@@ -30,7 +30,10 @@ function leadsTo(address: string, from: string): string {
   return written('', resolve(from, address));
 }
 
-/** Most hosts take no notice of the case of letters, and a human is asked about what is found. */
+/**
+ * Most hosts take no notice of the case of letters, and ssh and https have a port each for the same
+ * repository. So neither is looked at: two that differ in nothing else are taken for one.
+ */
 function written(host: string, path: string): string {
   const bare = path.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
   return `${host}/${bare}`.toLowerCase();

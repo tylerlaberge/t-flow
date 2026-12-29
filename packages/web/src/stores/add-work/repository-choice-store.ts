@@ -25,8 +25,6 @@ interface RepositoryChoiceStores {
  */
 export class RepositoryChoiceStore {
   private picked: string | null = null;
-  /** One that was put on the board for this work, which is picked once the human trusts it. */
-  private awaited: string | null = null;
   /** The branch that is checked out in a repository elsewhere, once it was asked for. */
   private branchElsewhere: { of: string; name: string | null } | null = null;
 
@@ -40,7 +38,7 @@ export class RepositoryChoiceStore {
 
   /** The repository the work goes to. `null`: the human has to pick one first. */
   get repository(): KnownRepository | null {
-    if (this.isPicked) return this.chosen;
+    if (this.picked !== null) return this.chosen;
     const goes = this.linked.goes;
     return goes === null ? this.ready(this.stores.here.repository?.id ?? null) : goes.to;
   }
@@ -77,12 +75,6 @@ export class RepositoryChoiceStore {
 
   pick(id: string): void {
     this.picked = id === '' ? null : id;
-    this.awaited = null;
-  }
-
-  /** Picks one as soon as work can go there. Until then everything stays as it is. */
-  pickOnceReady(id: string): void {
-    this.awaited = id;
   }
 
   /** Back to none, for a form that opens afresh. */
@@ -96,19 +88,16 @@ export class RepositoryChoiceStore {
     if (id === undefined || id === this.stores.here.repository?.id) return;
     try {
       const { baseBranch } = await this.api.project(this.stores.repositories.naming(id));
-      this.keepBranch(id, baseBranch);
+      // The work may go elsewhere by now, and that one may have answered before.
+      if (id === this.repository?.id) this.keepBranch(id, baseBranch);
     } catch {
       // The form then says nothing of the branch: the work starts from it all the same.
     }
   }
 
-  private get isPicked(): boolean {
-    return this.picked !== null || this.ready(this.awaited) !== null;
-  }
-
   /** The one the human picked. `null`: they picked none, or it takes no work any more. */
   private get chosen(): KnownRepository | null {
-    return this.ready(this.awaited) ?? this.ready(this.picked);
+    return this.ready(this.picked);
   }
 
   private ready(id: string | null): KnownRepository | null {

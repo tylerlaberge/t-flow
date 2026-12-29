@@ -52,7 +52,7 @@ export class RepositoryRoutes extends Routes {
         await looked;
         const repository = opened?.repository.shown ?? null;
         const lacks = this.flows.missingFor(repository?.name ?? null);
-        return { repository, told: opened?.told ?? [], lacks };
+        return { repository, told: [...(opened?.told ?? []), ...lacks], lacks };
       },
     );
   }
