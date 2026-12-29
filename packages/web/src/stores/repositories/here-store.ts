@@ -10,8 +10,8 @@ const OPENED_IN = 't-flow.opened-in';
 const IN = 'in';
 
 /**
- * The repository the app was opened in, which new work goes to, and from which the board has the work of
- * any other stand out. The address says it once, and this tab remembers it. A tab that was opened in none is in the only one
+ * The repository the app was opened in, which the top bar names and new work goes to. The
+ * address says it once, and this tab remembers it. A tab that was opened in none is in the only one
  * there is, and in none where there are several.
  *
  * A repository that was new to the board may turn out to be another one of it, come back in a new copy.
@@ -66,12 +66,7 @@ export class HereStore {
 
   /** The repository with this id, when it is another than this one. */
   elsewhere(id: string): KnownRepository | null {
-    return this.isElsewhere(id) ? this.repositories.find(id) : null;
-  }
-
-  /** Whether the repository with this id is another than this one. */
-  isElsewhere(id: string): boolean {
-    return id !== this.repository?.id;
+    return id === this.repository?.id ? null : this.repositories.find(id);
   }
 
   /** The one this tab was opened in, or the one that has turned out to be. */

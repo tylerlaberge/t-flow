@@ -753,10 +753,9 @@
   gap: 8px;
   align-items: start;
 }
-/* The repository a row's work is in. The one you are in is on most rows, so it is quiet, and any other is not. */
+/* The repository a row's work is in. */
 .tf-row__repository {
   max-width: 24ch;
-  color: var(--tf-fg-2);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -764,9 +763,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tf-row__repository--elsewhere {
-  color: var(--tf-fg-0);
 }
 .tf-whead__hold {
   display: flex;

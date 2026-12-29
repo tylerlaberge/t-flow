@@ -134,9 +134,8 @@ no difference where you type `t-flow start`: all your agents are there. Outside 
 works as well.
 
 **Each piece of work is in one repository.** Its branch and its worktree are made there. Every row of
-the board names it, and pointing at the name shows its directory. What is in another repository than
-the one you opened T-Flow in stands out, and new work goes to the one you opened it in unless you pick
-another in the form.
+the board names it, and pointing at the name shows its directory. New work goes to the one you opened
+T-Flow in unless you pick another in the form.
 
 **What fills your machine or your plan is shared by all of them:** the places for agents, the turns of
 heavy commands, and the limits of your Claude plan.

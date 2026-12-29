@@ -3,8 +3,8 @@ import { RecordedBoard } from '../../testers/project/recorded-board.js';
 import { TFlowCli } from '../../testers/server/t-flow-server.js';
 
 // There is one board for every repository, and the app is opened from one of them, or from none. It
-// shows all the work there is, each row with the name of its repository. What is in another than the
-// one you are in stands out. New work goes to the one you are in, unless you pick another.
+// shows all the work there is, each row with the name of its repository. New work goes to the one you
+// are in, unless you pick another.
 //
 // Here `switchyard` is the repository T-Flow was started in, and `ledger` is another.
 
@@ -102,7 +102,7 @@ test.describe('the board, opened in one of several repositories', () => {
     );
   });
 
-  test('has what is in another repository stand out from what is in the one you are in', async ({
+  test('draws every name the same, that of the repository you are in and that of any other', async ({
     app,
     works,
     ledger,
@@ -117,7 +117,7 @@ test.describe('the board, opened in one of several repositories', () => {
       await app.openBoardIn(openedIn);
       await expect(app.board.row(here).repository).toBeVisible();
 
-      expect(await app.board.row(elsewhere).colorOfRepository()).not.toBe(
+      expect(await app.board.row(elsewhere).colorOfRepository()).toBe(
         await app.board.row(here).colorOfRepository(),
       );
     }

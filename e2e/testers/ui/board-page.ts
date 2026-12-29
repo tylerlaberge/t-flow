@@ -98,7 +98,7 @@ export class BoardRow {
     });
   }
 
-  /** The color that name is drawn in, by which one stands out from another. */
+  /** The color that name is drawn in. */
   colorOfRepository(): Promise<string> {
     return this.repository.evaluate((name) => getComputedStyle(name).color);
   }
