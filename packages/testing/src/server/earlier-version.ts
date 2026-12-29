@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 
 const packed = fileURLToPath(new URL('../../fixtures/earlier-version.tgz', import.meta.url));
-const installed = fileURLToPath(new URL('../../../node_modules/', import.meta.url));
+const installed = fileURLToPath(new URL('../../../../node_modules/', import.meta.url));
 
 /**
  * Installs the last version of T-Flow that ran a server and kept a board for each repository, as it was
