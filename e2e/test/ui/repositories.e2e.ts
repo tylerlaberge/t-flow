@@ -36,6 +36,47 @@ test.describe('the board, while T-Flow knows of one repository', () => {
   });
 });
 
+test.describe('a row of work that is done, which is one line', () => {
+  for (const width of [1440, 1200, 1000]) {
+    test(`has room for the name in a window ${width} wide: nothing is drawn over anything`, async ({
+      app,
+      page,
+      project,
+      agents,
+      works,
+      ledger,
+    }) => {
+      const title = 'Rate-limit the events API per API key, and say when a caller may try again';
+      const work = await works.addAt('Run the code-review agent', { description: title });
+      const url = 'https://github.com/quietloop/switchyard/pull/441';
+      await project.addPullRequest({
+        number: 441,
+        url,
+        title,
+        headRefName: work.branch,
+        isDraft: false,
+        state: 'OPEN',
+      });
+      await agents
+        .of(work)
+        .handsOver({ title: 'Reviewed', links: [{ label: 'pull request', url }] });
+      await works.finish(work);
+      await ledger.works.finish(await ledger.works.add(OTHER));
+      await page.setViewportSize({ width, height: 900 });
+
+      await app.openBoard();
+      await app.board.showDone.click();
+
+      await expect(app.board.rowIn('Done today', title).row).toContainText('#441');
+      for (const done of [title, OTHER]) {
+        const row = app.board.rowIn('Done today', done);
+        await expect(row.repository).toBeVisible();
+        expect(await row.coveredParts()).toEqual([]);
+      }
+    });
+  }
+});
+
 test.describe('the board, opened in one of several repositories', () => {
   test('shows the work of all, each with the name of its repository', async ({
     app,
