@@ -161,6 +161,24 @@ export interface Question {
   question: string;
   detail: string | null;
   options: { label: string; description: string | null }[];
+  /** What a permission would allow beyond its one line, and why Claude Code asks. */
+  call?: AskedCall;
+}
+
+/** A text of a call that an agent asks to be allowed. `more`: how many characters of it were left out. */
+export interface Excerpt {
+  text: string;
+  more: number;
+}
+
+/** The whole of a call that an agent asks to be allowed, as far as its one line does not tell it. */
+export interface AskedCall {
+  removes: Excerpt | null;
+  adds: Excerpt | null;
+  /** Whatever else it is made with, as JSON. */
+  rest: string | null;
+  reason: string | null;
+  blockedPath: string | null;
 }
 
 /** What work came from: the human's words, or a link, which is then the first of its links. */

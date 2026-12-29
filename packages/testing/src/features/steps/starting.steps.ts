@@ -12,3 +12,10 @@ Given('T-Flow restarts/restarted', async (world: TFlowWorld) => {
   await server.restart();
   expect(server.running).toBe(true);
 });
+
+/** As a crash or a power cut ends it: it gets no chance to save anything. */
+Given('T-Flow is/was killed, and starts/started again', async (world: TFlowWorld) => {
+  const { server } = await world.tFlow();
+  await server.crashAndRestart();
+  expect(server.running).toBe(true);
+});

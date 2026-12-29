@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ApiClient } from '../api/api-client.js';
 import type {
+  AskedCall,
   Attachment,
   ContextUsage,
   EntryOf,
@@ -142,9 +143,13 @@ export class PuppetAgent {
     return this.act({ act: 'ask', question, options, detail });
   }
 
-  /** Asks to be allowed a tool call, and waits. */
-  asksPermission(call: ToolCall, options = ['Allow once', 'Deny']): Promise<void> {
-    return this.act({ act: 'ask-permission', tool: call.tool, title: call.title, options });
+  /** Asks to be allowed a tool call, and waits. `whole`: what its one line does not tell of it. */
+  asksPermission(
+    { tool, title }: ToolCall,
+    options = ['Allow once', 'Deny'],
+    whole?: AskedCall,
+  ): Promise<void> {
+    return this.act({ act: 'ask-permission', tool, title, options, call: whole });
   }
 
   /** Ends its turn without handing over, as an agent does when it has said all it has to say. */

@@ -1,5 +1,4 @@
 import { ApiClient } from '@t-flow/testing/api/api-client';
-import type { EventStream } from '@t-flow/testing/api/event-stream';
 import { ClaudesAnswers } from '@t-flow/testing/features/claudes-answers';
 import { FlowsFileBefore } from '@t-flow/testing/features/flows-file-before';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
@@ -11,6 +10,7 @@ import {
 } from '@t-flow/testing/flow/written-flows';
 import { type DataTable, type DocString, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { Listening } from '../sessions/listening.js';
 import { ANY_FLOW, Drafts } from './drafts.js';
 
 // The human adds a draft to the flows, and what becomes of the flows and of their file.
@@ -19,26 +19,6 @@ import { ANY_FLOW, Drafts } from './drafts.js';
 async function stranger(world: TFlowWorld): Promise<ApiClient> {
   const { server } = await world.tFlow();
   return new ApiClient({ url: server.url, cookie: null });
-}
-
-/** The stream that the app reads, opened before anything happens. */
-class Listening {
-  private stream: EventStream | null = null;
-
-  constructor(private readonly world: TFlowWorld) {}
-
-  async begin(): Promise<void> {
-    const { api } = await this.world.tFlow();
-    const stream = await api.events();
-    await this.world.closing.add(() => stream.close());
-    this.stream = stream;
-  }
-
-  /** The first that it hears of the flows. */
-  async ofFlows(): Promise<unknown> {
-    if (this.stream === null) throw new Error('Nobody listens.');
-    return (await this.stream.next((event) => event.type === 'flows')).data;
-  }
 }
 
 const adds = (world: TFlowWorld, yaml?: string) => world.request.send(world.its(Drafts).add(yaml));
@@ -60,10 +40,6 @@ Given(
     await project.writeFlows(`${comment}\n${await project.readFlows()}`);
   },
 );
-
-Given('the app listens to what changes', async (world: TFlowWorld) => {
-  await world.its(Listening).begin();
-});
 
 Given('the human does not trust the repository yet', (world: TFlowWorld) => {
   world.startsWith({ trusts: false });

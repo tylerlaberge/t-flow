@@ -1,8 +1,8 @@
+import { asWritten } from '@t-flow/testing/features/characters';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { GivenLink } from '../../../src/links/given-link.js';
-import { asWritten } from '../text/characters.js';
 
 /** The link that a scenario is about, and what T-Flow makes of it. */
 class LinkLookedAt {

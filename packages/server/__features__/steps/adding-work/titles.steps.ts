@@ -1,6 +1,6 @@
+import { asWritten } from '@t-flow/testing/features/characters';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { When } from 'quickpickle';
-import { asWritten } from '../text/characters.js';
 
 // The titles that an agent gives its work. T-Flow may refuse one, which is for the steps after it to say.
 
