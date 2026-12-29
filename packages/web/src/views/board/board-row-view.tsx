@@ -37,10 +37,12 @@ export const BoardRowView = observer(function BoardRowView({ row }: { row: Board
         </h3>
         <p className="tf-row__meta tf-row__meta--wraps">
           <RepositoryMark id={row.repository} />
-          <span className="tf-ref">
-            <Icon name={reading.source.icon} />
-            {reading.source.text}
-          </span>
+          {reading.issue && (
+            <span className="tf-ref">
+              <Icon name="issue" />
+              {reading.issue}
+            </span>
+          )}
           <span className="tf-row__flow">{reading.work.flow.name}</span>
           {row.model && <span title="The model its agent runs with">{row.model}</span>}
           <span title={row.age.inWords}>

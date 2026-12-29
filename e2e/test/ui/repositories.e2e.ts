@@ -37,22 +37,25 @@ test.describe('the board, while T-Flow knows of one repository', () => {
 });
 
 test.describe('a row of work that is done, which is one line', () => {
+  test.use({ defaultFlowTakes: 'issue' });
+
   for (const width of [1440, 1200, 1000]) {
     test(`has room for the name in a window ${width} wide: nothing is drawn over anything`, async ({
       app,
       page,
+      api,
       project,
       agents,
       works,
       ledger,
     }) => {
-      const title = 'Rate-limit the events API per API key, and say when a caller may try again';
-      const work = await works.addAt('Run the code-review agent', { description: title });
+      const added = await api.in('switchyard').addWork({ issue: 412 });
+      const work = await works.walkTo(added, 'Run the code-review agent');
       const url = 'https://github.com/quietloop/switchyard/pull/441';
       await project.addPullRequest({
         number: 441,
         url,
-        title,
+        title: MINE,
         headRefName: work.branch,
         isDraft: false,
         state: 'OPEN',
@@ -61,14 +64,15 @@ test.describe('a row of work that is done, which is one line', () => {
         .of(work)
         .handsOver({ title: 'Reviewed', links: [{ label: 'pull request', url }] });
       await works.finish(work);
-      await ledger.works.finish(await ledger.works.add(OTHER));
+      await ledger.works.finish(await ledger.works.add(OTHER, { flow: 'quick-fix' }));
       await page.setViewportSize({ width, height: 900 });
 
       await app.openBoard();
       await app.board.showDone.click();
 
-      await expect(app.board.rowIn('Done today', title).row).toContainText('#441');
-      for (const done of [title, OTHER]) {
+      await expect(app.board.rowIn('Done today', MINE).row).toContainText('#412');
+      await expect(app.board.rowIn('Done today', MINE).row).toContainText('#441');
+      for (const done of [MINE, OTHER]) {
         const row = app.board.rowIn('Done today', done);
         await expect(row.repository).toBeVisible();
         expect(await row.coveredParts()).toEqual([]);

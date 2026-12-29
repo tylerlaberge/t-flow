@@ -54,10 +54,6 @@
   position: relative;
   z-index: 1;
 }
-/* Where a finished piece of work came from is a word, and keeps its place. A long title is cut short for it. */
-.tf-row--done .tf-row__meta {
-  flex: none;
-}
 /* Where a finished piece of work is, and its pull request: there is no room for the first by the title. */
 .tf-row--done .tf-row__now {
   display: flex;
