@@ -515,3 +515,10 @@ To try a checkout without installing the plugin, run `claude --plugin-dir .` in 
 server in another repository with `node <checkout>/packages/server/bin/t-flow.js start`. A checkout
 does not rebuild by itself: after a `git pull`, run `npm install` and `npm run build`, or T-Flow
 runs the build it had.
+
+## License
+
+T-Flow is under the [MIT License](LICENSE). The fonts and icons it comes with keep licenses of their
+own, which stand beside them: Chakra Petch, IBM Plex Sans and JetBrains Mono are under the
+[SIL Open Font License](packages/web/src/styles/fonts), and Lucide's icons under the
+[ISC and MIT licenses](packages/web/src/styles/mockup/LICENSE-lucide.txt).

@@ -7,6 +7,7 @@
   },
   "homepage": "https://github.com/tylerlaberge/t-flow",
   "repository": "https://github.com/tylerlaberge/t-flow",
+  "license": "MIT",
   "keywords": ["agents", "workflow", "tdd", "code-review", "kanban"],
   "network": {
     "hosts": ["registry.npmjs.org", "api.anthropic.com", "github.com", "api.github.com"]
