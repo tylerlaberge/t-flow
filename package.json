@@ -3,6 +3,7 @@
   "version": "1000.0.0",
   "private": true,
   "description": "Run several Claude Code agents through staged work, with a human at every gate.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
