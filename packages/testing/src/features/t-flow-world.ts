@@ -1,18 +1,22 @@
 import { AfterAll, QuickPickleWorld } from 'quickpickle';
 import { PuppetAgents } from '../agent/puppet-agent.js';
+import { PuppetFlowWriter } from '../agent/puppet-flow-writer.js';
 import { ApiClient } from '../api/api-client.js';
 import type { Work } from '../api/types.js';
 import { WorkDriver } from '../flow/work-driver.js';
 import { type ProjectOptions, TempProject } from '../project/temp-project.js';
-import { TFlowServer } from '../server/t-flow-server.js';
+import { type StartOptions, TFlowCli, TFlowServer } from '../server/t-flow-server.js';
 import { TFlowApp } from '../ui/t-flow-app.js';
 import { Closing } from './closing.js';
 import { LastRequest } from './last-request.js';
 import { SharedBrowser, type WindowSize } from './shared-browser.js';
 import { WorkSpokenOf } from './work-spoken-of.js';
 
-/** The repository and the settings that T-Flow is started with, unless a scenario says otherwise. */
-const AS_USUAL: ProjectOptions = {
+/** The repository, the settings, and the way T-Flow is started in them. */
+export type StartsWith = ProjectOptions & Partial<StartOptions>;
+
+/** What T-Flow is started with, unless a scenario says otherwise. */
+const AS_USUAL: StartsWith = {
   flows: 'owner.yaml',
   defaultFlowTakes: 'description',
   agentLimit: 4,
@@ -30,15 +34,24 @@ const USUAL_WINDOW: WindowSize = { width: 1440, height: 900 };
 const browser = new SharedBrowser();
 AfterAll(() => browser.close());
 
-/** T-Flow, started in a repository of its own that the human trusts. */
-export interface StartedTFlow {
+/** A repository of the developer's own, where T-Flow is not started yet. */
+export interface Repository {
   project: TempProject;
+  /** The `t-flow` command, typed in the repository. */
+  cli: TFlowCli;
+  /** The server that a start would be: for a scenario about the start itself. */
   server: TFlowServer;
+}
+
+/** T-Flow, started in that repository, which the human trusts. */
+export interface StartedTFlow extends Repository {
   api: ApiClient;
   /** The agents, with the scenario holding their strings. */
   agents: PuppetAgents;
   /** Adds work, and walks it to where a scenario begins. */
   works: WorkDriver;
+  /** Claude as the writer of flows, with the scenario saying what it writes. */
+  flowWriter: PuppetFlowWriter;
 }
 
 /**
@@ -53,6 +66,7 @@ export class TFlowWorld extends QuickPickleWorld {
   private readonly kept = new Map<unknown, unknown>();
   private options = AS_USUAL;
   private window = USUAL_WINDOW;
+  private made: Promise<Repository> | null = null;
   private started: Promise<StartedTFlow> | null = null;
   private opened: Promise<TFlowApp> | null = null;
 
@@ -66,8 +80,9 @@ export class TFlowWorld extends QuickPickleWorld {
   }
 
   /** Has T-Flow start with something else than usual. */
-  startsWith(options: Partial<ProjectOptions>): void {
-    if (this.started) throw new Error('T-Flow runs already. Say this before a step that needs it.');
+  startsWith(options: Partial<StartsWith>): void {
+    if (this.made)
+      throw new Error('The repository is made already. Say this before a step that needs it.');
     this.options = { ...this.options, ...options };
   }
 
@@ -76,6 +91,12 @@ export class TFlowWorld extends QuickPickleWorld {
     if (this.opened)
       throw new Error('The app is open already. Say this before a step that needs it.');
     this.window = window;
+  }
+
+  /** The repository alone, with nothing started in it. */
+  repository(): Promise<Repository> {
+    this.made ??= this.make();
+    return this.made;
   }
 
   tFlow(): Promise<StartedTFlow> {
@@ -104,15 +125,22 @@ export class TFlowWorld extends QuickPickleWorld {
     return made;
   }
 
-  private async start(): Promise<StartedTFlow> {
+  private async make(): Promise<Repository> {
     const project = await TempProject.create(this.options);
     await this.closing.add(() => project.remove());
-    const server = new TFlowServer(project);
+    const server = new TFlowServer(project, this.options);
     await this.closing.add(() => server.shutDown());
-    await server.start();
-    const api = new ApiClient(server);
+    await this.closing.add(() => project.slowChecks.endAll());
+    return { project, server, cli: new TFlowCli(project) };
+  }
+
+  private async start(): Promise<StartedTFlow> {
+    const repository = await this.repository();
+    await repository.server.start();
+    const api = new ApiClient(repository.server);
     const agents = new PuppetAgents(api);
-    return { project, server, api, agents, works: new WorkDriver(api.in(project.id), agents) };
+    const works = new WorkDriver(api.in(repository.project.id), agents);
+    return { ...repository, api, agents, works, flowWriter: new PuppetFlowWriter(api) };
   }
 
   private async open(): Promise<TFlowApp> {

@@ -94,11 +94,14 @@ What the world has:
 
 | | |
 |---|---|
-| `world.startsWith({ agentLimit: 1 })` | what T-Flow is started with, in a step before one that needs it |
-| `await world.tFlow()` | T-Flow, started: `project`, `server`, `api`, `agents`, `works` |
+| `world.startsWith({ agentLimit: 1 })` | what T-Flow is started with, in a step before one that needs it: the options of `TempProject` and of `TFlowServer` |
+| `await world.repository()` | the repository with nothing started in it: `project`, `cli`, `server`. For a feature about the start itself |
+| `await world.tFlow()` | T-Flow, started there: those, and `api`, `agents`, `works`, `flowWriter` |
 | `await world.app()` | the app in a browser of its own, with its page objects. `world.opensIn({ width, height })` before it |
 | `world.work` | the work that was spoken of: `id` is "the work", `called(title)` one by its title |
 | `world.request` | the last thing asked of the API. `send` it in a When: a refusal that no step asks about fails the scenario |
+| `world.its(Ledger).onTheBoard()` | a second repository on the same board, trusted: `project`, `cli`, `api`, `works` |
+| `world.its(Elsewhere).startIn(place)` | T-Flow, started from another place |
 | `world.closing`, `world.its(…)` | see above |
 
 T-Flow and the browser start when a step first asks for them, so the feature of one class starts neither.
@@ -113,8 +116,8 @@ developer would. Nothing is shared between two of them but the browser's process
   nothing reads or writes the `~/.t-flow` of whoever runs the features. A step that runs a program itself
   gives it `project.environment`.
 - **There can be several repositories.** `project.another('ledger')` makes a second one, and `api.in(id)`
-  asks about it. `OtherServers` starts T-Flow from any other place. A repository's remote is a bare one in
-  the temporary folder: `push()`, `deleteLocalCopy()`, `cloneFromRemote()`.
+  asks about it. A repository's remote is a bare one in the temporary folder: `push()`,
+  `deleteLocalCopy()`, `cloneFromRemote()`.
 - **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to keep a
   board in each repository really kept, with what its API answered of them. `RecordedBoard` leaves one
   behind in a repository.
@@ -133,7 +136,8 @@ developer would. Nothing is shared between two of them but the browser's process
 - **Every caller shows the key.** The server prints it as it starts. `ApiClient.fetch` sends it with each
   request, and `world.app()` gives it to the browser.
 - **The repository is trusted.** The harness says so as soon as a server listens, as a human would in the
-  app.
+  app. `world.startsWith({ trusts: false })` leaves the question open. A server that is started elsewhere
+  trusts nothing.
 - **The flows are `fixtures/flows/owner.yaml`**: a five-stage flow, a three-stage one and a seven-stage
   one, shaped differently on purpose.
 - **A page that needs what its own Content-Security-Policy forbids fails its scenario.**
