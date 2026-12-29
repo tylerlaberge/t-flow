@@ -247,6 +247,15 @@ export class TFlowApp {
     }, options.away);
   }
 
+  /** From now on the developer looks at another window, as `watchNotifications({ away: true })` has it. */
+  async turnAway(): Promise<void> {
+    await this.page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });
+      Object.defineProperty(document, 'hidden', { get: () => true });
+      document.hasFocus = () => false;
+    });
+  }
+
   notifications(): Promise<{ title: string; body: string }[]> {
     return this.page.evaluate(
       () =>

@@ -1,0 +1,36 @@
+import { expect } from '@playwright/test';
+import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
+import { type DataTable, Given, Then, When } from 'quickpickle';
+import { expect as expectThat } from 'vitest';
+
+// The sections of the board on the page, and what moves work from one to another.
+
+Given('work {string} that was finished', async (world: TFlowWorld, title: string) => {
+  const { works } = await world.tFlow();
+  const work = await works.finish(await works.add(title));
+  expectThat(work).toMatchObject({ title, state: 'done' });
+  world.work.add(work);
+});
+
+When('the work {string} is added', async (world: TFlowWorld, title: string) => {
+  const { works } = await world.tFlow();
+  world.work.add(await works.add(title));
+});
+
+When('the work is approved', async (world: TFlowWorld) => {
+  const { api } = await world.tFlow();
+  await api.approve(world.work.id);
+});
+
+/** Every section there is, by its heading, with how many rows it says it has. */
+Then('the board has these sections, from the top:', async (world: TFlowWorld, table: DataTable) => {
+  const { page } = await world.app();
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 });
+  await expect(headings).toHaveText(table.raw().map(([name, count]) => `${name} ${count}`));
+});
+
+Then('no row is to be seen under {string}', async (world: TFlowWorld, name: string) => {
+  const section = (await world.app()).board.section(name);
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('article')).toHaveCount(0);
+});

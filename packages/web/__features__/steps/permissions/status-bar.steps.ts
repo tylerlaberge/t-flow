@@ -49,7 +49,7 @@ Then(
 
 // While the server is away
 
-When('T-Flow stops', async (world: TFlowWorld) => {
+When('T-Flow stops/stopped', async (world: TFlowWorld) => {
   const { server } = await world.tFlow();
   await server.stop();
   expect(server.running).toBe(false);

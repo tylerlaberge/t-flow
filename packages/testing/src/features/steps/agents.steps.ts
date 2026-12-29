@@ -36,7 +36,7 @@ Given('that agent fails with {string}', async (world: TFlowWorld, error: string)
 });
 
 Given(
-  'the agent of {string} said {string}',
+  'the agent of {string} said/says {string}',
   async (world: TFlowWorld, title: string, text: string) => {
     const { agents } = await world.tFlow();
     await agents.of({ id: world.work.called(title) }).says(text);
