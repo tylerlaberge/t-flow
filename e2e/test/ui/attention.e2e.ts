@@ -190,14 +190,18 @@ test.describe('the tab’s icon', () => {
 
 test.describe('a browser notification, while the developer is in another window', () => {
   test.describe('for work that came from an issue', () => {
-    test.use({ defaultFlowTakes: 'issue' });
+    test.use({ defaultFlowTakes: 'link' });
 
     test('is raised when a gate opens: the step to do, then the work and where it stands', async ({
       app,
       api,
       agents,
     }) => {
-      const work = await api.addWork({ issue: 412 });
+      const added = await api.addWork({
+        link: 'https://github.com/quietloop/switchyard/issues/412',
+      });
+      await agents.of(added).names('Rate-limit the events API per API key');
+      const work = await api.work(added.id);
       await app.watchNotifications({ away: true });
       await app.openBoard();
       await expect(app.board.row(work.title).row).toBeVisible();

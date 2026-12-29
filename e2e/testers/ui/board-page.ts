@@ -65,6 +65,16 @@ export class BoardRow {
     return this.row.getByTitle(/^Works in /);
   }
 
+  /** What its work is linked to, the first few of it. */
+  get links(): Locator {
+    return this.row.getByRole('list', { name: 'Links' }).getByRole('link');
+  }
+
+  /** What stands for the links that a row has no room for: `+2`. It opens them all. */
+  get moreLinks(): Locator {
+    return this.row.getByRole('link', { name: /^\d+ more links?$/ });
+  }
+
   /** The parts of the row that the words of the part before them are drawn over, by their class. */
   coveredParts(): Promise<string[]> {
     return this.row.evaluate((row) => {

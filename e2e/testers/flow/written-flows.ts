@@ -54,12 +54,12 @@ export const BUG_FIX_WITH_A_GATE_ON_THE_TEST = `flows:
             guidance: You judge the fix and the test that proves it.
 `;
 
-/** A flow whose work starts from a GitHub issue. */
+/** A flow whose work starts from a link. */
 export const TRIAGE = `flows:
   triage:
     name: Triage
     description: "For a new issue: say what it would take, and wait for a decision."
-    input: issue
+    input: link
     stages:
       - name: Size it
         steps:

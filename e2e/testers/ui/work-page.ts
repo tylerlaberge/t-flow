@@ -36,17 +36,24 @@ export class WorkPage {
     return this.header.getByText(name, { exact: true });
   }
 
-  get issueLink(): Locator {
-    return this.header.getByRole('link', { name: /^#\d+$/ });
+  /** What the work is linked to: what it came from, then what its agent handed over. */
+  get links(): Locator {
+    return this.header.getByRole('list', { name: 'Links' }).getByRole('link');
+  }
+
+  /** One of them, by what it is called: `#412`, `PR #441`, `MR !34`, `PAY-123`. */
+  link(name: string): Locator {
+    return this.links.filter({ hasText: startingWith(name) });
+  }
+
+  /** What stands for the links that the header has no room for. It opens Details. */
+  get moreLinks(): Locator {
+    return this.header.getByRole('button', { name: /^\d+ more links?$/ });
   }
 
   /** The branch, as a button that copies its name. */
   get branch(): Locator {
     return this.header.getByRole('button', { name: /^Copy the branch name/ });
-  }
-
-  get pullRequestLink(): Locator {
-    return this.header.getByRole('link', { name: /^Pull request #\d+/ });
   }
 
   /** The chip that says which cycle the work is on, and opens History. */
@@ -115,7 +122,7 @@ export class WorkPage {
   }
 
   /**
-   * The value of one fact: Repository, Issue, Flow, Model, Cycle, Branch, Worktree, Pull request, Tokens,
+   * The value of one fact: Repository, Links, Flow, Model, Cycle, Branch, Worktree, Tokens,
    * Context. The facts are a description list, so a value is the `dd` after the `dt` that names it.
    */
   fact(name: string): Locator {

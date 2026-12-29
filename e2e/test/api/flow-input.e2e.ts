@@ -1,19 +1,21 @@
 import { expect, test } from '../../testers/fixtures.js';
 
-// Each flow names what its work is given as: a GitHub issue, or a description in the human's
-// own words. It says so with `input` in the flows file. A flow that names no input takes a
-// description. Work given as the other kind is refused.
+// Each flow names what its work is given as: a link, or a description in the human's own words. It
+// says so with `input` in the flows file. A flow that names no input takes a description. Work given
+// as the other kind is refused.
 
 test.use({ flows: 'inputs.yaml' });
 
+const ISSUE = 'https://github.com/quietloop/switchyard/issues/412';
+
 test.describe('what a flow takes', () => {
-  test('is a GitHub issue or a description, and a description when the file does not say', async ({
+  test('is a link or a description, and a description when the file does not say', async ({
     api,
   }) => {
     const { flows } = await api.flows();
 
     expect(flows.map((flow) => [flow.name, flow.input])).toEqual([
-      ['From an issue', 'issue'],
+      ['From an issue', 'link'],
       ['One-off task', 'description'],
       ['Chore', 'description'],
     ]);
@@ -30,7 +32,7 @@ test.describe('what a flow takes', () => {
     await expect.poll(async () => (await api.flows()).problem).not.toBeNull();
     const { problem } = await api.flows();
     expect(problem?.issues.join('\n')).toContain('flows.one-off.input');
-    expect(problem?.issues.join('\n')).toContain('issue or description');
+    expect(problem?.issues.join('\n')).toContain('link or description');
   });
 
   test('work keeps the input of its flow as it was when the work was added', async ({
@@ -40,9 +42,9 @@ test.describe('what a flow takes', () => {
     const work = await api.addWork({ description: 'Bump Node to 22', flow: 'one-off' });
     const file = await project.readFlows();
 
-    await project.writeFlows(file.replace('input: description', 'input: issue'));
+    await project.writeFlows(file.replace('input: description', 'input: link'));
 
-    await expect.poll(async () => (await api.flows()).flows[1]?.input).toBe('issue');
+    await expect.poll(async () => (await api.flows()).flows[1]?.input).toBe('link');
     expect((await api.work(work.id)).flow.input).toBe('description');
   });
 });
@@ -58,19 +60,19 @@ test.describe('a flow that takes a description', () => {
     });
   });
 
-  test('refuses an issue, and says what the flow takes', async ({ api }) => {
-    await expect(api.addWork({ issue: 412, flow: 'one-off' })).rejects.toMatchObject({
+  test('refuses a link, and says what the flow takes', async ({ api }) => {
+    await expect(api.addWork({ link: ISSUE, flow: 'one-off' })).rejects.toMatchObject({
       status: 400,
       code: 'invalid_input',
-      message: expect.stringContaining('"One-off task" takes a description, not a GitHub issue.'),
+      message: expect.stringContaining('"One-off task" takes a description, not a link.'),
     });
   });
 
-  test('a refused issue leaves nothing behind: no work, no branch, no worktree', async ({
+  test('a refused link leaves nothing behind: no work, no branch, no worktree', async ({
     api,
     project,
   }) => {
-    await api.addWork({ issue: 412, flow: 'one-off' }).catch(() => undefined);
+    await api.addWork({ link: ISSUE, flow: 'one-off' }).catch(() => undefined);
 
     expect(await api.listWork()).toEqual([]);
     expect(await project.branches()).toEqual(['main']);
@@ -78,14 +80,13 @@ test.describe('a flow that takes a description', () => {
   });
 });
 
-test.describe('a flow that takes a GitHub issue', () => {
+test.describe('a flow that takes a link', () => {
   test('takes work from an issue', async ({ api }) => {
-    const work = await api.addWork({ issue: 412, flow: 'from-issue' });
+    const work = await api.addWork({ link: ISSUE, flow: 'from-issue' });
 
     expect(work).toMatchObject({
-      title: 'Rate-limit the events API per API key',
-      source: { kind: 'issue', number: 412 },
-      flow: { name: 'From an issue', input: 'issue' },
+      source: { kind: 'link', url: ISSUE },
+      flow: { name: 'From an issue', input: 'link' },
     });
   });
 
@@ -95,7 +96,7 @@ test.describe('a flow that takes a GitHub issue', () => {
     ).rejects.toMatchObject({
       status: 400,
       code: 'invalid_input',
-      message: expect.stringContaining('"From an issue" takes a GitHub issue, not a description.'),
+      message: expect.stringContaining('"From an issue" takes a link, not a description.'),
     });
   });
 
@@ -116,10 +117,27 @@ test.describe('a flow that names no input', () => {
     expect(work).toMatchObject({ source: { kind: 'described' }, flow: { name: 'Chore' } });
   });
 
-  test('refuses an issue', async ({ api }) => {
-    await expect(api.addWork({ issue: 412, flow: 'chore' })).rejects.toMatchObject({
+  test('refuses a link', async ({ api }) => {
+    await expect(api.addWork({ link: ISSUE, flow: 'chore' })).rejects.toMatchObject({
       status: 400,
       code: 'invalid_input',
     });
+  });
+});
+
+// A flow could once take a GitHub issue and no other link, which it said with `input: issue`.
+test.describe('a flow that says `input: issue`, as flows did before', () => {
+  test('takes a link, whichever it is', async ({ api, project }) => {
+    const file = await project.readFlows();
+    await project.writeFlows(file.replace('input: description', 'input: issue'));
+    await expect.poll(async () => (await api.flows()).flows[1]?.input).toBe('link');
+
+    const work = await api.addWork({
+      link: 'https://acme.atlassian.net/browse/PAY-123',
+      flow: 'one-off',
+    });
+
+    expect((await api.flows()).problem).toBeNull();
+    expect(work.links.map((link) => link.name)).toEqual(['PAY-123']);
   });
 });

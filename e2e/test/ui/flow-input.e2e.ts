@@ -1,45 +1,50 @@
 import { expect, test } from '../../testers/fixtures.js';
 
 // The Add work form asks for what the chosen flow takes, and nothing else. Pick a flow that
-// takes a GitHub issue and there is a box for the issue; pick one that takes a description and
+// takes a link and there is a box for the link; pick one that takes a description and
 // there is a box to describe the work in. There is no other choice to make between the two.
 
 test.use({ flows: 'inputs.yaml' });
 
-test.describe('a flow that takes a GitHub issue', () => {
-  test('asks for the issue, and has no box to describe the work in', async ({ app }) => {
+const ISSUE = 'https://github.com/quietloop/switchyard/issues/412';
+
+test.describe('a flow that takes a link', () => {
+  test('asks for the link, and has no box to describe the work in', async ({ app }) => {
     await app.openBoard();
 
     await app.addWorkButton.click();
 
     await expect(app.addWork.flow('From an issue')).toBeChecked();
-    await expect(app.addWork.issue).toBeVisible();
-    await expect(app.addWork.issue).toBeFocused();
+    await expect(app.addWork.link).toBeVisible();
+    await expect(app.addWork.link).toBeFocused();
     await expect(app.addWork.description).toBeHidden();
   });
 
-  test('starts the work from the issue', async ({ app, works }) => {
+  test('starts the work from it', async ({ app, works }) => {
     await app.openBoard();
     await app.addWorkButton.click();
-    await app.addWork.issue.fill('412');
+    await app.addWork.link.fill(ISSUE);
     await expect(app.addWork.preview).toBeVisible();
 
     await app.addWork.start.click();
 
-    await expect(app.board.row('Rate-limit the events API per API key').row).toBeVisible();
-    expect((await works.theOnly()).source).toMatchObject({ kind: 'issue', number: 412 });
+    await expect(app.board.row('#412').row).toBeVisible();
+    expect((await works.theOnly()).source).toEqual({
+      kind: 'link',
+      url: ISSUE,
+    });
   });
 });
 
 test.describe('a flow that takes a description', () => {
-  test('asks for the description, and has no box for an issue', async ({ app }) => {
+  test('asks for the description, and has no box for a link', async ({ app }) => {
     await app.openBoard();
     await app.addWorkButton.click();
 
     await app.addWork.flow('One-off task').check();
 
     await expect(app.addWork.description).toBeVisible();
-    await expect(app.addWork.issue).toBeHidden();
+    await expect(app.addWork.link).toBeHidden();
   });
 
   test('starts the work as described, on that flow', async ({ app, works }) => {
@@ -63,12 +68,12 @@ test.describe('a flow that names no input', () => {
     await app.addWork.flow('Chore').check();
 
     await expect(app.addWork.description).toBeVisible();
-    await expect(app.addWork.issue).toBeHidden();
+    await expect(app.addWork.link).toBeHidden();
   });
 });
 
 test.describe('the form', () => {
-  test('has no tabs to pick between an issue and a description: the flow decides', async ({
+  test('has no tabs to pick between a link and a description: the flow decides', async ({
     app,
   }) => {
     await app.openBoard();
@@ -84,7 +89,7 @@ test.describe('the form', () => {
 
     await app.addWorkButton.click();
 
-    await expect(app.addWork.flow('From an issue')).toContainText('takes a GitHub issue');
+    await expect(app.addWork.flow('From an issue')).toContainText('takes a link');
     await expect(app.addWork.flow('One-off task')).toContainText('takes a description');
   });
 });
@@ -119,7 +124,7 @@ test.describe('the Flows view', () => {
   test('says what each flow takes', async ({ app }) => {
     await app.openFlows();
 
-    await expect(app.flows.flow('From an issue')).toContainText('Takes a GitHub issue');
+    await expect(app.flows.flow('From an issue')).toContainText('Takes a link');
     await expect(app.flows.flow('One-off task')).toContainText('Takes a description');
     await expect(app.flows.flow('Chore')).toContainText('Takes a description');
   });

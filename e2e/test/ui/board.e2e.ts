@@ -54,7 +54,6 @@ test.describe('a first run, before any work', () => {
 
     await expect(app.board.startupChecks).toHaveText([
       'puppet agents, driven by tests',
-      'gh signed in',
       'git worktrees ready',
       'up to 4 agents at once',
     ]);
@@ -87,14 +86,18 @@ test.describe('work the agent has', () => {
   });
 
   test.describe('beside work that came from an issue', () => {
-    test.use({ defaultFlowTakes: 'issue' });
+    test.use({ defaultFlowTakes: 'link' });
 
     test('its row says which issue the work came from, if it did, and which flow it follows', async ({
       app,
       api,
       works,
+      agents,
     }) => {
-      await api.addWork({ issue: 412 });
+      const work = await api.addWork({
+        link: 'https://github.com/quietloop/switchyard/issues/412',
+      });
+      await agents.of(work).names('Rate-limit the events API per API key');
       await works.add('Bump Node to 22', { flow: 'quick-fix' });
 
       await app.openBoard();

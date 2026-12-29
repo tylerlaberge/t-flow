@@ -1,6 +1,6 @@
 import { ApiClient } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
-import type { TFlowServer } from '../../testers/server/t-flow-server.js';
+import { TFlowCli, type TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // `t-flow start` opens the app in the browser. The address it gives the browser is an argument of
 // a running program, which every user of the machine can read, so it holds no key: it holds a pass
@@ -75,16 +75,19 @@ test.describe('a server started with --no-open', () => {
 });
 
 test.describe('t-flow status, with a check that failed at the start', () => {
-  test.use({ github: 'signed-out' });
+  test('says which, and how to put it right', async ({ project, server }) => {
+    const empty = await project.another('empty');
+    await empty.git('checkout', '--quiet', '--orphan', 'nothing-committed');
+    const cli = new TFlowCli(empty);
+    await cli.start('--no-open');
 
-  test('says which, and how to put it right', async ({ server, cli }) => {
     const status = await cli.run('status');
 
     expect(status.exitCode).toBe(0);
     expect(status.stdout.trim().split('\n')).toEqual([
       `T-Flow is running at ${server.url}`,
-      `Open it at ${server.urlWithKey}`,
-      'A check failed when it started: gh is not signed in: run gh auth login',
+      `Open it at ${server.urlWithKey.replace('in=switchyard', 'in=empty')}`,
+      'A check failed when it started: git worktrees need a first commit in this repository',
     ]);
   });
 });

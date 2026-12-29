@@ -321,16 +321,8 @@ test.describe('a step that is the human’s alone', () => {
     await expect(app.work.handoff.approve).toBeHidden();
   });
 
-  test('puts the pull request beside the action', async ({ app, works, agents, project }) => {
+  test('puts the pull request beside the action', async ({ app, works, agents }) => {
     const work = await works.addAt('Run the code-review agent');
-    await project.addPullRequest({
-      number: 441,
-      url: 'https://github.com/quietloop/switchyard/pull/441',
-      title: 'Show the next retry time in the delivery log',
-      headRefName: work.branch,
-      isDraft: false,
-      state: 'OPEN',
-    });
     await agents.of(work).handsOver({
       title: 'Code review: no findings',
       links: [{ label: 'pull request', url: 'https://github.com/quietloop/switchyard/pull/441' }],
@@ -339,7 +331,7 @@ test.describe('a step that is the human’s alone', () => {
 
     await app.openWork(work);
 
-    await expect(app.work.panel.getByRole('link', { name: 'Open #441' })).toHaveAttribute(
+    await expect(app.work.panel.getByRole('link', { name: 'Open PR #441' })).toHaveAttribute(
       'href',
       'https://github.com/quietloop/switchyard/pull/441',
     );

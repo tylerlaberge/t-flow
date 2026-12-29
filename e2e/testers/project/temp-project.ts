@@ -23,10 +23,7 @@ import { modesUnder, pathExists, TFlowHome } from './t-flow-home.js';
 
 const run = promisify(execFile);
 const fixtures = fileURLToPath(new URL('../../fixtures/', import.meta.url));
-const fakeGh = fileURLToPath(new URL('./fake-gh.mjs', import.meta.url));
 const slowCheck = fileURLToPath(new URL('./slow-check.sh', import.meta.url));
-
-export type GitHubState = 'signed-in' | 'signed-out' | 'not-installed';
 
 /** What runs as an agent: a puppet a test drives, or Claude itself (the live tests only). */
 export type AgentRuntime = 'puppet' | 'claude';
@@ -37,8 +34,8 @@ export type AgentRuntime = 'puppet' | 'claude';
  */
 export type AgentPermissions = 'auto' | 'ask' | 'accept-edits' | 'bypass';
 
-/** What a flow's work is given as: a GitHub issue, or a description in the human's own words. */
-export type FlowInput = 'issue' | 'description';
+/** What a flow's work is given as: a link, or a description in the human's own words. */
+export type FlowInput = 'link' | 'description';
 
 /** The commands of which only so many may run at once, by how each begins. */
 export interface HeavySetting {
@@ -49,7 +46,7 @@ export interface HeavySetting {
 export interface ProjectOptions {
   /** A file of `fixtures/flows`, or `null` for a repository that has never run T-Flow. */
   flows: string | null;
-  /** What the default flow of that file takes: a description as the file has it, or an issue. */
+  /** What the default flow of that file takes: a description as the file has it, or a link. */
   defaultFlowTakes: FlowInput;
   /** How many agents may run at once. */
   agentLimit: number;
@@ -57,8 +54,6 @@ export interface ProjectOptions {
   agentModel: string | null;
   /** The heavy commands, and how many may run at once. `null`: the settings name none. */
   heavy: HeavySetting | null;
-  /** Whether the GitHub CLI is there for the server, and signed in. */
-  github: GitHubState;
   runtime: AgentRuntime;
   /** Whether the server's environment lets puppets run as agents, as only T-Flow's own tests do. */
   puppetsLetIn: boolean;
@@ -83,15 +78,6 @@ export interface Place {
   readonly id: string | null;
 }
 
-export interface FakePullRequest {
-  number: number;
-  url: string;
-  title: string;
-  headRefName: string;
-  isDraft: boolean;
-  state: 'OPEN' | 'MERGED' | 'CLOSED';
-}
-
 /** What every project of one test has in common: the developer, their machine and their home. */
 interface Machine {
   /** The temporary folder that all of the test is in. */
@@ -103,8 +89,8 @@ interface Machine {
 
 /**
  * A git repository made for one test, as a developer's own would be: a few committed files and a
- * GitHub remote. T-Flow is started in it. Its agents are puppets, and its `gh` is a stand-in that
- * serves `fixtures/issues.json`. The developer has a home folder for T-Flow, made for the test too.
+ * GitHub remote. T-Flow is started in it, and its agents are puppets. The developer has a home
+ * folder for T-Flow, made for the test too.
  */
 export class TempProject implements Place {
   private constructor(
@@ -123,7 +109,7 @@ export class TempProject implements Place {
     const homeNamed = join(root, 'home', '.t-flow');
     const project = new TempProject({ root, options, homeNamed }, 'switchyard');
     await project.makeRepository();
-    await project.installGitHubCli(options.github);
+    await mkdir(join(project.root, 'bin'), { recursive: true });
     await project.installSlowCheck();
     await project.installBrowser();
     await project.setUpFiles();
@@ -179,7 +165,6 @@ export class TempProject implements Place {
     const isolated = {
       PATH: path.join(':'),
       HOME: join(this.root, 'home'),
-      FAKE_GH_STATE: join(this.root, 'github.json'),
       GIT_CONFIG_GLOBAL: join(this.root, 'gitconfig'),
       SLOW_CHECKS: this.slowChecks.folder,
       OPENED_ADDRESSES: this.openedAddresses,
@@ -255,7 +240,7 @@ export class TempProject implements Place {
   async useFlows(fixtureName: string): Promise<void> {
     const yaml = await flowsOf(fixtureName);
     await this.writeFlows(
-      this.options.defaultFlowTakes === 'issue' ? withADefaultFlowThatTakesAnIssue(yaml) : yaml,
+      this.options.defaultFlowTakes === 'link' ? withADefaultFlowThatTakesALink(yaml) : yaml,
     );
   }
 
@@ -409,18 +394,6 @@ export class TempProject implements Place {
     return modesUnder(this.path(relativePath));
   }
 
-  async setGitHub(state: GitHubState): Promise<void> {
-    await this.installGitHubCli(state);
-  }
-
-  /** Makes a pull request exist on the stand-in GitHub, as if the agent had opened it. */
-  async addPullRequest(pullRequest: FakePullRequest): Promise<void> {
-    const file = join(this.root, 'github.json');
-    const state = JSON.parse(await readFile(file, 'utf8'));
-    state.pullRequests = [...(state.pullRequests ?? []), pullRequest];
-    await writeFile(file, JSON.stringify(state, null, 2));
-  }
-
   /** Tries again for a moment: a command that an agent left running may still write a last file. */
   remove(): Promise<void> {
     return rm(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -454,21 +427,6 @@ export class TempProject implements Place {
   private async setUpFiles(): Promise<void> {
     await this.writeSettingsOfTheTest();
     if (this.options.flows) await this.useFlows(this.options.flows);
-  }
-
-  private async installGitHubCli(state: GitHubState): Promise<void> {
-    const bin = join(this.root, 'bin');
-    await mkdir(bin, { recursive: true });
-    await rm(join(bin, 'gh'), { force: true });
-    if (state !== 'not-installed') {
-      await copyFile(fakeGh, join(bin, 'gh'));
-      await chmod(join(bin, 'gh'), 0o755);
-    }
-    const issues = JSON.parse(await readFile(join(fixtures, 'issues.json'), 'utf8'));
-    await writeFile(
-      join(this.root, 'github.json'),
-      JSON.stringify({ ...issues, signedIn: state === 'signed-in', pullRequests: [] }, null, 2),
-    );
   }
 
   private get openedAddresses(): string {
@@ -512,9 +470,9 @@ export class TempProject implements Place {
   }
 }
 
-/** The same flows, with `input: issue` written into the one marked as the default. */
-function withADefaultFlowThatTakesAnIssue(yaml: string): string {
-  return yaml.replace(/^(\s+)default: true$/m, '$1default: true\n$1input: issue');
+/** The same flows, with `input: link` written into the one marked as the default. */
+function withADefaultFlowThatTakesALink(yaml: string): string {
+  return yaml.replace(/^(\s+)default: true$/m, '$1default: true\n$1input: link');
 }
 
 /** A file of `fixtures/flows`, as it is written. */

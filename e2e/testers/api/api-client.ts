@@ -11,8 +11,8 @@ import type {
   Flows,
   Handoff,
   History,
-  IssuePreview,
   KnownRepository,
+  LinkPreview,
   Models,
   Project,
   QueuedMessage,
@@ -109,9 +109,9 @@ export class ApiClient {
     return this.get('/api/models');
   }
 
-  /** Looks an issue up on GitHub, by number or link, to preview it before adding work. */
-  issue(reference: string | number): Promise<IssuePreview> {
-    return this.get(this.scoped(`/api/issue?ref=${encodeURIComponent(String(reference))}`));
+  /** What T-Flow makes of a link, before any work is started from it. */
+  link(url: string): Promise<LinkPreview> {
+    return this.get(this.scoped(`/api/link?url=${encodeURIComponent(url)}`));
   }
 
   /** The work of every repository: there is one board. */

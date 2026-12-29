@@ -70,45 +70,14 @@ test.describe('the project', () => {
 });
 
 test.describe('the checks at start-up', () => {
-  test('say that agents can run, that GitHub is signed in, that worktrees work, and the limit', async ({
-    api,
-  }) => {
+  test('say that agents can run, that worktrees work, and the limit', async ({ api }) => {
     const { checks } = await api.project();
 
-    expect(checks.map((made) => made.id)).toEqual(['agent', 'github', 'git', 'limit']);
+    expect(checks.map((made) => made.id)).toEqual(['agent', 'git', 'limit']);
     expect(checks.every((made) => made.ok)).toBe(true);
     expect(check(checks, 'agent')?.text).toBe('puppet agents, driven by tests');
-    expect(check(checks, 'github')?.text).toBe('gh signed in');
     expect(check(checks, 'git')?.text).toBe('git worktrees ready');
     expect(check(checks, 'limit')?.text).toBe('up to 4 agents at once');
-  });
-});
-
-test.describe('the checks, with GitHub signed out', () => {
-  test.use({ github: 'signed-out' });
-
-  test('say how to sign in, and T-Flow starts all the same', async ({ api }) => {
-    const { checks } = await api.project();
-
-    expect(check(checks, 'github')).toEqual({
-      id: 'github',
-      ok: false,
-      text: 'gh is not signed in: run gh auth login',
-    });
-  });
-});
-
-test.describe('the checks, with the GitHub CLI missing', () => {
-  test.use({ github: 'not-installed' });
-
-  test('say that issues cannot be read, and T-Flow starts all the same', async ({ api }) => {
-    const { checks } = await api.project();
-
-    expect(check(checks, 'github')).toEqual({
-      id: 'github',
-      ok: false,
-      text: 'gh not found: work can be described, but not taken from an issue',
-    });
   });
 });
 

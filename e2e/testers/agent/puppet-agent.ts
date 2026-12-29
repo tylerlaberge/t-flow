@@ -117,6 +117,11 @@ export class PuppetAgent {
     return this.act({ act: 'todos', items });
   }
 
+  /** Gives the work its title, as an agent does once it has read what the work is. */
+  names(title: string): Promise<void> {
+    return this.act({ act: 'name-work', title });
+  }
+
   /** Finishes its step by handing its work over, which ends its turn. */
   handsOver(handoff: HandoffInput): Promise<void> {
     return this.act({ act: 'hand-over', ...handoff });

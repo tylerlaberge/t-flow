@@ -23,10 +23,32 @@ test.use({ fromBefore: true, trusted: false, agentLimit: 2 });
 
 const cliEntry = fileURLToPath(new URL('../../../packages/server/bin/t-flow.js', import.meta.url));
 
+/** A piece of work as that version told it: with an issue or a pull request, and no list of links. */
+type WorkBefore = Omit<Work, 'source' | 'links' | 'flow'> & {
+  source: { kind: 'described' } | { kind: 'issue'; number: number; url: string };
+  pullRequest: null;
+  flow: Omit<Work['flow'], 'input'> & { input: 'issue' | 'description' };
+};
+
 /** What is true of a piece of work whether or not its agent has been picked up since. */
 function asItWas(work: Work): Partial<Work> {
-  const { resumed: _, live: __, ...kept } = work;
-  return kept;
+  const {
+    resumed: _,
+    live: __,
+    pullRequest: ___,
+    source,
+    flow,
+    ...kept
+  } = work as unknown as WorkBefore;
+  const input = flow.input === 'issue' ? ('link' as const) : flow.input;
+  if (source.kind === 'described') return { ...kept, source, links: [], flow: { ...flow, input } };
+  const { number, url } = source;
+  return {
+    ...kept,
+    source: { kind: 'link', url },
+    links: [{ url, kind: 'ticket', site: 'github', name: `#${number}` }],
+    flow: { ...flow, input },
+  };
 }
 
 /** Holds the board against what the version before answered, piece by piece and file by file. */
