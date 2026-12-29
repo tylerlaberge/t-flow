@@ -80,6 +80,9 @@ export interface StepProgress {
   step: string;
   by: Actor;
   state: StepState;
+  /** When it began and was completed in the current cycle. `null`: it has not. */
+  startedAt: string | null;
+  endedAt: string | null;
 }
 
 /** A model an agent can run with, as Claude Code offers it to the account that is signed in. */

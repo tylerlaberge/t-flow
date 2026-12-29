@@ -80,6 +80,17 @@ export class WorkDriver {
     return gates;
   }
 
+  /** Walks the work to its end, and returns every step it was on, with its state there, in order. */
+  async wayToDone(work: Pick<Work, 'id'>): Promise<Pick<Work, 'step' | 'state'>[]> {
+    const way: Pick<Work, 'step' | 'state'>[] = [];
+    let current = await this.api.work(work.id);
+    for (let moves = 0; moves < MOST_STEPS && current.state !== 'done'; moves += 1) {
+      way.push({ step: current.step, state: current.state });
+      current = await this.move(current);
+    }
+    return way;
+  }
+
   /** The state of each step of the work's current cycle, by the step's name. */
   async steps(work: Pick<Work, 'id'>): Promise<Record<string, StepState>> {
     const current = await this.api.work(work.id);

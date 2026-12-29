@@ -64,6 +64,12 @@ Given('an agent at work on {string}', async (world: TFlowWorld, title: string) =
   await added(world, title, 'working');
 });
 
+Given('work {string} whose agent is paused', async (world: TFlowWorld, title: string) => {
+  const { api } = await world.tFlow();
+  const { id } = await added(world, title, 'working');
+  expect(await api.pause(id)).toMatchObject({ state: 'paused' });
+});
+
 Given('work {string} that waits in the queue', async (world: TFlowWorld, title: string) => {
   await added(world, title, 'queued');
 });
