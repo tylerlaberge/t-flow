@@ -4,7 +4,7 @@ import type { TFlowWorld } from '../t-flow-world.js';
 
 // What an agent asked before the scenario begins, and what the human said to it.
 
-Given('the agent of {string} asked a question', async (world: TFlowWorld, title: string) => {
+Given('the agent of {string} asked/asks a question', async (world: TFlowWorld, title: string) => {
   const { api, agents } = await world.tFlow();
   const id = world.work.called(title);
   await agents.of({ id }).asks('Which key?', ['KMS', 'Vault']);
