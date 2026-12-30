@@ -6,6 +6,7 @@ export interface Row {
   /** Where the row is: `first-areas.md:12`. */
   at: string;
   file: string;
+  /** Empty in a row for a whole file, whose tests have no scenario for one reason. */
   test: string;
   /** Empty where no scenario covers the test. */
   feature: string;
@@ -16,21 +17,29 @@ const NOT_COVERED = 'Not covered: ';
 
 /**
  * The rows of every table. A heading names the file whose tests follow. A test that several scenarios
- * cover has a row for each, and its name in the first alone.
+ * cover has a row for each, and its name in the first alone. A table of files has one row for each.
  */
 export async function tables(folder: string): Promise<Row[]> {
   const rows: Row[] = [];
   for await (const name of glob('*.md', { cwd: folder })) {
     let file = '';
     let test = '';
+    let isOfFiles = false;
     const lines = (await readFile(join(folder, name), 'utf8')).split('\n');
     for (const [index, line] of lines.entries()) {
       if (line.startsWith('## ')) file = line.slice(3).trim();
       const cells = cellsOf(line);
-      if (cells === null || cells[0] === 'Test') continue;
-      const [first = '', feature = '', scenario = ''] = cells;
-      test = first || test;
-      rows.push({ at: `${name}:${index + 1}`, file, test, feature, scenario });
+      if (cells === null) continue;
+      const at = `${name}:${index + 1}`;
+      const [first = '', second = '', third = ''] = cells;
+      if (first === 'Test' || first === 'File') {
+        isOfFiles = first === 'File';
+      } else if (isOfFiles) {
+        rows.push({ at, file: first, test: '', feature: '', scenario: second });
+      } else {
+        test = first || test;
+        rows.push({ at, file, test, feature: second, scenario: third });
+      }
     }
   }
   return rows;

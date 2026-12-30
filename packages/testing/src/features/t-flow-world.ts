@@ -131,12 +131,14 @@ export class TFlowWorld extends QuickPickleWorld {
   its<Kept extends object>(kind: new (world: TFlowWorld) => Kept): Kept {
     const known = this.kept.get(kind);
     if (known instanceof kind) return known;
+    this.closing.goesOn();
     const made = new kind(this);
     this.kept.set(kind, made);
     return made;
   }
 
   private async make(): Promise<Repository> {
+    this.closing.goesOn();
     const project = await TempProject.create(this.options);
     await this.closing.add(() => project.remove());
     const server = new TFlowServer(project, this.options);

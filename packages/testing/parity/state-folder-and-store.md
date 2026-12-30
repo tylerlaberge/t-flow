@@ -3,7 +3,9 @@
 Which scenario covers each test of these files. A test that several scenarios cover has a row for each.
 
 Issue #27 takes away what T-Flow does for its earlier versions. The tests that are about that alone get no
-scenario: here they say so, and the files that hold nothing else are in no table.
+scenario: here they say so, and the files that hold nothing else are in `files-with-no-scenario.md`. The two
+tests of the ignore file also have git ignore the `state/` of such a version. That goes with #27 too, and no
+scenario has it.
 
 ## packages/server/test/board/large-board.integration.ts
 

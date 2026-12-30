@@ -32,8 +32,11 @@ export class BoardByItself {
   private readonly works = new Map<string, KeptWork>();
   private readonly marks = new Map<string, string>();
   private refused: Error | null = null;
+  private isUnexpected = false;
 
-  constructor(private readonly world: TFlowWorld) {}
+  constructor(private readonly world: TFlowWorld) {
+    void world.closing.add(() => this.endsAsExpected());
+  }
 
   disk(): Promise<Disk> {
     this.made ??= this.makeDisk();
@@ -235,21 +238,29 @@ export class BoardByItself {
 
   // What is refused
 
-  /** Tries something that T-Flow may refuse. Why it does is for the next step to say. */
+  /** Tries something that T-Flow may refuse. That it does is kept for the step that says so. */
   async tries(something: () => Promise<unknown>): Promise<void> {
+    this.endsAsExpected();
     this.refused = null;
     try {
       await something();
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       this.refused = error;
+      this.isUnexpected = true;
     }
   }
 
   /** Why the last thing was refused. */
   get refusal(): Error {
     if (this.refused === null) throw new Error('Nothing was refused.');
+    this.isUnexpected = false;
     return this.refused;
+  }
+
+  /** Throws the refusal that no step has asked about, if there is one. */
+  private endsAsExpected(): void {
+    if (this.isUnexpected) throw this.refused;
   }
 
   private async makeDisk(): Promise<Disk> {

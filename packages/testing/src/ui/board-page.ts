@@ -1,7 +1,25 @@
 import type { Locator, Page } from '@playwright/test';
 import { Timeline } from './timeline.js';
 
-export type BoardSection = 'Needs you' | 'In flight' | 'On hold' | 'Done today';
+const SECTIONS = ['Needs you', 'In flight', 'On hold', 'Done today'];
+
+const LINKS = ['Review', 'Answer', 'Mark done'];
+
+const ACTIONS = [
+  'Retry',
+  'Resume',
+  'Start now',
+  'Pause the agent',
+  'Pause the work',
+  'Message the agent',
+  'Trust…',
+];
+
+/** The name, if it is one of those there are. A misspelled one is never there, which a test may expect. */
+function oneOf(names: string[], name: string): string {
+  if (names.includes(name)) return name;
+  throw new Error(`The board has no "${name}". It has: ${names.join(', ')}.`);
+}
 
 /** One piece of work on the board: a row that reads, left to right, as a sentence. */
 export class BoardRow {
@@ -28,12 +46,18 @@ export class BoardRow {
 
   /** A link that opens the work where the human is needed: Review, Answer, Mark done. */
   open(name: string): Locator {
-    return this.row.getByRole('link', { name, exact: true });
+    return this.row.getByRole('link', { name: oneOf(LINKS, name), exact: true });
   }
 
   /** A button that acts from the row: Retry, Resume, Start now, Pause the agent, Pause the work, Trust…. */
   action(name: string): Locator {
-    return this.row.getByRole('button', { name, exact: true });
+    return this.row.getByRole('button', { name: oneOf(ACTIONS, name), exact: true });
+  }
+
+  /** Either of the two, for a test to which it is one what the human can do from the row. */
+  linkOrButton(name: string): Locator {
+    const named = { name: oneOf([...LINKS, ...ACTIONS], name), exact: true };
+    return this.row.getByRole('link', named).or(this.row.getByRole('button', named));
   }
 
   /**
@@ -134,11 +158,11 @@ export class BoardPage {
   constructor(private readonly page: Page) {}
 
   section(name: string): Locator {
-    return this.page.getByRole('region', { name });
+    return this.page.getByRole('region', { name: oneOf(SECTIONS, name) });
   }
 
   /** The heading of a section, which carries its count: "Needs you 02". */
-  heading(name: BoardSection): Locator {
+  heading(name: string): Locator {
     return this.section(name).getByRole('heading', { level: 2 });
   }
 
@@ -153,7 +177,7 @@ export class BoardPage {
   }
 
   /** Every row of a section, top to bottom. Read their titles with `toHaveText([...])`. */
-  titlesIn(section: BoardSection): Locator {
+  titlesIn(section: string): Locator {
     return this.section(section).getByRole('heading', { level: 3 });
   }
 

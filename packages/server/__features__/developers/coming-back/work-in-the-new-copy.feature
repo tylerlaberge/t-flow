@@ -33,6 +33,10 @@ Feature: In a new copy, work goes on from what was pushed, and says what is gone
       And it failed for this reason, with the worktree and the branch that it had:
         | Its worktree is gone: {worktree}.                                   |
         | The branch {branch} is gone too, so there is nothing to go on from. |
+      And the session ends with these lines:
+        | what                       |
+        | the human retried the work |
+        | the agent failed           |
       And the new copy has no worktrees, and only the branch "main"
 
     Scenario: Its branch was pushed, so a retry goes on from that, and its agent is told

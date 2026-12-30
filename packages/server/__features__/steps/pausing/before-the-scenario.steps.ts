@@ -1,6 +1,6 @@
+import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given } from 'quickpickle';
 import { expect } from 'vitest';
-import type { TFlowWorld } from '../t-flow-world.js';
 
 // What the human did to the agent of a piece of work before the scenario begins. "The work" is the one that
 // was spoken of last, whether an agent is at it or it waits for one.
