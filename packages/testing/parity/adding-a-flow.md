@@ -106,9 +106,6 @@ it. A test that several scenarios cover has a row for each.
 | --- | --- | --- |
 | what Claude is told of flows > names no agent and no skill of T-Flow’s: there is none for a step to use | server/agents/adding-a-flow/what-claude-is-told | No agent and no skill of T-Flow's is named: there is none for a step to use |
 | what Claude is told of flows > shows no flow with a review by an agent, which not every developer wants | server/agents/adding-a-flow/what-claude-is-told | No review by an agent is shown, which not every developer wants |
-| what Claude is told of flows > says which repository the person is in, in one line whatever that calls itself | server/agents/adding-a-flow/what-claude-is-told | By its name, for a flow that is to be for this repository alone |
-|  | server/agents/adding-a-flow/what-claude-is-told | Nothing is said of a repository when the human is in none |
-|  | server/agents/adding-a-flow/what-claude-is-told | In one short line, whatever a repository calls itself |
 | what Claude is told of flows > says to name an agent or a skill only when the description does | server/agents/adding-a-flow/what-claude-is-told | A step may name an agent or a skill only when the description does |
 
 ## packages/server/test/flows/flows-text.unit.ts

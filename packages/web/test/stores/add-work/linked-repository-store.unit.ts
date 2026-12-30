@@ -134,18 +134,6 @@ describe('the models and the branch that the form shows', () => {
 
 describe('the flow that a link was given to', () => {
   const forLinks = { ...quickFix, input: 'link' as const };
-  const inWords = { ...githubIssue, default: true, repositories: ['ledger'] };
-
-  test('stays the one that work follows, though another is the default where the issue is', async () => {
-    const flows = [inWords, forLinks] as never;
-    const { addWork, goesTo } = await given(undefined, undefined, { flows });
-
-    expect([goesTo(), addWork.flowChoice.flow?.id, addWork.input]).toEqual([
-      'ledger',
-      forLinks.id,
-      'link',
-    ]);
-  });
 
   test('is what counts: with a flow that takes words, the link says nothing of where work goes', async () => {
     const flows = [forLinks, { ...githubIssue, input: 'description' }] as never;
@@ -154,36 +142,6 @@ describe('the flow that a link was given to', () => {
     addWork.flowChoice.pick(githubIssue.id);
 
     expect([goesTo(), addWork.repositoryChoice.note]).toEqual(['switchyard', null]);
-  });
-});
-
-describe('the flow of the box that a link is typed in', () => {
-  test('counts, though another was picked before, for a repository that the work no longer goes to', async () => {
-    const words = { ...githubIssue, input: 'description' as const, repositories: ['switchyard'] };
-    const links = { ...quickFix, input: 'link' as const, repositories: ['ledger'] };
-    const { stores } = await openOver(
-      '/',
-      [switchyard, ledger],
-      {
-        [askedOf('ledger')]: {
-          ...previewOf(['switchyard']),
-          repository: { name: 'quietloop/switchyard', known: ['switchyard'] },
-        },
-      },
-      [words, links],
-    );
-    const { addWork } = stores;
-    addWork.open();
-    addWork.flowChoice.pick(words.id);
-    addWork.pickRepository('ledger');
-    expect(addWork.input).toBe('link');
-
-    addWork.writeLink(ISSUE);
-    await settle();
-
-    expect(addWork.repositoryChoice.note?.text).toBe(
-      '#12 is in quietloop/switchyard. The work goes to quietloop/ledger.',
-    );
   });
 });
 

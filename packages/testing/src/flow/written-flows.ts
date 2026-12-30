@@ -103,6 +103,12 @@ export const RETURNS_NOWHERE = `flows:
           - { by: human, name: Look it over }
 `;
 
+/** Not a flow T-Flow can run: it names the repositories that it is for, and a flow is for all of them. */
+export const NAMES_REPOSITORIES = BUG_FIX.replace(
+  '    input:',
+  '    repositories: [switchyard]\n    input:',
+);
+
 /** Not YAML at all. */
 export const NOT_YAML = 'flows: [';
 
