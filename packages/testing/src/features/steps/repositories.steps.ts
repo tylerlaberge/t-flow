@@ -18,6 +18,16 @@ Given('quietloop\\/ledger is on the board too, and not trusted yet', async (worl
   expect(ledger).toMatchObject({ name: 'quietloop/ledger', standing: 'not-trusted' });
 });
 
+Given(
+  'an agent at work on {string} in quietloop\\/ledger',
+  async (world: TFlowWorld, title: string) => {
+    const { project, works } = await world.its(Ledger).onTheBoard();
+    const work = await works.add(title);
+    expect(work).toMatchObject({ title, state: 'working', repository: project.id });
+    world.work.add(work);
+  },
+);
+
 Given('there is a branch {string} already', async (world: TFlowWorld, branch: string) => {
   const { project } = await world.repository();
   await project.git('branch', branch);

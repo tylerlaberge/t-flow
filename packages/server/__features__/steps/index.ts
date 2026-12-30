@@ -4,8 +4,9 @@ import { vi } from 'vitest';
 
 import.meta.glob('./**/*.steps.ts', { eager: true });
 
-// No feature starts the real Claude Code: whatever would, gets the one that a scenario plays. This has to be
-// here, where Vitest puts it before every import, those of the steps included.
+// Nothing that a step runs by itself starts the real Claude Code: it gets the one that a scenario plays. A
+// server that a scenario starts is another process, and says by itself which agents it runs. This has to be here,
+// where Vitest puts it before every import, those of the steps included.
 vi.mock('@anthropic-ai/claude-agent-sdk', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@anthropic-ai/claude-agent-sdk')>()),
   query: (await import('../fakes/claude-code.js')).query,
