@@ -99,10 +99,10 @@ export class ApiClient {
 
   /**
    * Has Claude write a flow from a description. Nothing is saved: the answer is a draft. Claude is
-   * told which repository it is asked from.
+   * told which repository it is asked from. `until` is aborted when whoever asked goes away.
    */
-  draftFlow(described: DescribedFlow): Promise<FlowDraft> {
-    return this.post(this.scoped('/api/flows/drafts'), described);
+  draftFlow(described: DescribedFlow, until?: AbortSignal): Promise<FlowDraft> {
+    return this.request('POST', this.scoped('/api/flows/drafts'), described, until);
   }
 
   /** Adds a drafted flow to the flows file. The answer is the flow as the file now has it. */
@@ -292,9 +292,15 @@ export class ApiClient {
     return this.read(await this.fetch(path, { method: 'POST', body: form }));
   }
 
-  private async request<Body>(method: string, path: string, body?: unknown): Promise<Body> {
+  private async request<Body>(
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<Body> {
     const response = await this.fetch(path, {
       method,
+      signal,
       headers: body === undefined ? {} : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

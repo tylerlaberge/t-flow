@@ -51,4 +51,24 @@ export class FlowsPage {
   step(flowName: string, stepName: string): Locator {
     return this.flow(flowName).getByRole('row').filter({ hasText: stepName });
   }
+
+  /**
+   * The table of a flow as it reads: its header, then a row for each step, each cell as its words. A
+   * stage stands in the row of its first step alone, so its cell is empty in the rows below.
+   */
+  table(flowName: string): Promise<string[][]> {
+    return this.flow(flowName)
+      .getByRole('table')
+      .evaluate((table) => {
+        const wordsOf = (part: Node): string =>
+          part instanceof Text
+            ? part.data
+            : [...part.childNodes].map(wordsOf).filter(Boolean).join(' ');
+        const rows = [...table.querySelectorAll('tr')].map((row) =>
+          [...row.children].map((cell) => wordsOf(cell).replace(/\s+/g, ' ').trim()),
+        );
+        const width = rows[0]?.length ?? 0;
+        return rows.map((row) => [...Array(width - row.length).fill(''), ...row]);
+      });
+  }
 }
