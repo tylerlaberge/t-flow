@@ -114,6 +114,7 @@ export class TFlowServer {
   private address: string | undefined;
   private addressWithKey: string | undefined;
   private log = '';
+  private isShutDown = false;
 
   private readonly options: StartOptions;
 
@@ -169,6 +170,7 @@ export class TFlowServer {
 
   /** Starts in the same way, and leaves it to the app to ask whether the developer trusts the repository. */
   async startAndAsk(): Promise<void> {
+    if (this.isShutDown) throw new Error('The test is over, so its server starts no more.');
     const port = this.address ? new URL(this.address).port : '0';
     const typed = ['start', '--port', port];
     if (!this.options.opensBrowser) typed.push('--no-open');
@@ -211,8 +213,12 @@ export class TFlowServer {
     await this.start();
   }
 
-  /** The end of a test: a clean stop, so that agents end with their server, then a kill if it lingers. */
+  /**
+   * The end of a test: a clean stop, so that agents end with their server, then a kill if it lingers. It
+   * starts no more, though a step that ran out of time may still be about to restart it.
+   */
   async shutDown(): Promise<void> {
+    this.isShutDown = true;
     const child = this.process;
     if (!child || hasEnded(child)) return;
     child.kill('SIGTERM');

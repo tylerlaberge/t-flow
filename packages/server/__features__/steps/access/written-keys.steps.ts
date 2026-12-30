@@ -84,6 +84,7 @@ When('a browser shows T-Flow on port {int} no cookies', (world: TFlowWorld, port
   world.its(Written).shown = new KeyCookie(port).shownIn(undefined);
 });
 
+/** No words are no key, which is not the same as an empty one. */
 Then('these are taken for keys, in this order: {string}', (world: TFlowWorld, keys: string) => {
-  expect(world.its(Written).shown?.join(', ')).toBe(keys);
+  expect(world.its(Written).shown).toEqual(keys === '' ? [] : keys.split(', '));
 });

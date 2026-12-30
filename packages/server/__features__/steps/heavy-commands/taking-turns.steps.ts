@@ -10,6 +10,8 @@ const PATIENT = { timeout: 10_000 };
 
 /** The files of a worktree by which a scenario knows what a shell there did. */
 const SAID = 'said.txt';
+const OUTPUT = 'output.txt';
+const ERRORS = 'errors.txt';
 const PID = 'waiting.pid';
 
 async function agentOf(world: TFlowWorld, title: string) {
@@ -42,6 +44,14 @@ Given(
   async (world: TFlowWorld, title: string, command: string) => {
     const agent = await agentOf(world, title);
     await agent.shell(`${command} > ${SAID} 2>&1; echo "exit $?" >> ${SAID}`);
+  },
+);
+
+/** As one does who wants the output alone: to read it later, or to give it to another program. */
+When(
+  'the agent of {string} starts {string}, and keeps its output in one file and its errors in another',
+  async (world: TFlowWorld, title: string, command: string) => {
+    await (await agentOf(world, title)).shell(`${command} > ${OUTPUT} 2> ${ERRORS}`);
   },
 );
 
@@ -154,6 +164,16 @@ Then(
   'the agent of {string} reads this, and nothing else:',
   async (world: TFlowWorld, title: string, text: DocString) => {
     await expect.poll(() => written(world, title, SAID), PATIENT).toBe(`${text}\n`);
+  },
+);
+
+/** The output is looked at once the errors are there. */
+Then(
+  'the errors of {string} say this, and its output says nothing:',
+  async (world: TFlowWorld, title: string, text: DocString) => {
+    await expect.poll(() => written(world, title, ERRORS), PATIENT).toBe(`${text}\n`);
+    const { works } = await world.tFlow();
+    expect(await works.file({ id: world.work.called(title) }, OUTPUT)).toBe('');
   },
 );
 

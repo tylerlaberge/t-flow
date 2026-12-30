@@ -24,3 +24,11 @@ Feature: To an agent, a heavy command is as if it had run directly
       """
       T-Flow: waiting for a turn to run "check all types" (1 of 1 running).
       """
+
+  Scenario: That it waits is no part of its output, which an agent may keep or hand on
+    Given an agent at work on "CSV export for the delivery log"
+    When the agent of "CSV export for the delivery log" starts "check all types", and keeps its output in one file and its errors in another
+    Then the errors of "CSV export for the delivery log" say this, and its output says nothing:
+      """
+      T-Flow: waiting for a turn to run "check all types" (1 of 1 running).
+      """

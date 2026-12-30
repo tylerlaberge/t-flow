@@ -86,7 +86,8 @@ Feature: The human asks for changes at a gate
 ## Writing a step
 
 Steps are in `packages/<package>/__features__/steps/<subject>/<name>.steps.ts`. One that both packages use
-is in `src/features/steps/<subject>.steps.ts` here. They are found there by themselves.
+is in `src/features/steps/<subject>.steps.ts` here, and beside it the others that say the same of another
+case, whoever uses them. They are found there by themselves.
 
 - **A step checks everything its words say, and its words say everything it checks.** This is the one rule
   that nothing but a reader enforces. A step that checks less than it says has the human approve what is
@@ -97,7 +98,8 @@ is in `src/features/steps/<subject>.steps.ts` here. They are found there by them
 - **What one subject keeps between its steps is a class,** and `world.its(TheClass)` is the one of this
   scenario. It is made with the world when first asked for.
 - **What it starts, it closes:** `world.closing.add(() => server.stop())`, right after the start. That runs
-  however the scenario ends, a step that ran out of time included.
+  however the scenario ends, a step that ran out of time included. What such a step starts later is closed at
+  once, and the step ends there.
 - **No sleep, and no `if` that lets a case go by.** Wait for the thing itself, with `expect.poll` or with
   Playwright's `expect`, which waits by itself. A page is asked with Playwright's, all else with Vitest's.
 - **How it is done is in the harness,** in methods named for what a user does. A step calls them.
@@ -154,9 +156,8 @@ the plugin would install Playwright and QuickPickle for whoever uses T-Flow.
 
 They stay beside the features until they are deleted, all at once. Until then `parity/` has a table for
 each area: which scenario covers each of them. `npm run parity` fails when a table names a test or a
-scenario that is not there, or leaves out a test of a file that it has. With `-- --all` it lists every
-test that is in no table. A test that no scenario covers is in the table with the reason:
-`| the test's name |  | Not covered: the reason |`.
+scenario that is not there, and when a test is in no table. A test that no scenario covers is in the table
+with the reason: `| the test's name |  | Not covered: the reason |`.
 
 A test's file may lead here: `e2e/testers` and the `test/fakes` of a package hold one line for each file
 that the old tests import and that is here or in `__features__/fakes` now.

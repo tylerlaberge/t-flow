@@ -16,7 +16,7 @@ Feature: What Claude Code tells of a turn is read one message after the other
       | the call ended        | exit 0                                                                                                                                                                                              |
       | the agent thought     | The file is written and checked, so the next step is the handover. The system says the step ends only with a hand_over call, so I'll make that call now.                                            |
       | the agent said        | I created `hello.txt` in the working directory with exactly the word `hello` and no trailing newline. I printed the file to confirm its contents, then handed the step over as "hello.txt written". |
-      | the turn ended        | no failure                                                                                                                                                                                          |
+      | the turn ended        | no failure, no limit, 0 messages answered                                                                                                                                                           |
 
   Scenario: The call that hands over is not shown as a call, but T-Flow knows that it was made
     When T-Flow reads them

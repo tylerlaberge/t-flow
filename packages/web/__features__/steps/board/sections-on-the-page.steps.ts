@@ -12,6 +12,12 @@ Given('work {string} that was finished', async (world: TFlowWorld, title: string
   world.work.add(work);
 });
 
+/** The one that was spoken of last, whatever its flow asks of its agent and of the human. */
+Given('the work was finished', async (world: TFlowWorld) => {
+  const { works } = await world.tFlow();
+  expectThat(await works.finish(world.work)).toMatchObject({ state: 'done' });
+});
+
 When('the work {string} is added', async (world: TFlowWorld, title: string) => {
   const { works } = await world.tFlow();
   world.work.add(await works.add(title));

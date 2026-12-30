@@ -27,7 +27,10 @@ function scenarioOf(child: Child): Scenario[] {
   return child.scenario ? [child.scenario] : [];
 }
 
-/** An outline goes by its own name, which stands for all of its examples, and by that of each example. */
+/**
+ * An outline goes by its own name, which stands for all of its examples, and by that of each example. One
+ * that has no example is never run, so it is no scenario.
+ */
 function namesOf({ name, examples }: Scenario): string[] {
   const each = examples.flatMap(({ tableHeader, tableBody }) =>
     tableBody.map((row) =>
@@ -37,5 +40,5 @@ function namesOf({ name, examples }: Scenario): string[] {
       ),
     ),
   );
-  return [name, ...each];
+  return examples.length > 0 && each.length === 0 ? [] : [name, ...each];
 }
