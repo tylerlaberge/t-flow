@@ -284,7 +284,7 @@ npm run build                          # the features and the end-to-end tests r
 npm run features                       # all; -w @t-flow/server -- cycles for those with that in their path
 npm run parity                         # whether each test from before is covered as its table says
 npm run e2e:api -w @t-flow/e2e         # or e2e:ui; add -- test/api/cycles.e2e.ts for one file
-npm run e2e:live -w @t-flow/e2e        # a real agent on a cheap model: a few cents
+npm run e2e:live                       # a real agent on a cheap model, by the features and the tests from before
 npm test -w @t-flow/server             # unit tests from before the features; also -w @t-flow/web
 npx biome check --write .
 claude plugin validate .

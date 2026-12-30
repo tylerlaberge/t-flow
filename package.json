@@ -21,6 +21,7 @@
     "features": "npm run features --workspaces --if-present",
     "parity": "node packages/testing/parity/check.ts",
     "e2e": "npm run e2e --workspace @t-flow/e2e",
+    "e2e:live": "npm run e2e:live --workspace @t-flow/e2e && npm run features:live --workspace @t-flow/server",
     "check": "npm run lint && npm run typecheck && npm run build && npm run test && npm run features && npm run e2e"
   },
   "devDependencies": {
