@@ -14,7 +14,7 @@ export interface FlowSketch {
   /** What the file has it under. */
   id: string;
   name: string;
-  /** The lines the flow has besides its name and its stages: `input`, `repositories`, `default`. */
+  /** The lines the flow has besides its name and its stages: `input`, `default`. */
   lines: Record<string, string>;
   steps: StepSketch[];
 }
@@ -51,9 +51,8 @@ function lineOf({ step, by, guidance, returnsTo }: StepSketch): string {
   return `{ ${parts.join(', ')} }`;
 }
 
-/** A value as the file has it: a list for `repositories`, `true` for a flow that is marked `default`. */
+/** A value as the file has it: `true` for a flow that is marked `default`. */
 function asWritten(key: string, value: string): string {
-  if (key === 'repositories') return `[${value}]`;
   if (key === 'default') return value === 'yes' ? 'true' : value;
   return quoted(value);
 }

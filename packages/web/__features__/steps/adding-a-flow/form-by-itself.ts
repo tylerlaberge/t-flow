@@ -29,7 +29,6 @@ export class FormByItself {
   private readonly server = new SlowServer();
   readonly form = new AddFlowStore(this.server, {
     link: { canAct: true },
-    here: { naming: null },
     models: { nameOf: (model) => model },
   });
   private asked: Promise<void> | null = null;

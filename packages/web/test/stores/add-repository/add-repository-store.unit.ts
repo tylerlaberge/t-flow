@@ -80,7 +80,7 @@ describe('a repository that was added', () => {
   });
 
   test('is told of no flow that is missing: the form and the board say so themselves', async () => {
-    const line = 'No flow is for this repository yet: add one on the Flows page of the app.';
+    const line = 'No flows yet: add one on the Flows page of the app.';
     const { stores } = await opened({
       [ADDED]: { repository: ledger, told: [line], lacks: [line] },
     });

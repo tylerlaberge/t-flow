@@ -37,7 +37,6 @@ Then('T-Flow has these flows, in this order:', async (world: TFlowWorld, table: 
         flow: flow.name,
         input: flow.input,
         default: flow.default ? 'yes' : null,
-        'only for': flow.repositories?.join(', ') ?? null,
         stages: flow.stages.map((stage) => stage.name).join(', '),
       }),
     ),

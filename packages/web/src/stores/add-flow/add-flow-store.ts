@@ -5,7 +5,6 @@ import type { TFlowApi } from '../../services/api/t-flow-api';
 import { FlowDrawing } from '../flows/flow-drawing';
 import type { LinkStore } from '../link/link-store';
 import type { ModelsStore } from '../models/models-store';
-import type { HereStore } from '../repositories/here-store';
 import { FLOW_EXAMPLES, type FlowExample } from './flow-examples';
 
 /** The most the server takes of a description, or of what to change. */
@@ -20,7 +19,6 @@ export interface AddFlowProblem {
 interface AddFlowStores {
   link: Pick<LinkStore, 'canAct'>;
   models: Pick<ModelsStore, 'nameOf'>;
-  here: Pick<HereStore, 'naming'>;
 }
 
 /**
@@ -169,7 +167,7 @@ export class AddFlowStore {
     this.asking = asking;
     this.problem = null;
     try {
-      const draft = await this.api.draftFlow(described, asking.signal, this.stores.here.naming);
+      const draft = await this.api.draftFlow(described, asking.signal);
       if (!asking.signal.aborted) this.take(draft);
     } catch (error) {
       if (!asking.signal.aborted) this.wentWrong(error);

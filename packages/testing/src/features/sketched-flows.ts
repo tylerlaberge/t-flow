@@ -28,7 +28,6 @@ export class SketchedFlows {
   async lineOf(name: string, line: string): Promise<string> {
     const { api } = await this.world.tFlow();
     const flow = (await api.flows()).flows.find((one) => one.name === name);
-    const said = new Map<string, unknown>(Object.entries(flow ?? {})).get(line);
-    return Array.isArray(said) ? said.join(', ') : String(said);
+    return String(new Map<string, unknown>(Object.entries(flow ?? {})).get(line));
   }
 }

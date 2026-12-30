@@ -29,14 +29,10 @@ rules of the file, and one that breaks a rule goes back to Claude with every pro
 stored nowhere: the human sees it, and only `FlowsFile.add` saves it. `FlowsText` puts it in as
 text, because the file is the developer's, comments and all.
 
-**A flow may be for some repositories alone.** It names them in `repositories`, and `flowIsFor`, in
-the contract, is the one rule for the server and the app: the whole name or its last part, in any
-case. Where the default is not for a repository, work there follows the first flow that is
-(`FlowsFile.pick`, `FlowsStore.followedIn`). A flow's repositories decide what is offered and are no
-safeguard: a repository is called what its remote says, and whoever made it chose that. One that
-calls itself `quietloop/switchyard` is offered that flow, and no more. Claude is told the name when
-it writes a flow, in one line, and only of a repository that is trusted. Work keeps the flow it was
-added with, whatever is named later.
+**Every flow is for every repository.** There is one set of flows with one default, and which repository
+work is in, or the app was opened in, changes nothing about them: in the Add work form a link may say
+where the work goes, and never which flow it follows. Claude is told nothing of a repository when it
+writes a flow. Work keeps the flow it was added with, whatever becomes of the file.
 
 **The nearest model wins.** The one picked for the work, its flow's, the settings', then Claude
 Code's own default: `ModelChoice` decides it, for the agent and for what the app says. The model a

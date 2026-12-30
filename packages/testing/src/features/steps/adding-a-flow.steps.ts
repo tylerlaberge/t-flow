@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import {
   BUG_FIX,
   BUG_FIX_WITH_A_GATE_ON_THE_TEST,
+  NAMES_REPOSITORIES,
   NOT_YAML,
   RETURNS_NOWHERE,
   SPIKE,
@@ -52,6 +53,11 @@ Given(
   'Claude will answer with a flow that sends changes to a stage it does not have',
   (world: TFlowWorld) => answers(world, RETURNS_NOWHERE),
 );
+
+Given('Claude will answer with a flow that names repositories', (world: TFlowWorld) => {
+  expect(NAMES_REPOSITORIES).toContain('\n    repositories: [switchyard]\n');
+  return answers(world, NAMES_REPOSITORIES);
+});
 
 Given('Claude will answer with two flows', (world: TFlowWorld) => answers(world, TWO_FLOWS));
 

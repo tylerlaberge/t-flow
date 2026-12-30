@@ -24,17 +24,12 @@ export interface Flow {
   id: string;
   name: string;
   description: string;
-  /**
-   * Whether new work follows it unless another is picked. In a repository that it is not for, that is the
-   * first flow which is.
-   */
+  /** Whether new work follows it unless another is picked. Where there are flows, one of them is. */
   default: boolean;
   /** What its work is given as when it is added. */
   input: FlowInput;
   /** The model its work runs with, as the file writes it: `haiku`. `null`: the flow names none. */
   model: string | null;
-  /** The repositories it is for, as the file names them: `switchyard`. `null`: every one. */
-  repositories: string[] | null;
   stages: Stage[];
 }
 

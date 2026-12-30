@@ -20,13 +20,9 @@ export const FLOWS_MANUAL = `# Your flows, for every repository: the stages a pi
 # model names the model the agents of a flow run with, such as opus or claude-opus-5-6. A flow
 # that names none runs with the default. A model picked when work is added goes before both.
 #
-# repositories names those a flow is for, by the name each has on GitHub or by the last part of it:
-#   repositories: [switchyard, quietloop/ledger]
-# The flow is offered for work there and nowhere else. A flow that names none is for every repository.
-#
 # changes_return_to names the stage a request for changes sends the work back to. Set it on the
 # flow for every gate, or on one step for that gate alone. "none": that step never goes back.
 #
 # The flow marked "default: true" is the one new work follows unless you pick another. With none
-# marked, or in a repository that it is not for, it is the first that is for the repository.
+# marked, it is the first.
 `;

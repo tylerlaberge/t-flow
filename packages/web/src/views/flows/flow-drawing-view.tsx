@@ -14,16 +14,14 @@ interface FlowDrawingProps {
   mark?: ReactNode;
   /** What is said after its shape in the same line. */
   more?: string;
-  /** What to say of the repositories it names, besides which they are. */
-  ofRepositories?: string | null;
   /** Whether it says which shape is whose. */
   explainsShapes: boolean;
 }
 
 /** A flow: its name and shape in a line, its timeline with a legend, and its steps in a table. */
 export const FlowDrawingView = observer(function FlowDrawingView(props: FlowDrawingProps) {
-  const { drawing, nameId, mark, more, ofRepositories, explainsShapes } = props;
-  const { takes, runsWith, onlyFor, returns } = drawing;
+  const { drawing, nameId, mark, more, explainsShapes } = props;
+  const { takes, runsWith, returns } = drawing;
   return (
     <>
       <header className="tf-flow__head">
@@ -40,15 +38,6 @@ export const FlowDrawingView = observer(function FlowDrawingView(props: FlowDraw
           {takes.words}
           {runsWith && <span>· {runsWith}</span>}
         </p>
-        {onlyFor && (
-          <p className="tf-flow__takes">
-            <Icon name="folder" size="sm" />
-            <span>
-              {onlyFor}
-              {ofRepositories && <span className="tf-flow__unknown"> · {ofRepositories}</span>}
-            </span>
-          </p>
-        )}
       </header>
       <div className="tf-flow__map">
         <TimelineView timeline={drawing.timeline} size="large" headingLevel={3} />

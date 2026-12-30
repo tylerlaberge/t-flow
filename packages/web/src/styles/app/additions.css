@@ -762,10 +762,6 @@
   color: var(--tf-fg-2);
 }
 
-.tf-flow__unknown {
-  color: var(--tf-you);
-}
-
 /* A button that is off stays so under the pointer, and a box that is off looks it. */
 .tf-btn--chrome[disabled]:hover {
   color: var(--tf-fg-3);

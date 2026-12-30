@@ -1,7 +1,7 @@
 # Flows
 
-Which scenario covers each test of these twelve files: the flows file, what a flow takes, which repositories
-it is for, and the app without any flow. A test that several scenarios cover has a row for each.
+Which scenario covers each test of these eight files: the flows file, what a flow takes, and the app without
+any flow. A test that several scenarios cover has a row for each.
 
 ## e2e/test/api/flows.e2e.ts
 
@@ -59,40 +59,6 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | a flow that names no input > takes work described in words | server/developers/flows/what-work-is-given-as | "Chore" takes a description |
 | a flow that names no input > refuses a link | server/developers/flows/what-work-is-given-as | "Chore" takes no link |
 
-## e2e/test/api/flow-repositories.e2e.ts
-
-| Test | Feature | Scenario |
-| --- | --- | --- |
-| the repositories a flow is for > are the ones it names, and every one when it names none | server/developers/flows/names-of-repositories | T-Flow says of each flow which repositories it is for, and of one that names none, nothing |
-| the repositories a flow is for > no name in the list makes the file invalid, and the problem says what to write | server/developers/flows/names-of-repositories | The names are a list, with one at least: a list of none is a problem |
-| the repositories a flow is for > a name that is not in a list makes the file invalid, and the problem says what to write | server/developers/flows/names-of-repositories | The names are a list, with one at least: a name without a list is a problem |
-| the repositories a flow is for > an address in place of a name makes the file invalid, and the problem says what to write | server/developers/flows/names-of-repositories | Addresses, paths and numbers are none: each is a problem that says where it is and what to write |
-| a flow that names its repositories > is followed by work in the one it names, as switchyard | server/developers/flows/flows-for-some-repositories | Work follows a flow that names its repository as "switchyard" |
-| a flow that names its repositories > is followed by work in the one it names, as quietloop/switchyard | server/developers/flows/flows-for-some-repositories | Work follows a flow that names its repository as "quietloop/switchyard" |
-| a flow that names its repositories > is followed by work in the one it names, as QuietLoop/Switchyard | server/developers/flows/flows-for-some-repositories | Work follows a flow that names its repository as "QuietLoop/Switchyard" |
-| a flow that names its repositories > is refused for work in any other, with what it is for, and nothing is made | server/developers/flows/flows-for-some-repositories | Work on a flow for another repository is refused, and nothing is made of it |
-| a flow that names its repositories > is not for a repository that has only a part of the name, or another owner | server/developers/flows/flows-for-some-repositories | Work on a flow for a part of its name is refused, and nothing is made of it |
-|  | server/developers/flows/flows-for-some-repositories | Work on a flow for the switchyard of somebody is refused, and nothing is made of it |
-| the flow that work follows when it names none > is the default, where that is for the repository | server/developers/flows/flows-for-some-repositories | It follows the default, where that is for it |
-| the flow that work follows when it names none > is else the first in the file that is for the repository | server/developers/flows/flows-for-some-repositories | It follows else the first that is, in the file |
-| the flow that work follows when it names none > is none where no flow is for the repository: work is refused, and start says so | server/developers/flows/flows-for-some-repositories | Where no flow is for the repository, work is refused |
-|  | server/developers/flows/flows-for-some-repositories | T-Flow says so as it starts there |
-| two repositories on the board > have flows and a default of their own, out of the one file | server/developers/flows/flows-for-some-repositories | Work in "\<repository>" that names no flow follows "\<flow>" |
-|  | server/developers/flows/flows-for-some-repositories | The flow of one is refused in the other |
-| a flow that Claude writes > names a repository only when you say so: Claude is told how, and which one you are in | server/agents/flows/repositories-told-to-claude | How a flow names repositories, only when to do so, and which one the human is in |
-| a flow that Claude writes > is told of the repository you ask from, where there are several | server/agents/flows/repositories-told-to-claude | Where there are several, Claude is told of that one |
-| a flow that Claude writes > keeps the repositories it names, in the draft and in the file | server/developers/flows/adding-to-the-file | The draft says so before it is added |
-|  | server/developers/flows/adding-to-the-file | So does the flow, once it is added |
-
-## e2e/test/api/flow-repositories-later.e2e.ts
-
-| Test | Feature | Scenario |
-| --- | --- | --- |
-| work goes on with its flow when that is for another repository from then on | server/developers/flows/flows-for-some-repositories | New work is refused by a flow that is for another repository from then on |
-|  | server/developers/flows/flows-for-some-repositories | Work that is on it goes on to its end, through a restart and a request for changes |
-| a repository that is not trusted yet is not named to Claude: somebody else may have chosen the name | server/agents/flows/repositories-told-to-claude | One that the human does not trust yet is not named: somebody else may have chosen its name |
-|  | server/agents/flows/repositories-told-to-claude | Where there are several, Claude is told of that one |
-
 ## e2e/test/ui/flows.e2e.ts
 
 | Test | Feature | Scenario |
@@ -131,20 +97,6 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | changing the flow in the form > Start work goes by the box in view, not by one filled in before | web/developers/flows/what-the-form-asks-for | Work cannot start while the box in view is empty |
 | the Flows view > says what each flow takes | web/developers/flows/the-flows-view | Of "\<flow>" it says what it is for, and what its work is given as |
 
-## e2e/test/ui/flow-repositories.e2e.ts
-
-| Test | Feature | Scenario |
-| --- | --- | --- |
-| the Flows view > shows every flow, and which repositories it is for when it names any | web/developers/flows/flows-for-some-repositories | It names the repositories of a flow that is for some alone |
-| the Flows view > says when T-Flow knows no repository of a name, which may be misspelled or still to come | web/developers/flows/flows-for-some-repositories | It says when T-Flow knows no repository of a name: it may be misspelled, or still to come |
-| the Add work form > offers the flows for the repository, with the first of them picked if the default is not | web/developers/flows/flows-for-some-repositories | The first of them is picked where the default is not for the repository |
-| the Add work form > offers others when you pick another repository, and work follows the one shown | web/developers/flows/flows-for-some-repositories | Another repository has others |
-|  | web/developers/flows/flows-for-some-repositories | The work follows the flow that is shown, in the repository that was picked |
-| the Add work form > says so when no flow is for the repository you pick, and starts nothing | web/developers/flows/flows-for-some-repositories | The Add work form says so of the repository that is picked |
-| the empty board > draws the flow that work here would follow | web/developers/flows/flows-for-some-repositories | The empty board draws the flow that work here would follow |
-| the empty board > says that no flow is for this repository, and offers to add one, as when there is none at all | web/developers/flows/flows-for-some-repositories | The empty board says so, and offers to add one, as when there is none at all |
-| a flow that Claude wrote for one repository > says so before it is added | web/developers/flows/flows-for-some-repositories | A flow that Claude wrote for one repository says so before it is added |
-
 ## e2e/test/ui/no-flows.e2e.ts
 
 | Test | Feature | Scenario |
@@ -170,19 +122,6 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | moving through a flow > nothing comes after the last step | server/developers/flows/the-way-through-a-flow | Nothing comes after the last step |
 | moving through a flow > a request for changes leads to the first step of the stage the gate names | server/developers/flows/the-way-through-a-flow | A request for changes leads to the first step of the stage that the gate names |
 | moving through a flow > a step that never goes back leads nowhere | server/developers/flows/the-way-through-a-flow | No request for changes leads anywhere from \<where> |
-
-## packages/server/test/flows/flow-is-for.unit.ts
-
-| Test | Feature | Scenario |
-| --- | --- | --- |
-| a flow and a repository > go together when the flow names it whole, or by the last part, in any case | server/developers/flows/names-of-repositories | "\<named>" names quietloop/switchyard |
-| a flow and a repository > do not when it names a part of the name, another owner, or more than there is | server/developers/flows/names-of-repositories | "\<named>" does not name quietloop/switchyard: it is \<what> |
-|  | server/developers/flows/names-of-repositories | A repository with no remote goes by the name of its folder: "\<named>" names \<which> |
-| a flow and a repository > always do when it names none | server/developers/flows/names-of-repositories | A flow that names none is for every repository |
-| a flow and a repository > are compared by their letters, however a disk writes these | server/developers/flows/names-of-repositories | A name is compared by its letters, however a disk writes them |
-| the repositories a flow may name > are names as GitHub gives them, and as folders have them | server/developers/flows/names-of-repositories | These are names |
-| the repositories a flow may name > are no addresses, paths or numbers: the problem says where, and what to write | server/developers/flows/names-of-repositories | Addresses, paths and numbers are none: each is a problem that says where it is and what to write |
-| work that was added before flows named repositories follows one that is for every one | server/developers/flows/names-of-repositories | So is the flow of work that was added before a flow could name any |
 
 ## packages/server/test/flows/flows-file.integration.ts
 
