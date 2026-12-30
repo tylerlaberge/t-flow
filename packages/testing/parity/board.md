@@ -186,7 +186,7 @@ missing or misspelled.
 |  | web/developers/questions/question-in-the-session | The box under the session is there to answer |
 |  | web/developers/questions/question-in-the-session | The head of the page says so, and the line over the session, the timeline and the list of all work |
 | the Flows view, drawn > sums up each flow and tables its steps | web/developers/flows/a-flow-drawn | Its shape is summed up in a line |
-|  | web/developers/flows/the-flows-view | It says how much work is on each flow now |
+|  | web/developers/flows/the-flows-view | It says how much work is on each flow now, and does not count what is finished |
 |  | web/developers/flows/a-flow-drawn | Where every gate sends work back to one stage, a line says so |
 |  | web/developers/flows/a-flow-drawn | The row of the gate "\<gate>" says "\<where>" |
 |  | web/developers/flows/a-flow-drawn | The drawing has its stages, and its steps with who does each |

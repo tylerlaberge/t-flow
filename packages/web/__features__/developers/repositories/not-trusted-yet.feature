@@ -57,7 +57,8 @@ Feature: A repository that is not trusted yet can wait, while there is another
     Scenario: Its work goes on once the human trusts it
       When the human presses "Trust…" on the row "Round half to even in the trial balance"
       And the human answers that they trust the repository
-      Then "In flight" has the row "Round half to even in the trial balance", which says "Agent"
+      Then the question of trust is shut
+      And "In flight" has the row "Round half to even in the trial balance", which says "Agent"
       And the row "Round half to even in the trial balance" contains the words "Resumed"
       And "Needs you" has the row "Close November", which says "You"
       And the pill in the top bar says "1 needs you"
