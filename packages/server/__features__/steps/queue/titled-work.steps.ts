@@ -1,4 +1,3 @@
-import { Ledger } from '@t-flow/testing/features/ledger';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
@@ -22,16 +21,6 @@ Given('work {string} that is done', async (world: TFlowWorld, title: string) => 
   expect(work).toMatchObject({ title, state: 'done' });
   world.work.add(work);
 });
-
-Given(
-  'an agent at work on {string} in quietloop\\/ledger',
-  async (world: TFlowWorld, title: string) => {
-    const { project, works } = await world.its(Ledger).onTheBoard();
-    const work = await works.add(title);
-    expect(work).toMatchObject({ title, state: 'working', repository: project.id });
-    world.work.add(work);
-  },
-);
 
 // What the human does to it. It may be refused, and what comes of it is for the steps after it to say.
 

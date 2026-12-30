@@ -41,10 +41,6 @@ Given(
   },
 );
 
-Given('the human does not trust the repository yet', (world: TFlowWorld) => {
-  world.startsWith({ trusts: false });
-});
-
 When('the human adds the draft', (world: TFlowWorld) => adds(world));
 When('the human adds the flow "Bug fix"', (world: TFlowWorld) => adds(world, BUG_FIX));
 When('the human adds a flow whose stage has no steps', (world: TFlowWorld) =>

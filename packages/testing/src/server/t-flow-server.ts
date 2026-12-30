@@ -165,6 +165,13 @@ export class TFlowServer {
 
   /** Starts on any free port the first time, and on the same one after that, as a developer's would. */
   async start(): Promise<void> {
+    await this.startAndAsk();
+    const { id } = this.place;
+    if (this.options.trusts && id !== null) await new ApiClient(this).in(id).trust();
+  }
+
+  /** Starts in the same way, and leaves it to the app to ask whether the developer trusts the repository. */
+  async startAndAsk(): Promise<void> {
     const port = this.address ? new URL(this.address).port : '0';
     const typed = ['start', '--port', port];
     if (!this.options.opensBrowser) typed.push('--no-open');
@@ -176,8 +183,6 @@ export class TFlowServer {
     });
     this.process = child;
     [this.address, this.addressWithKey] = await this.waitUntilListening(child);
-    const { id } = this.place;
-    if (this.options.trusts && id !== null) await new ApiClient(this).in(id).trust();
   }
 
   /** A clean stop: the server is asked to end, and ends. */
