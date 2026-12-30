@@ -10,8 +10,9 @@ Feature: T-Flow says which repository of the board a new copy may be
 
     Scenario: One that they did not trust may be a stranger's, and is not named
       Given a repository in "mine/switchyard" that the human trusts
-      And a stranger's repository in "theirs/switchyard", which came with a board and work of its own
+      And a new repository in "theirs/switchyard"
       And T-Flow was opened in "theirs/switchyard"
+      And work "Run what I say" of the repository in "theirs/switchyard", with a worktree of its own
       And the folder "mine/switchyard" was deleted
       And the folder "theirs/switchyard" was deleted
       And T-Flow looked again how each repository stands
@@ -24,11 +25,13 @@ Feature: T-Flow says which repository of the board a new copy may be
         | switchyard-3 | new/switchyard    | not trusted   |
       And the repository in "new/switchyard" may be "switchyard" of the board
 
-    Scenario: A new copy that brought work of its own is none of them, so that nothing gets mixed
+    Scenario: A copy that has work of its own is none of them, so that nothing gets mixed
       Given a repository in "mine" that the human trusts
       And the folder "mine" was deleted
       And T-Flow looked again how each repository stands
-      And a stranger's repository in "theirs", which came with a board and work of its own
+      And a new repository in "theirs"
+      And T-Flow was opened in "theirs"
+      And work "Run what I say" of the repository in "theirs", with a worktree of its own
       When T-Flow is opened in "theirs"
       Then the repository in "theirs" may be none of the board
       When the human says that the repository in "theirs" is "mine" of the board

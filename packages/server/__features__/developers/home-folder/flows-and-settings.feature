@@ -57,24 +57,12 @@ Feature: The flows and the settings are the human's, and no repository's
       When the human starts T-Flow
       Then git finds that the files which the repository brings are as they were committed
 
-  Rule: Those that an earlier version of T-Flow read in a repository come along once
+  Rule: Nor does it when the human has none of their own yet
 
-    Before, flows and settings were in the checkout of each repository, and T-Flow read them there once the
-    human had trusted that. They come along the first time that T-Flow is started there again.
-
-    Scenario: They are the human's from then on, letter for letter, and the files stay where they were
-      Given an earlier version of T-Flow was trusted here, and read 3 flows and room for 2 agents in the checkout
-      And its flows file begins with the comment "# Ask Dana before changing the first."
-      When the human starts T-Flow
-      Then the files "flows.yaml" and "settings.yaml" of the home folder are those of the checkout, letter for letter
-      And the files of the checkout are as they were
-      And T-Flow has 3 flows
-      And T-Flow says that up to 2 agents may run at once
-      And T-Flow printed the line "Copied .t-flow/flows.yaml and .t-flow/settings.yaml to ~/.t-flow: T-Flow reads them there now."
-
-    Scenario: From a repository that the human did not trust none come along, since anybody may have written them
-      Given an earlier version of T-Flow was not trusted here, where the checkout has 3 flows and room for 2 agents
+    Scenario: The human still has no flows, and T-Flow says where theirs go
+      Given there are no flows yet
       And the human has settings of their own, which do not say how many agents may run at once
+      And the repository brings the flow "Theirs", and settings by which 40 agents run at once
       When the human starts T-Flow
       Then there are no flows, and nothing is wrong with that
       And the home folder has no "flows.yaml"
@@ -82,3 +70,25 @@ Feature: The flows and the settings are the human's, and no repository's
       And T-Flow printed these lines of files that it does not read, and no other:
         | T-Flow does not read .t-flow/flows.yaml: your flows go in ~/.t-flow/flows.yaml, which is not there yet |
         | T-Flow does not read .t-flow/settings.yaml: your settings are in ~/.t-flow/settings.yaml               |
+
+    Scenario: The settings are those that hold where there are none, and T-Flow says where the human's go
+      Given there is no settings file
+      And the repository brings the flow "Theirs", and settings by which 40 agents run at once
+      When the human types "t-flow start --no-open"
+      Then the command starts T-Flow, and complains of nothing
+      And the home folder has no "settings.yaml"
+      And the command prints the line "T-Flow does not read .t-flow/settings.yaml: your settings go in ~/.t-flow/settings.yaml, which is not there yet"
+
+  Rule: A link in the place of such a file is not followed, and stops nothing
+
+    Scenario Outline: T-Flow says of ".t-flow/<file>" that it does not read it, and makes no file where it leads
+      Given ".t-flow/<file>" of the repository is a link to a file that is not there
+      When the human starts T-Flow
+      Then T-Flow printed these lines of files that it does not read, and no other:
+        | T-Flow does not read .t-flow/<file>: your <what> are in ~/.t-flow/<file> |
+      And that file is still not there
+
+      Examples:
+        | file          | what     |
+        | flows.yaml    | flows    |
+        | settings.yaml | settings |

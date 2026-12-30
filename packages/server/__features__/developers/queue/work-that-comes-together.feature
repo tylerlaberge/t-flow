@@ -1,49 +1,8 @@
 Feature: However much work comes together, no more agents run than there may be
 
-  Work that an agent was on may come from several places at once: from boards that each repository kept itself
-  before there was one, from a repository whose disk is plugged in again, or from one that the human trusts only
-  now. Who finds no place queues, and goes on in its turn with what it had. A question stays in front of the
-  human meanwhile.
-
-  Rule: Boards of an earlier version that arrive with more agents than there may be
-
-    Work for agents is work that is working, asking or queued. Both boards have other work too.
-
-    Background:
-      Given there is room for 1 agent at once
-      And an earlier version of T-Flow kept a board in quietloop/switchyard, with this work for agents:
-        | work                                        | state   |
-        | CSV export for the delivery log             | working |
-        | Move signing secrets to envelope encryption | asking  |
-        | Retry webhook deliveries with backoff       | queued  |
-
-    Scenario: One agent runs at any moment, and the others go on in the order in which they came to the queue
-      Given an earlier version of T-Flow kept a board in quietloop/ledger, with this work for agents:
-        | work                                    | state   |
-        | Round half to even in the trial balance | working |
-      And T-Flow runs
-      And the app listens to what changes
-      When the human types "t-flow start --no-open" in quietloop/ledger
-      Then the work for agents stands like this:
-        | work                                        | state  |
-        | Round half to even in the trial balance     | queued |
-        | CSV export for the delivery log             | queued |
-        | Move signing secrets to envelope encryption | asking |
-        | Retry webhook deliveries with backoff       | queued |
-      When each agent that has a place gets its answer or hands over, until none has one
-      Then these agents had a place, one after the other:
-        | Move signing secrets to envelope encryption |
-        | Retry webhook deliveries with backoff       |
-        | CSV export for the delivery log             |
-        | Round half to even in the trial balance     |
-      And at no moment did more than 1 agent run
-
-    Scenario: The session says that T-Flow restarted, and the agent is told so when its turn comes
-      Given T-Flow runs
-      Then the work "CSV export for the delivery log" is on the step that it was on, waits in the queue, and says that it was taken up again
-      And the session of "CSV export for the delivery log" says all that it said in that version, and then only that the server restarted
-      When the human starts the work "CSV export for the delivery log" now
-      Then the last thing the agent of "CSV export for the delivery log" was told contains "restarted"
+  Work that an agent was on may come from several places at once: from a repository whose disk is plugged in again,
+  or from one that the human trusts only now. Who finds no place queues, and goes on in its turn with what it had.
+  A question stays in front of the human meanwhile.
 
   Rule: A repository that is there again, when the agents of others run by now
 
@@ -72,18 +31,21 @@ Feature: However much work comes together, no more agents run than there may be
       And the last thing the agent of "Round half to even in the trial balance" was told contains "restarted"
       And at no moment did more than 2 agents run
 
-  Rule: A repository that the human trusts only now, whose board has an agent at work
+  Rule: A repository that the human trusts only now, and that had an agent at work
 
     Scenario: Its agent queues while another has the place
       Given there is room for 1 agent at once
+      And work "Drop the unused currency table" in quietloop/ledger, on the flow "Quick fix", that was finished
+      And work "Close November" in quietloop/ledger that waits at the gate "Approve the plan"
+      And an agent at work on "Round half to even in the trial balance" in quietloop/ledger
+      And the human moved the folder of quietloop/ledger to "moved/ledger", opened T-Flow there, and does not trust it there yet
       And an agent at work on "Bump Node to 22"
-      And quietloop/ledger is on the board too, with the work of a version of T-Flow that did not ask
       When the human trusts "quietloop/ledger"
       Then all work stands like this:
         | work                                    | state   |
-        | Round half to even in the trial balance | queued  |
         | Drop the unused currency table          | done    |
         | Close November                          | waiting |
+        | Round half to even in the trial balance | queued  |
         | Bump Node to 22                         | working |
 
   Rule: More questions than there may be agents

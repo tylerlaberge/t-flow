@@ -36,12 +36,6 @@ Then('T-Flow fails with an error that names {string}', async (world: TFlowWorld,
   expect(its(world).refusal.message).toContain(await its(world).path(place));
 });
 
-Then('there is no repository on the board', async (world: TFlowWorld) => {
-  const board = await its(world).board();
-  expect(board.repositories.all).toEqual([]);
-  expect(board.rows('repositories')).toEqual([]);
-});
-
 // The repository of a folder
 
 Given('a file {string}', async (world: TFlowWorld, file: string) => {
@@ -164,9 +158,9 @@ Then('that took less than {int} seconds', (world: TFlowWorld, seconds: number) =
 });
 
 Then(
-  '{string} is a file now, with the lines {string} and {string}',
-  async (world: TFlowWorld, file: string, one: string, other: string) => {
+  '{string} is a file now, with the line {string} alone',
+  async (world: TFlowWorld, file: string, line: string) => {
     expect((await lstat(await its(world).path(file))).isFile()).toBe(true);
-    expect(await its(world).read(file)).toBe(`${one}\n${other}\n`);
+    expect(await its(world).read(file)).toBe(`${line}\n`);
   },
 );

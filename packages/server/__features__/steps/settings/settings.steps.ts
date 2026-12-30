@@ -1,6 +1,5 @@
 import { chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
-import { RecordedBoard } from '@t-flow/testing/project/recorded-board';
 import type { AgentPermissions } from '@t-flow/testing/project/temp-project';
 import { type DataTable, type DocString, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
@@ -41,22 +40,6 @@ Given(
   'the settings name puppets for agents, and the environment does not let them in',
   (world: TFlowWorld) => {
     world.startsWith({ runtime: 'puppet', puppetsLetIn: false });
-  },
-);
-
-Given('the environment does not let puppets in', async (world: TFlowWorld) => {
-  const { project } = await world.repository();
-  expect(project.environment.T_FLOW_PUPPET).toBeUndefined();
-});
-
-Given(
-  'an earlier version of T-Flow was trusted here, and read {string} for its agents in ".t-flow\\/settings.yaml"',
-  async (world: TFlowWorld, setting: string) => {
-    world.startsWith({ fromBefore: true, puppetsLetIn: false });
-    const { project } = await world.repository();
-    await (await RecordedBoard.read('switchyard')).leaveIn(project, { trust: 'given' });
-    await project.write('.t-flow/settings.yaml', `agents:\n  ${setting}\n`);
-    expect(await project.home.exists()).toBe(false);
   },
 );
 

@@ -14,11 +14,6 @@ Then('the repository has no {string}', async (world: TFlowWorld, path: string) =
   expect(await project.exists(path)).toBe(false);
 });
 
-Then('there is no home folder', async (world: TFlowWorld) => {
-  const { project } = await world.repository();
-  expect(await project.home.exists()).toBe(false);
-});
-
 Then(
   'there is nothing but {string} in the home folder',
   async (world: TFlowWorld, name: string) => {

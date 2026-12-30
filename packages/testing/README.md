@@ -130,13 +130,6 @@ developer would. Nothing is shared between two of them but the browser's process
 - **There can be several repositories.** `project.another('ledger')` makes a second one, and `api.in(id)`
   asks about it. A repository's remote is a bare one in the temporary folder: `push()`,
   `deleteLocalCopy()`, `cloneFromRemote()`.
-- **Boards of earlier versions are recorded.** `fixtures/boards` holds two that the last version to keep a
-  board in each repository really kept, with what its API answered of them. `RecordedBoard` leaves one
-  behind in a repository.
-- **The version before is there itself**, to upgrade from: `installEarlierVersionIn` unpacks
-  `fixtures/earlier-version.tgz`, its server and its contract as `npm run build` made them at commit
-  `e3a1cb0`, without types and source maps. What it depends on it takes from this repository's
-  `node_modules`.
 - **Agents are puppets.** The developer's settings say `agents.runtime: puppet`, and the server is started
   with `T_FLOW_PUPPET=1` in its environment: without it, T-Flow refuses to start. An agent then does
   nothing by itself. A step says what it does (`agent.says(...)`, `agent.handsOver(...)`,

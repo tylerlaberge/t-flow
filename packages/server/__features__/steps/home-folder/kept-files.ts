@@ -27,10 +27,10 @@ export class HomeByItself {
 
   /** Has so many others make files in it and delete them, until the scenario ends or this is called. */
   async comeAndGo(others: number): Promise<() => Promise<void>> {
-    const { arriving } = await this.folder();
+    const { files } = await this.folder();
     let isOver = false;
     const one = async (nth: number) => {
-      const folder = join(arriving, String(nth));
+      const folder = join(files, String(nth));
       while (!isOver) {
         await mkdir(join(folder, 'files'), { recursive: true });
         await Promise.all(

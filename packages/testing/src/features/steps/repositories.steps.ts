@@ -28,6 +28,39 @@ Given(
   },
 );
 
+Given(
+  'work {string} in quietloop\\/ledger that waits at the gate {string}',
+  async (world: TFlowWorld, title: string, gate: string) => {
+    const { works } = await world.its(Ledger).onTheBoard();
+    const work = await works.addAt(gate, { description: title });
+    expect(work).toMatchObject({ title, step: gate, state: 'waiting', repository: 'ledger' });
+    world.work.add(work);
+  },
+);
+
+Given(
+  'work {string} in quietloop\\/ledger, on the flow {string}, that was finished',
+  async (world: TFlowWorld, title: string, name: string) => {
+    const { api, works } = await world.its(Ledger).onTheBoard();
+    const flow = (await api.flows()).flows.find((one) => one.name === name);
+    if (!flow) throw new Error(`There is no flow "${name}".`);
+    const work = await works.finish(await works.add(title, { flow: flow.id }));
+    expect(work).toMatchObject({ title, state: 'done', repository: 'ledger' });
+    world.work.add(work);
+  },
+);
+
+/** They trusted it where it was, and T-Flow asks them once more about where it is now. */
+Given(
+  'the human moved the folder of quietloop\\/ledger to {string}, opened T-Flow there, and does not trust it there yet',
+  async (world: TFlowWorld, folder: string) => {
+    await world.its(Ledger).isMovedTo(folder);
+    const { api, project } = await world.its(Ledger).notTrustedYet();
+    const ledger = (await api.repositories()).find(({ id }) => id === 'ledger');
+    expect(ledger).toMatchObject({ directory: project.directory, standing: 'not-trusted' });
+  },
+);
+
 Given('there is a branch {string} already', async (world: TFlowWorld, branch: string) => {
   const { project } = await world.repository();
   await project.git('branch', branch);

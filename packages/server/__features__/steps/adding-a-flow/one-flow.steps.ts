@@ -14,8 +14,6 @@ function flowIn(yaml: string): LoneFlow {
 }
 
 class OneFlow {
-  /** The flow as it was at the beginning, and as it is now. */
-  before: LoneFlow | null = null;
   now: LoneFlow | null = null;
   id = '';
   /** What the draft was at the beginning, where a scenario reads it again. */
@@ -23,18 +21,12 @@ class OneFlow {
   reading: LoneFlowReading | null = null;
 
   startFrom(yaml: string): void {
-    this.before = flowIn(yaml);
-    this.now = this.before;
+    this.now = flowIn(yaml);
   }
 
   get flow(): LoneFlow {
     if (this.now === null) throw new Error('No step before this one has a flow.');
     return this.now;
-  }
-
-  get original(): LoneFlow {
-    if (this.before === null) throw new Error('No step before this one has a flow.');
-    return this.before;
   }
 
   /** The flow as a draft, where there are no others. */
@@ -108,44 +100,3 @@ Then('it is refused with the problem {string}', (world: TFlowWorld, problem: str
     problem: { issues: [problem] },
   });
 });
-
-// A flow of one repository
-
-Given('a flow that a repository had for itself:', (world: TFlowWorld, yaml: DocString) => {
-  world.its(OneFlow).startFrom(`${yaml}\n`);
-});
-
-When('it comes along from the repository {string}', (world: TFlowWorld, repository: string) => {
-  const one = world.its(OneFlow);
-  one.now = one.original.onlyFor(repository);
-});
-
-Then('it is written as:', (world: TFlowWorld, yaml: DocString) => {
-  const { flow } = world.its(OneFlow);
-  // The lines that go into the flows file, and those of a draft.
-  expect(`flows:\n${flow.under('bug-fix').replace(/^(?=.)/gm, '  ')}`).toBe(`${yaml}\n`);
-  expect(flow.draftAmong([]).yaml).toBe(`${yaml}\n`);
-});
-
-Then('it is for {string} alone', (world: TFlowWorld, repository: string) => {
-  expect(world.its(OneFlow).draft.flow.repositories).toEqual([repository]);
-});
-
-Then('it is the same flow as before', (world: TFlowWorld) => {
-  const { flow, original } = world.its(OneFlow);
-  expect(flow.isSameAs(original)).toBe(true);
-  expect(flow.draftAmong([])).toEqual(original.draftAmong([]));
-});
-
-Then('it is not the same flow as before', (world: TFlowWorld) => {
-  const { flow, original } = world.its(OneFlow);
-  expect(original.isSameAs(flow)).toBe(false);
-});
-
-Then(
-  'it is the same flow as one that comes along from {string} again',
-  (world: TFlowWorld, repository: string) => {
-    const { flow, original } = world.its(OneFlow);
-    expect(flow.isSameAs(original.onlyFor(repository))).toBe(true);
-  },
-);

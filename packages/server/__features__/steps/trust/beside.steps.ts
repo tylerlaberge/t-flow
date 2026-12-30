@@ -1,24 +1,9 @@
 import { Ledger } from '@t-flow/testing/features/ledger';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
-import { RecordedBoard } from '@t-flow/testing/project/recorded-board';
-import { TFlowCli } from '@t-flow/testing/server/t-flow-server';
-import { type DataTable, Given, Then, When } from 'quickpickle';
+import { type DataTable, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 
 // quietloop/ledger, which the human does not trust, beside a repository that they do.
-
-Given(
-  'quietloop\\/ledger is on the board too, with the work of a version of T-Flow that did not ask',
-  async (world: TFlowWorld) => {
-    const { api, project } = await world.tFlow();
-    const ledger = await project.another('ledger');
-    await (await RecordedBoard.read('ledger')).leaveIn(ledger, { trust: 'never-asked' });
-    await new TFlowCli(ledger).start('--no-open');
-    const opened = (await api.repositories()).find(({ id }) => id === 'ledger');
-    expect(opened).toMatchObject({ name: 'quietloop/ledger', standing: 'not-trusted' });
-    expect((await api.listWork()).filter((work) => work.repository === 'ledger')).toHaveLength(3);
-  },
-);
 
 Then('quietloop\\/ledger has no worktrees', async (world: TFlowWorld) => {
   const { project } = await world.its(Ledger).notTrustedYet();

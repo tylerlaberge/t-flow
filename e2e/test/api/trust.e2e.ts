@@ -1,8 +1,7 @@
 import { symlink } from 'node:fs/promises';
 import { ApiClient } from '../../testers/api/api-client.js';
-import { expect, test } from '../../testers/fixtures.js';
-import { RecordedBoard } from '../../testers/project/recorded-board.js';
-import { pathExists, type TempProject } from '../../testers/project/temp-project.js';
+import { expect, type Joined, test } from '../../testers/fixtures.js';
+import { pathExists } from '../../testers/project/temp-project.js';
 import { TFlowCli, TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // An agent works in a repository as Claude Code does: it runs the hooks the repository brings,
@@ -264,12 +263,12 @@ test.describe('trust in one repository', () => {
 });
 
 test.describe('a repository that is not trusted, on a board with one that is', () => {
-  /** Opens `ledger`, where an earlier version kept a board and never asked, and says nothing of trust. */
-  async function openLedger(project: TempProject): Promise<TempProject> {
-    const ledger = await project.another('ledger');
-    await (await RecordedBoard.read('ledger')).leaveIn(ledger, { trust: 'never-asked' });
-    await new TFlowCli(ledger).start('--no-open');
-    return ledger;
+  /** Gives `ledger` work, and moves its folder: you trusted it where it was, and not yet where it is. */
+  async function moveLedgerWithWork({ project, works }: Joined): Promise<void> {
+    await works.add('Round half to even in the trial balance');
+    await works.finish(await works.add('Drop the unused currency table', { flow: 'quick-fix' }));
+    await works.addAt('Approve the plan', { description: 'Close November' });
+    await new TFlowCli(await project.moveTo('moved/ledger')).start('--no-open');
   }
 
   test('is asked about alone: nothing starts in it, and the other takes work as before', async ({
@@ -294,10 +293,10 @@ test.describe('a repository that is not trusted, on a board with one that is', (
 
   test('has its work shown as it was left, which holds no place and waits on nobody', async ({
     api,
-    project,
+    ledger,
   }) => {
-    await api.trust();
-    await openLedger(project);
+    await api.in('switchyard').trust();
+    await moveLedgerWithWork(ledger);
 
     const board = await api.listWork();
 
@@ -314,11 +313,11 @@ test.describe('a repository that is not trusted, on a board with one that is', (
 
   test('has none of its work changed or taken up, while that of the other is, at each start', async ({
     api,
-    project,
+    ledger,
     server,
   }) => {
-    await api.trust();
-    await openLedger(project);
+    await api.in('switchyard').trust();
+    await moveLedgerWithWork(ledger);
     const mine = await api.in('switchyard').addWork({ description: 'Bump Node to 22' });
     const gate = (await api.listWork()).find((work) => work.title === 'Close November');
 
@@ -334,8 +333,8 @@ test.describe('a repository that is not trusted, on a board with one that is', (
     ]);
   });
 
-  test('is taken up by your answer for it, and by no other', async ({ api, project }) => {
-    await openLedger(project);
+  test('is taken up by your answer for it, and by no other', async ({ api, ledger }) => {
+    await moveLedgerWithWork(ledger);
     const resumed = async () => (await api.listWork()).filter((work) => work.resumed).length;
 
     await api.in('switchyard').trust();
@@ -347,7 +346,7 @@ test.describe('a repository that is not trusted, on a board with one that is', (
   });
 });
 
-test.describe('a board that a version of T-Flow kept which did not ask', () => {
+test.describe('a repository with work whose folder you moved since you trusted it', () => {
   /** A board with work an agent was on, one at a gate and one queued behind the first. */
   test.use({ agentLimit: 1 });
 
@@ -363,10 +362,9 @@ test.describe('a board that a version of T-Flow kept which did not ask', () => {
     const working = await works.add('CSV export for the delivery log');
     const queued = await works.add('Bump Node to 22');
     const before = (await api.session(working.id)).entries;
-    await server.kill();
-    project.forgetTrust();
+    await server.stop();
 
-    await server.start();
+    await server.startAndAskIn(await project.moveTo('moved/switchyard'));
     const waiting = await api.work(working.id);
     const untouched = (await api.session(working.id)).entries;
     await api.trust();
@@ -393,8 +391,7 @@ test.describe('a board that a version of T-Flow kept which did not ask', () => {
     const working = await works.add('CSV export for the delivery log');
     await agents.of(working).asksPermission({ tool: 'Bash', title: 'git push' });
     await server.stop();
-    project.forgetTrust();
-    await server.start();
+    await server.startAndAskIn(await project.moveTo('moved/switchyard'));
     const before = await api.listWork();
     const { id } = working;
 

@@ -1,15 +1,4 @@
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as base, describe, expect } from 'vitest';
@@ -122,19 +111,6 @@ describe('what is kept in the home folder', () => {
     expect(await modeOf(dotfiles)).toBe('644');
   });
 
-  test('is there whole, for the developer alone, with nothing else beside it', async ({ disk }) => {
-    const home = homeAt(join(disk, 'dana', '.t-flow'));
-    await home.prepare();
-    expect(await home.has('flows.yaml')).toBe(false);
-
-    await home.keep('flows.yaml', Buffer.from('flows: {}\n'));
-
-    expect(await home.has('flows.yaml')).toBe(true);
-    expect(await readFile(home.flowsFile, 'utf8')).toBe('flows: {}\n');
-    expect(await modeOf(home.flowsFile)).toBe('600');
-    expect(await readdir(home.path)).toEqual(['flows.yaml']);
-  });
-
   test('counts a link that leads nowhere: something of that name is there', async ({ disk }) => {
     const home = homeAt(join(disk, 'dana', '.t-flow'));
     await home.prepare();
@@ -152,11 +128,11 @@ describe('a home folder that a server uses at this moment', () => {
     await home.prepare();
     let isOver = false;
     const comeAndGo = async (nth: number) => {
-      const beside = join(home.arriving, String(nth), 'files');
+      const beside = join(home.files, String(nth), 'files');
       while (!isOver) {
         await mkdir(beside, { recursive: true });
         await Promise.all(['a', 'b', 'c'].map((name) => writeFile(join(beside, name), 'x')));
-        await rm(join(home.arriving, String(nth)), { recursive: true, force: true });
+        await rm(join(home.files, String(nth)), { recursive: true, force: true });
       }
     };
     const others = [0, 1, 2, 3].map(comeAndGo);

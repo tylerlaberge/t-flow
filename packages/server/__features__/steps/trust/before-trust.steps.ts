@@ -1,3 +1,4 @@
+import { NewCopy } from '@t-flow/testing/features/new-copy';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { SampleFiles } from '@t-flow/testing/project/sample-files';
 import { type DataTable, Given, Then, When } from 'quickpickle';
@@ -35,24 +36,16 @@ When(
   },
 );
 
-// Work of a board that was kept by a version of T-Flow which did not ask
+// Work of a repository whose folder was moved
 
-async function startsAsIfItNeverAsked(world: TFlowWorld, end: 'stop' | 'kill'): Promise<void> {
-  const { server, project } = await world.tFlow();
-  await world.its(BoardBefore).note();
-  await server[end]();
-  project.forgetTrust();
-  await server.startAndAsk();
-}
-
+/** The trust that they gave is for where it was. */
 Given(
-  'T-Flow is/was killed, and started as if it had never asked whether the human trusts anything',
-  (world: TFlowWorld) => startsAsIfItNeverAsked(world, 'kill'),
-);
-
-Given(
-  'T-Flow was stopped, and started as if it had never asked whether the human trusts anything',
-  (world: TFlowWorld) => startsAsIfItNeverAsked(world, 'stop'),
+  'T-Flow is/was stopped, and started in the folder that the human has/had moved the repository to',
+  async (world: TFlowWorld) => {
+    await world.its(BoardBefore).note();
+    await world.its(NewCopy).isMovedTo('moved/switchyard');
+    await world.its(NewCopy).tFlowStartsThere();
+  },
 );
 
 When('each of these is asked of T-Flow:', async (world: TFlowWorld, table: DataTable) => {

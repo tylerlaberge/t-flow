@@ -1,6 +1,5 @@
 import { chmod, writeFile } from 'node:fs/promises';
 import { expect, test } from '../../testers/fixtures.js';
-import { RecordedBoard } from '../../testers/project/recorded-board.js';
 import { flowsOf, pathExists, type TempProject } from '../../testers/project/temp-project.js';
 import { TFlowCli } from '../../testers/server/t-flow-server.js';
 
@@ -139,52 +138,6 @@ test.describe('a repository that brings flows and settings of its own', () => {
 
     expect(await project.read('.t-flow/flows.yaml')).toBe(THEIR_FLOWS);
     expect(await project.read('.t-flow/settings.yaml')).toBe(THEIR_SETTINGS);
-  });
-});
-
-// Before, flows and settings were in the checkout of each repository, and T-Flow read them there once
-// the repository was trusted. They come along the first time T-Flow is opened there again.
-
-test.describe('the flows and the settings an earlier version read in a repository', () => {
-  test.use({ fromBefore: true, trusted: false, agentLimit: 2 });
-
-  test('are yours from then on, comments and all, and the files stay where they were', async ({
-    project,
-    others,
-  }) => {
-    await (await RecordedBoard.read('switchyard')).leaveIn(project);
-    const flows = `# Ask Dana before changing the first.\n${await project.readFlows()}`;
-    await project.writeFlows(flows);
-
-    const { api, server } = await others.startIn(project);
-
-    expect(await project.home.exists('flows.yaml')).toBe(true);
-    expect(await project.home.read('flows.yaml')).toBe(flows);
-    expect(await project.home.read('settings.yaml')).toBe(
-      await project.read('.t-flow/settings.yaml'),
-    );
-    expect((await api.flows()).flows).toHaveLength(3);
-    expect((await api.project()).agents.limit).toBe(2);
-    expect(await project.read('.t-flow/flows.yaml')).toBe(flows);
-    expect(server.output).toContain(
-      'Copied .t-flow/flows.yaml and .t-flow/settings.yaml to ~/.t-flow: T-Flow reads them there now.',
-    );
-  });
-
-  test('are not taken for yours in a repository you did not trust: somebody else may have written them', async ({
-    project,
-    others,
-  }) => {
-    await (await RecordedBoard.read('switchyard')).leaveIn(project, { trust: 'not-given' });
-    // Yours, so that puppets run: a developer has none, and gets the defaults.
-    await project.home.write('settings.yaml', 'agents:\n  runtime: puppet\n');
-
-    const { api, server } = await others.startIn(project);
-
-    expect((await api.flows()).flows).toEqual([]);
-    expect(await project.home.exists('flows.yaml')).toBe(false);
-    expect((await api.project()).agents.limit).toBe(4);
-    expect(server.output).toContain('T-Flow does not read .t-flow/flows.yaml');
   });
 });
 

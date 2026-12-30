@@ -181,17 +181,6 @@ export class OpenedBoard {
     return this.openings.open(root);
   }
 
-  /**
-   * Opens a repository, and leaves the home folder as a kill does right after its board was taken in:
-   * all is there, and nobody has read it back.
-   */
-  async beCutOffBeforeReadingBack(root: string): Promise<void> {
-    this.database.execute(`CREATE TEMP TRIGGER cut_off BEFORE UPDATE OF board_to_check ON repositories
-      WHEN NEW.board_to_check IS NULL BEGIN SELECT RAISE(ABORT, 'cut off'); END;`);
-    await this.open(root).catch(() => undefined);
-    this.database.execute('DROP TRIGGER cut_off');
-  }
-
   /** Follows the repositories as a server does, and notes in `told` what it would do. */
   async follow(): Promise<void> {
     const follower: ComingAndGoing = {

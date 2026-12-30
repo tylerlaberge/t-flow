@@ -1,13 +1,7 @@
 Feature: T-Flow never loses a file of the human's in the home folder
 
-  T-Flow writes the flows file and the settings file only where there is none, or where it was asked to add to
-  one. So it has to know whether there is one, and what it writes is there whole or not at all.
-
-  Scenario: A file that T-Flow keeps there is whole, for the human alone, and nothing else is left beside it
-    Given a home folder that is empty
-    When T-Flow keeps "flows: {}" there as the flows file
-    Then the flows file there says "flows: {}", and has the mode 600
-    And the flows file is all that is there
+  The flows and the settings there are the human's own. T-Flow has to know whether there are any: taken to be
+  missing because of an error, they would be written over.
 
   Rule: It knows whether there is one
 

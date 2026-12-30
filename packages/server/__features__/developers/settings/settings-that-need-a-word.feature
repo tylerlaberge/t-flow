@@ -146,22 +146,3 @@ Feature: Settings that would hand over the machine need the word of whoever star
         | what               | does it                                  |
         | what an agent does | has an agent run a command               |
         | what the plan is   | says how much of the Claude plan is used |
-
-  Rule: Settings that would come along from a repository need the same word as any
-
-    An earlier version of T-Flow read the settings in the checkout of each repository. The first start in one
-    that the human trusted then takes them along to the home folder, and they hold from that start on.
-
-    Scenario Outline: With <what> nothing starts, and nothing comes along
-      Given an earlier version of T-Flow was trusted here, and read "<setting>" for its agents in ".t-flow/settings.yaml"
-      And the environment does not let puppets in
-      When the human types "t-flow start --no-open"
-      Then the command ends with the exit code 1
-      And the first line that the command complains with is "<why>"
-      And there is no home folder
-
-      Examples:
-        | what              | setting             | why                                                                            |
-        | bypass            | permissions: bypass | T-Flow did not start: .t-flow/settings.yaml sets agents.permissions to bypass. |
-        | puppets           | runtime: puppet     | T-Flow did not start: .t-flow/settings.yaml sets agents.runtime to puppet.     |
-        | what is not valid | limit: none         | .t-flow/settings.yaml is not valid:                                            |
