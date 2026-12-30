@@ -66,13 +66,6 @@ Then(
 
 // All that the bar can hold
 
-Given(
-  'only {int} command that begins with {string} may run at once',
-  (world: TFlowWorld, limit: number, command: string) => {
-    world.startsWith({ heavy: { limit, commands: [command] } });
-  },
-);
-
 /** The first runs until the scenario ends, and so the second waits for its turn as long. */
 Given(
   'an agent runs "check all unit", and another waits to run "check all types"',

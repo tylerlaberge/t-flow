@@ -67,7 +67,7 @@ Then('the work failed with {string}', async (world: TFlowWorld, failure: string)
   expect(await world.workNow()).toMatchObject({ state: 'failed', failure });
 });
 
-Then('the work says nothing of a failure any more', async (world: TFlowWorld) => {
+Then('the work says nothing of a failure( any more)', async (world: TFlowWorld) => {
   expect((await world.workNow()).failure).toBeNull();
 });
 

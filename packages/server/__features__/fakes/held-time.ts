@@ -35,6 +35,11 @@ export class HeldTime extends Clock {
     await this.inside(() => vi.advanceTimersByTimeAsync(milliseconds));
   }
 
+  /** The computer sleeps this long: the clock goes on meanwhile, and no timer does. */
+  sleep(milliseconds: number): void {
+    this.passed += milliseconds;
+  }
+
   release(): void {
     vi.useRealTimers();
     Object.assign(globalThis, real);
