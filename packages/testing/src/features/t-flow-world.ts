@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { AfterAll, QuickPickleWorld } from 'quickpickle';
 import { PuppetAgents } from '../agent/puppet-agent.js';
 import { PuppetFlowWriter } from '../agent/puppet-flow-writer.js';
@@ -108,6 +109,16 @@ export class TFlowWorld extends QuickPickleWorld {
   app(): Promise<TFlowApp> {
     this.opened ??= this.open();
     return this.opened;
+  }
+
+  /**
+   * A page of its own, with nothing open and no key: for what is opened outside of the app. What its own
+   * policy forbids there is no failure.
+   */
+  async barePage(): Promise<Page> {
+    const context = await browser.open(this.window);
+    await this.closing.add(() => context.close());
+    return context.newPage();
   }
 
   /** "The work" as it stands now. */
