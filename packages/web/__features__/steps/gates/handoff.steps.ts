@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Then, When } from 'quickpickle';
+import { expectWhollyInView } from '../window/in-view';
+import { whollyInViewAt } from '../window/widths';
 
 // The Handoff tab: what the agent handed over for the human to judge.
 
@@ -51,6 +53,17 @@ Then('the summary says {string}', async (world: TFlowWorld, words: string) => {
 Then('the summary has no picture and no script in it', async (world: TFlowWorld) => {
   await expect((await handoffOf(world)).summary.locator('img, script')).toHaveCount(0);
 });
+
+Then('the summary is wholly in view', async (world: TFlowWorld) => {
+  await expectWhollyInView((await handoffOf(world)).summary);
+});
+
+Then(
+  'at the widths {string} the summary is wholly in view',
+  async (world: TFlowWorld, widths: string) => {
+    await whollyInViewAt(world, widths, (await handoffOf(world)).summary);
+  },
+);
 
 // Its links and its files
 

@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then, When } from 'quickpickle';
+import { expectWhollyInView } from '../window/in-view';
+import { whollyInViewAt } from '../window/widths';
 
 // The decision, which stands under the handoff: its note, its buttons, and the line that says where each
 // button leads.
@@ -109,6 +111,27 @@ Then(
   },
 );
 
+Then(
+  'the button {string} under the handoff is wholly in view',
+  async (world: TFlowWorld, name: string) => {
+    await expectWhollyInView(await buttonOf(world, name));
+  },
+);
+
+Then(
+  'at the widths {string} the button {string} under the handoff is wholly in view',
+  async (world: TFlowWorld, widths: string, name: string) => {
+    await whollyInViewAt(world, widths, await buttonOf(world, name));
+  },
+);
+
+Then(
+  'at the widths {string} what the human is told of the decision is wholly in view',
+  async (world: TFlowWorld, widths: string) => {
+    await whollyInViewAt(world, widths, (await handoffOf(world)).outcome);
+  },
+);
+
 // What T-Flow has of it
 
 Then(
@@ -176,5 +199,16 @@ Then(
   async (world: TFlowWorld, name: string, address: string) => {
     const { panel } = (await world.app()).work;
     await expect(panel.getByRole('link', { name })).toHaveAttribute('href', address);
+  },
+);
+
+Then('what the flow says of the step is wholly in view', async (world: TFlowWorld) => {
+  await expectWhollyInView((await handoffOf(world)).guidance);
+});
+
+Then(
+  'at the widths {string} what the flow says of the step is wholly in view',
+  async (world: TFlowWorld, widths: string) => {
+    await whollyInViewAt(world, widths, (await handoffOf(world)).guidance);
   },
 );
