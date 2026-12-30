@@ -13,8 +13,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p __features__",
+    "test": "vitest run --project tests",
+    "features": "vitest run --project features"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.358",

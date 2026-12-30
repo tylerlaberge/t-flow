@@ -27,21 +27,12 @@ export class BoardRow {
   }
 
   /** A link that opens the work where the human is needed: Review, Answer, Mark done. */
-  open(name: 'Review' | 'Answer' | 'Mark done'): Locator {
+  open(name: string): Locator {
     return this.row.getByRole('link', { name, exact: true });
   }
 
-  /** A button that acts from the row: Retry, Resume, Start now, Pause the agent, or work that has none yet. */
-  action(
-    name:
-      | 'Retry'
-      | 'Resume'
-      | 'Start now'
-      | 'Pause the agent'
-      | 'Pause the work'
-      | 'Message the agent'
-      | 'Trust…',
-  ): Locator {
+  /** A button that acts from the row: Retry, Resume, Start now, Pause the agent, Pause the work, Trust…. */
+  action(name: string): Locator {
     return this.row.getByRole('button', { name, exact: true });
   }
 
@@ -49,7 +40,7 @@ export class BoardRow {
    * Whether an action can be seen as the row stands, with the pointer elsewhere. A test finds a
    * button that is there and drawn with no color at all, which a person does not.
    */
-  async shows(name: Parameters<BoardRow['action']>[0]): Promise<boolean> {
+  async shows(name: string): Promise<boolean> {
     return this.action(name).evaluate((button) =>
       button.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
     );
@@ -123,7 +114,7 @@ export class BoardRow {
 export class BoardPage {
   constructor(private readonly page: Page) {}
 
-  section(name: BoardSection): Locator {
+  section(name: string): Locator {
     return this.page.getByRole('region', { name });
   }
 
@@ -138,7 +129,7 @@ export class BoardPage {
   }
 
   /** The row of the work with this title, if it is in this section. */
-  rowIn(section: BoardSection, title: string): BoardRow {
+  rowIn(section: string, title: string): BoardRow {
     return new BoardRow(this.section(section).getByRole('article', { name: title, exact: true }));
   }
 

@@ -1,0 +1,17 @@
+{
+  "name": "@t-flow/testing",
+  "version": "1000.0.0",
+  "private": true,
+  "description": "What T-Flow's features share: the harness that runs it for a scenario, the world, and steps.",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "quickpickle": "1.12.0"
+  }
+}

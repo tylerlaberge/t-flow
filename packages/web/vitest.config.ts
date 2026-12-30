@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { withFeatures } from '@t-flow/testing/features/with-features';
 
-export default defineConfig({
+export default withFeatures({
   resolve: {
     // As in vite.config.ts: the contract is read from its source.
     alias: {

@@ -1,23 +1,25 @@
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
-import { PuppetAgents } from './agent/puppet-agent.js';
-import { PuppetFlowWriter } from './agent/puppet-flow-writer.js';
-import { ApiClient } from './api/api-client.js';
-import { WorkDriver } from './flow/work-driver.js';
-import type { SlowChecks } from './project/slow-checks.js';
+import { PuppetAgents } from '../../packages/testing/src/agent/puppet-agent.js';
+import { PuppetFlowWriter } from '../../packages/testing/src/agent/puppet-flow-writer.js';
+import { ApiClient } from '../../packages/testing/src/api/api-client.js';
+import { WorkDriver } from '../../packages/testing/src/flow/work-driver.js';
+import { SampleFiles } from '../../packages/testing/src/project/sample-files.js';
+import type { SlowChecks } from '../../packages/testing/src/project/slow-checks.js';
 import {
   type AgentPermissions,
   type AgentRuntime,
   type FlowInput,
   type HeavySetting,
   TempProject,
-} from './project/temp-project.js';
-import { installEarlierVersionIn } from './server/earlier-version.js';
-import { FormerServer } from './server/former-server.js';
-import { OtherServers, type RunningServer } from './server/other-servers.js';
-import { TFlowCli, TFlowServer } from './server/t-flow-server.js';
-import { TFlowApp } from './ui/t-flow-app.js';
+} from '../../packages/testing/src/project/temp-project.js';
+import { installEarlierVersionIn } from '../../packages/testing/src/server/earlier-version.js';
+import { FormerServer } from '../../packages/testing/src/server/former-server.js';
+import {
+  OtherServers,
+  type RunningServer,
+} from '../../packages/testing/src/server/other-servers.js';
+import { TFlowCli, TFlowServer } from '../../packages/testing/src/server/t-flow-server.js';
+import { TFlowApp } from '../../packages/testing/src/ui/t-flow-app.js';
 
 /** What a test may set with `test.use({ ... })` before its project is made. */
 export interface Options {
@@ -96,22 +98,6 @@ export interface Testers {
   samples: SampleFiles;
   /** The app, open in a browser on the server. */
   app: TFlowApp;
-}
-
-/** The sample files a test attaches: a screenshot, a recording, a log, a query. */
-export class SampleFiles {
-  readonly screenshot = this.path('degraded-badge-sketch.png');
-  readonly recording = this.path('dlq-replay-selected.webm');
-  readonly log = this.path('vitest-dlq.log');
-  readonly query = this.path('failure-streak-query.sql');
-
-  path(name: string): string {
-    return fileURLToPath(new URL(`../fixtures/files/${name}`, import.meta.url));
-  }
-
-  bytes(path: string): Promise<Buffer> {
-    return readFile(path);
-  }
 }
 
 export const test = base.extend<Testers & Options>({

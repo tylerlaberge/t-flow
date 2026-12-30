@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    // Node runs what is in "parity" as it is, and finds a file only by its whole name.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "parity"]
+}

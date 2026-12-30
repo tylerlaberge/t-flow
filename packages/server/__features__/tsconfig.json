@@ -1,0 +1,11 @@
+{
+  // Of their own, since the harness that the steps use needs the types of a browser. With those in the
+  // server's, its code could use `document` and nothing would say so.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // `import.meta.glob`, which finds the steps, is Vite's.
+    "types": ["node", "vite/client"]
+  },
+  "include": ["."]
+}

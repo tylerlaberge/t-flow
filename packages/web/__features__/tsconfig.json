@@ -1,0 +1,9 @@
+{
+  // Of their own, since the harness that the steps use needs the types of Node. With those in the app's,
+  // its code could import from Node and nothing would say so.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": [".", "../vitest.config.ts"]
+}
