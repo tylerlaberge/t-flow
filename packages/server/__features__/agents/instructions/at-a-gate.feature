@@ -13,7 +13,8 @@ Feature: At a gate an agent is told no step
     When its agent fails with "API error 529: overloaded."
     Then nothing follows
     When its agent is refused, since the weekly limit of the plan is reached
-    And that limit is taken to have reset
+    Then nothing follows
+    When that limit is taken to have reset
     Then nothing follows
     When its worktree is found to be gone
     Then nothing follows
@@ -28,6 +29,7 @@ Feature: At a gate an agent is told no step
         | its agent is let go         |
         | its agent is told something |
       And it is on the branch "tf/limit", in the worktree "/anew/tf-limit"
+      And what it changes counts from the commit that the new worktree began with
       And its state is "waiting"
       And what its agent is told contains each of these:
         | Your worktree was made anew from the branch tf/limit. It is at /anew/tf-limit |

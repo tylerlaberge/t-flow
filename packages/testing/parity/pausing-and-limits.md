@@ -114,6 +114,7 @@ that several scenarios cover has a row for each.
 | a heavy command > takes its turn in the order it was asked for | server/developers/heavy-commands/taking-turns | They take their turns in the order in which they asked |
 | a heavy command > gives the agent its output and its exit code, as if it had run directly | server/agents/heavy-commands/what-an-agent-reads | The agent reads its output and its exit code |
 | a heavy command > says that it waits, to the agent that reads its output | server/agents/heavy-commands/what-an-agent-reads | Only while it waits, the agent reads that it does |
+|  | server/agents/heavy-commands/what-an-agent-reads | That it waits is no part of its output, which an agent may keep or hand on |
 | however an agent starts a heavy command > left running in the background, it keeps its place until it ends | server/developers/heavy-commands/which-commands-are-heavy | Left running in the background, it keeps its place until it ends |
 | however an agent starts a heavy command > from a script of its own, it waits too | server/developers/heavy-commands/which-commands-are-heavy | From a script of the agent's own it waits too |
 | however an agent starts a heavy command > one that starts another is one command, and does not wait for itself | server/developers/heavy-commands/which-commands-are-heavy | One that starts another is one command, and does not wait for itself |

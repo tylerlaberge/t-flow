@@ -69,6 +69,12 @@ When('T-Flow reads them until the agent has run its command', (world: TFlowWorld
   throw new Error('The agent ran no command.');
 });
 
+/** All that is said of the end of a turn. `answered`: the messages of T-Flow's own that the turn was about. */
+function howItEnded({ failure, limit, answered }: Extract<AgentReport, { kind: 'turn-ended' }>) {
+  const reached = limit ? `the ${limit.which} limit` : 'no limit';
+  return `${failure ?? 'no failure'}, ${reached}, ${answered.length} messages answered`;
+}
+
 /** What a report says, in words. What a turn spent is for steps of its own. */
 function inWords(report: AgentReport): string[] {
   switch (report.kind) {
@@ -83,7 +89,7 @@ function inWords(report: AgentReport): string[] {
     case 'said':
       return ['the agent said', report.text];
     case 'turn-ended':
-      return ['the turn ended', report.failure ?? 'no failure'];
+      return ['the turn ended', howItEnded(report)];
     default:
       return [report.kind, ''];
   }

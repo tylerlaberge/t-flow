@@ -161,6 +161,7 @@ When('its agent is/was in the middle of {string}', (world: TFlowWorld, title: st
 When(
   'its agent is/was refused, since the weekly limit of the plan is/was reached',
   (world: TFlowWorld) => {
+    bench(world).looksFromHere();
     bench(world).work.reachedLimit({ which: 'weekly', resetsAt: null });
   },
 );
@@ -177,8 +178,11 @@ When('its worktree is/was found to be gone', (world: TFlowWorld) => {
   bench(world).work.lostItsWorktree('Its worktree is gone.');
 });
 
+/** Another than the one that the work began with. */
+const COMMIT_ANEW = 'def456';
+
 const anew = (branch: string, worktree: string, leftAt: string | null = null) =>
-  ({ kind: 'anew', workspace: { branch, worktree, baseCommit: 'def456' }, leftAt }) as const;
+  ({ kind: 'anew', workspace: { branch, worktree, baseCommit: COMMIT_ANEW }, leftAt }) as const;
 
 When(
   'it is retried in a new worktree of the branch {string}, at {string}, with the old files left at {string}',
@@ -316,6 +320,13 @@ Then(
   'it is on the branch {string}, in the worktree {string}',
   (world: TFlowWorld, branch: string, worktree: string) => {
     expect(bench(world).work.record).toMatchObject({ branch, worktree });
+  },
+);
+
+Then(
+  'what it changes counts from the commit that the new worktree began with',
+  (world: TFlowWorld) => {
+    expect(bench(world).work.record.baseCommit).toBe(COMMIT_ANEW);
   },
 );
 

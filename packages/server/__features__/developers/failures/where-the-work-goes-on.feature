@@ -10,6 +10,7 @@ Feature: Retried work goes on where there is something to go on from
     When it is retried in a new worktree of the branch "tf/one", at "/new/tf-one", with the old files left at "/old/tf-one"
     Then its state is "working"
     And it is on the branch "tf/one", in the worktree "/new/tf-one"
+    And what it changes counts from the commit that the new worktree began with
     And this follows, in this order:
       | its agent is let go         |
       | its agent is told something |

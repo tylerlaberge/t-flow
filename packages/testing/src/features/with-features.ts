@@ -22,11 +22,13 @@ const LIVE = '__features__/**/*.live.feature';
 /** A tag that no scenario has. */
 const NONE = '@-';
 
-/**
- * Vitest keeps what a feature was made into, and takes it again while the feature is the same. What is said
- * here is in that too, so a longer time for a step would come to no feature that was run before.
- */
-const MADE_ANEW = { fsModuleCache: false };
+const OF_EVERY_FEATURE = {
+  // Vitest keeps what a feature was made into, and takes it again while the feature is the same. What is said
+  // here is in that too, so a longer time for a step would come to no feature that was run before.
+  fsModuleCache: false,
+  // As long as Playwright's own `expect` waits.
+  expect: { poll: { timeout: 5_000 } },
+};
 
 /** Every feature is told in the same steps, those of a real agent too. */
 function gherkin({ step }: Patience) {
@@ -54,7 +56,7 @@ export function withFeatures({ test, ...config }: ViteUserConfig): ViteUserConfi
     ...config,
     plugins: [gherkin(OF_A_REAL_AGENT)],
     test: {
-      ...MADE_ANEW,
+      ...OF_EVERY_FEATURE,
       name: 'live',
       include: [LIVE],
       setupFiles: STEPS,
@@ -71,7 +73,7 @@ export function withFeatures({ test, ...config }: ViteUserConfig): ViteUserConfi
           ...config,
           plugins: [gherkin(AS_USUAL)],
           test: {
-            ...MADE_ANEW,
+            ...OF_EVERY_FEATURE,
             name: 'features',
             include: ['__features__/**/*.feature'],
             exclude: [LIVE],
