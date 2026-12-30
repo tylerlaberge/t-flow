@@ -24,6 +24,7 @@ Feature: The human describes the work in the Add work form
   Scenario: Command and Enter start the work from the keyboard
     Given the human is in the Add work form
     And the human described the work as "Bump Node to 22 and fix the Docker build"
+    And "Start work" is on
     When the human presses Command and Enter in the description, or Control and Enter where there is no Command
     Then "In flight" has the row "Bump Node to 22 and fix the Docker build", which says "Agent"
 

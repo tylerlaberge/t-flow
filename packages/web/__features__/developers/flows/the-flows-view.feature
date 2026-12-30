@@ -38,8 +38,10 @@ Feature: The Flows view shows the human's flows
         | From an issue | For work that is tracked in an issue.          | Takes a link        |
         | Chore         | For what has to be done, and nobody else does. | Takes a description |
 
-    Scenario: It says how much work is on each flow now
-      Given the work "Tidy the changelog" on the flow "One-off task"
+    Scenario: It says how much work is on each flow now, and does not count what is finished
+      Given the work "Drop the old badge" on the flow "Chore"
+      And the work was finished
+      And the work "Tidy the changelog" on the flow "One-off task"
       And the work "Bump Node to 22" on the flow "Chore"
       And the work "CSV export for the delivery log" on the flow "Chore"
       When the human opens the Flows view

@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -7,11 +7,9 @@ import { join } from 'node:path';
  */
 export class SlowChecks {
   constructor(
-    /** The folder the program and the test speak through. */
+    /** The folder the program and the test speak through. It is there already. */
     readonly folder: string,
-  ) {
-    mkdirSync(folder, { recursive: true });
-  }
+  ) {}
 
   /** The labels of the checks that run at this moment, in the order of the alphabet. */
   running(): string[] {

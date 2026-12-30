@@ -102,7 +102,7 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | the Flows view > sums up each flow’s shape and says what it is for | web/developers/flows/a-flow-drawn | Its shape is summed up in a line |
 |  | web/developers/flows/a-flow-drawn | One of seven stages is drawn whole |
 |  | web/developers/flows/the-flows-view | Of "\<flow>" it says what it is for, and what its work is given as |
-| the Flows view > says how much work is on each flow now | web/developers/flows/the-flows-view | It says how much work is on each flow now |
+| the Flows view > says how much work is on each flow now | web/developers/flows/the-flows-view | It says how much work is on each flow now, and does not count what is finished |
 | a flow, drawn > as a timeline of its stages and steps, with who does each | web/developers/flows/a-flow-drawn | The drawing has its stages, and its steps with who does each |
 | a flow, drawn > with a legend for the two shapes | web/developers/flows/a-flow-drawn | A legend says which of the two shapes is whose |
 | a flow, drawn > a seven-stage flow is drawn whole | web/developers/flows/a-flow-drawn | One of seven stages is drawn whole |

@@ -23,9 +23,11 @@ export class RunningServer {
  */
 export class OtherServers {
   private readonly started: TFlowServer[] = [];
+  private areShutDown = false;
 
   /** Starts T-Flow in this place. It does not trust the repository there, unless told to. */
   async startIn(place: Place, options: Partial<StartOptions> = {}): Promise<RunningServer> {
+    if (this.areShutDown) throw new Error('The test is over, so no other server starts.');
     const server = new TFlowServer(place, { trusts: false, ...options });
     this.started.push(server);
     await server.start();
@@ -33,6 +35,7 @@ export class OtherServers {
   }
 
   async shutDown(): Promise<void> {
+    this.areShutDown = true;
     await Promise.all(this.started.map((server) => server.shutDown()));
   }
 }

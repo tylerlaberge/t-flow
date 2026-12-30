@@ -421,6 +421,7 @@ export class TempProject implements Place {
   }
 
   private async installSlowCheck(): Promise<void> {
+    await mkdir(this.slowChecks.folder);
     await copyFile(slowCheck, join(this.root, 'bin', 'check'));
     await chmod(join(this.root, 'bin', 'check'), 0o755);
   }

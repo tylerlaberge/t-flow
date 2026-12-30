@@ -47,7 +47,7 @@ Feature: What could not reach an agent is told it later, once
 
   Rule: An agent whose repository had just gone hears it when that is back
 
-    Scenario: It is told all of it after the word of the restart, and not once more after the next
+    Scenario: It is told all of it once, after the word of the restart
       Given work by itself, whose agent is on the step "Write it"
       And the message "Per key." could not reach its agent, since its repository had just gone
       And the message "Mind the changelog." could not reach its agent, since its repository had just gone
