@@ -18,7 +18,7 @@ export class BoardPermit implements Permit {
     const work = this.works.find(id);
     if (!work) throw new Refusal('not_found', `There is no work "${id}".`);
     const repository = this.repositories.of(work);
-    // What the board says of a worktree was written long ago, and may have come from an old board.
+    // What the board says of a worktree was written long ago, and something else may be there by now.
     const fate = await this.repositories.onceItAnswers(repository, () =>
       repository.tools.worktrees.fateOf(worktree),
     );

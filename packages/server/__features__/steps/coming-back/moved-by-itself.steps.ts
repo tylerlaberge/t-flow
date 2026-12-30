@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then } from 'quickpickle';
 import { expect } from 'vitest';
-import { OldBoardFolder } from '../../fakes/old-boards.js';
 import { BoardByItself } from '../repositories/board-by-itself.js';
 
 // The worktrees of a repository that is on a board by itself, and what becomes of them when the repository
@@ -116,16 +115,6 @@ Then(
   'all that git finds changed in {string} is {string}',
   async (world: TFlowWorld, folder: string, changed: string) => {
     expect(await its(world).git(folder, 'status', '--porcelain')).toBe(changed);
-  },
-);
-
-// Repositories that come with the board of an earlier version
-
-Given(
-  "a stranger's repository in {string}, which came with a board and work of its own",
-  async (world: TFlowWorld, folder: string) => {
-    await its(world).makeRepository(folder);
-    new OldBoardFolder(await its(world).path(`${folder}/.git`)).work('theirs').close();
   },
 );
 

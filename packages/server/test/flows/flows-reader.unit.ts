@@ -65,12 +65,6 @@ flows:
     expect(tracked?.input).toBe('link');
   });
 
-  test('an input of the time when a GitHub issue was the only link is a link', () => {
-    const [tiny] = flowsOf(ONE_STEP.replace('name: Tiny', 'name: Tiny\n    input: issue'));
-
-    expect(tiny?.input).toBe('link');
-  });
-
   test('an input that is neither a link nor a description is a problem, named where it is', () => {
     const problems = problemsOf(ONE_STEP.replace('name: Tiny', 'name: Tiny\n    input: ticket'));
 

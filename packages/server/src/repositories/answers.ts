@@ -41,7 +41,11 @@ export class Answers {
       const before = trusts.find(repository.id);
       // One that was moved here still has the mark of the copy that was trusted: it is the same copy.
       const mark = before?.mark ?? (await this.markLeftIn(repository));
-      const worktrees = await this.found(repository, repository, before?.gitFolder ?? null);
+      const worktrees = await this.found(
+        repository,
+        repository,
+        before?.gitFolder ?? record.gitFolder,
+      );
       repositories.mustBeOnBoard(repository);
       if (repository.record.gitFolder !== record.gitFolder) this.refuseChanged();
       database.transaction(() => this.keep(repository.id, record.gitFolder, mark, worktrees));
@@ -119,14 +123,12 @@ export class Answers {
 
   /**
    * Finds the worktrees again that came along when a whole folder was moved, and has git know them where
-   * they are. `from`: the git folder that they were of. `null`: it was never trusted here, and came with
-   * the board of an earlier version, which may have been moved since that was at work there. The work of
-   * any other says itself what is gone.
+   * they are. `from`: the git folder that they were of. The work of any other says itself what is gone.
    */
   private async found(
     known: RepositoryOnBoard,
     here: RepositoryOnBoard,
-    from: string | null,
+    from: string,
   ): Promise<Map<string, string>> {
     const found = new Map<string, string>();
     if (here.record.gitFolder === from) return found;

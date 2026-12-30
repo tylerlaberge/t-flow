@@ -2,6 +2,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { ZodIssues } from '../errors/zod-issues.js';
+import type { HomeFolder } from '../server/home-folder.js';
 import { readThrough } from '../system/what-is-there.js';
 import type { Settings } from './settings.js';
 
@@ -50,26 +51,13 @@ const SettingsSchema = z
 /** Where worktrees go unless the settings say otherwise: in each repository. */
 const USUAL_WORKTREES = '.t-flow/worktrees';
 
-/** The folder a settings file is in. */
-export interface SettingsPlace {
-  /** Where the file is on disk. */
-  readonly settingsFile: string;
-  /** A file of the folder as the developer knows it: `~/.t-flow/settings.yaml`. */
-  named(file: string): string;
-}
-
 /** The developer's settings: how many agents run, what runs as one, and where worktrees go. */
 export class SettingsFile {
-  constructor(private readonly place: SettingsPlace) {}
+  constructor(private readonly home: HomeFolder) {}
 
   /** The settings in force: the file's, and the default for whatever it leaves out. */
   async read(): Promise<Settings> {
-    return this.saying(await this.text());
-  }
-
-  /** The settings that a file with this text in it puts in force. */
-  saying(text: string): Settings {
-    const { agents, worktrees } = this.parsed(text);
+    const { agents, worktrees } = this.parsed(await this.text());
     return { agents, worktrees: { directory: worktrees.directory ?? USUAL_WORKTREES } };
   }
 
@@ -94,7 +82,7 @@ export class SettingsFile {
   }
 
   private get name(): string {
-    return this.place.named('settings.yaml');
+    return this.home.named('settings.yaml');
   }
 
   /**
@@ -103,7 +91,7 @@ export class SettingsFile {
    */
   private async text(): Promise<string> {
     try {
-      return (await readThrough(this.place.settingsFile)) ?? '';
+      return (await readThrough(this.home.settingsFile)) ?? '';
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       throw new CannotStart(`${this.name} cannot be read: ${why}`, { cause: error });

@@ -26,7 +26,7 @@ const NotedServer = z.object({
 export type NotedServer = z.output<typeof NotedServer>;
 
 /** The server that a note tells of. `null`: it is no such note, or none at all. */
-export function readNote(written: string | null): NotedServer | null {
+function readNote(written: string | null): NotedServer | null {
   try {
     return NotedServer.safeParse(JSON.parse(written ?? '')).data ?? null;
   } catch {

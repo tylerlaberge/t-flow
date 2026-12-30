@@ -2,18 +2,23 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { HomeFolder } from '../server/home-folder.js';
 import { ProcessLook } from '../server/process-look.js';
 import { RunningServer, ServerFinder } from '../server/running-server.js';
-import { isAlive } from '../server/server-file.js';
-import { EarlierServer, type FoundEarlier } from '../upgrade/earlier-server.js';
-import { type CommandSetting, NOT_RUNNING, type Outcome, repositoryAt } from './command.js';
+import { isAlive, type NotedServer } from '../server/server-file.js';
+import { type CommandSetting, NOT_RUNNING, type Outcome } from './command.js';
 
 /** How long a server gets to end its agents and stop. */
 const STOPS_WITHIN_MS = 10_000;
 const LOOK_EVERY_MS = 50;
 
-/**
- * `t-flow stop`: asks the server to stop, and waits until it has. In a repository where an earlier
- * version still runs, it is that one that stops.
- */
+/** The server that is to stop. */
+interface ServerToStop extends NotedServer {
+  /**
+   * Whether the process that is noted is certain to be that server. A process id is used again in
+   * time, and nobody is ended on the word of a note.
+   */
+  isCertain: boolean;
+}
+
+/** `t-flow stop`: asks the server to stop, and waits until it has. */
 export class StopCommand {
   constructor(private readonly setting: CommandSetting) {}
 
@@ -48,12 +53,9 @@ export class StopCommand {
     return 0;
   }
 
-  private async toStop(): Promise<FoundEarlier | null> {
+  private async toStop(): Promise<ServerToStop | null> {
     const { environment, userHome, commands } = this.setting;
-    const repository = await repositoryAt(this.setting);
     const home = HomeFolder.of(environment, userHome);
-    const earlier = repository && (await new EarlierServer(repository, home, commands).find());
-    if (earlier) return earlier;
     const running = await new ServerFinder(home).find();
     // One that knows the key and answers wrote the note itself.
     if (running instanceof RunningServer) {

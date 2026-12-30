@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { test as base, describe, expect } from 'vitest';
 import { type ChangeAbout, ChangeGuard } from '../../src/repositories/change-guard.js';
-import { OldBoardFolder } from '../fakes/old-boards.js';
+import { workIn } from '../fakes/kept-work.js';
 import { Disk, OpenedBoard } from '../fakes/opened-board.js';
 
 // One repository of each kind, each with a piece of work: `ready` is trusted and there, `fresh` was
@@ -13,11 +13,9 @@ const test = base.extend<{ answers: (about: ChangeAbout, on: string) => Promise<
     const disk = await Disk.make();
     const board = await OpenedBoard.in(disk);
     for (const name of ['ready', 'fresh', 'gone']) {
-      const root = await disk.repository(name);
-      const old = new OldBoardFolder(`${root}/.git`).work(`in-${name}`);
-      if (name !== 'fresh') old.trusted();
-      old.close();
-      await board.open(root);
+      const { repository } = await board.open(await disk.repository(name));
+      if (name !== 'fresh') await board.answers.trust(repository);
+      await workIn(board, repository, name, { id: `in-${name}` });
     }
     await board.follow();
     await rm(`${disk.path}/gone`, { recursive: true });

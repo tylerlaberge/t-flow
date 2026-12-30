@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import {
   chmod,
   copyFile,
@@ -15,7 +14,6 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SlowChecks } from './slow-checks.js';
@@ -63,11 +61,6 @@ export interface ProjectOptions {
   /** Whether the server's environment lets puppets run as agents, as only T-Flow's own tests do. */
   puppetsLetIn: boolean;
   permissions: AgentPermissions;
-  /**
-   * Whether it is a repository that only an earlier version of T-Flow ever ran in: the flows and the
-   * settings are in its checkout, and there is no home folder yet.
-   */
-  fromBefore: boolean;
   /**
    * Whether the settings leave the worktrees where T-Flow puts them by itself: in `.t-flow/worktrees`
    * of the repository. Otherwise they go outside of it, in the test's folder.
@@ -137,11 +130,6 @@ export class TempProject implements Place {
   /** Where T-Flow keeps everything of the developer's: `~/.t-flow`, unless `T_FLOW_HOME` differs. */
   get home(): TFlowHome {
     return new TFlowHome(this.machine.homeNamed ?? join(this.root, 'home', '.t-flow'));
-  }
-
-  /** A folder of the test's outside of every repository, for a program to be installed in. */
-  folderFor(program: string): string {
-    return join(this.root, 'installed', program);
   }
 
   /** Sets `T_FLOW_HOME` for every command from now on. `null`: it is not set at all. */
@@ -224,12 +212,12 @@ export class TempProject implements Place {
 
   /** Where the flows file is on disk. */
   get flowsPath(): string {
-    return this.fileOfTheDevelopers('flows.yaml');
+    return this.home.path('flows.yaml');
   }
 
   /** Where the settings file is on disk. */
   get settingsPath(): string {
-    return this.fileOfTheDevelopers('settings.yaml');
+    return this.home.path('settings.yaml');
   }
 
   readFlows(): Promise<string> {
@@ -260,10 +248,6 @@ export class TempProject implements Place {
 
   deleteSettings(): Promise<void> {
     return rm(this.settingsPath, { force: true });
-  }
-
-  private fileOfTheDevelopers(name: string): string {
-    return this.options.fromBefore ? this.path('.t-flow', name) : this.home.path(name);
   }
 
   async git(...args: string[]): Promise<string> {
@@ -316,7 +300,6 @@ export class TempProject implements Place {
   async another(folder = 'ledger'): Promise<TempProject> {
     const other = new TempProject(this.machine, folder);
     await other.makeRepository();
-    if (this.options.fromBefore) await other.setUpFiles();
     return other;
   }
 
@@ -367,19 +350,6 @@ export class TempProject implements Place {
   async addressesOpened(): Promise<string[]> {
     if (!(await pathExists(this.openedAddresses))) return [];
     return (await readFile(this.openedAddresses, 'utf8')).split('\n').filter(Boolean);
-  }
-
-  /** Makes the board one on which the human has not been asked yet whether they trust anything. */
-  forgetTrust(): void {
-    const atHome = this.home.path('t-flow.db');
-    const isAtHome = existsSync(atHome);
-    const board = new DatabaseSync(isAtHome ? atHome : this.path('.git/t-flow/t-flow.db'));
-    board.exec(
-      isAtHome
-        ? 'DELETE FROM trust;'
-        : "DROP TABLE trust; DELETE FROM migrations WHERE name = 'trust';",
-    );
-    board.close();
   }
 
   /** A path outside the repository, beside it. */

@@ -3,11 +3,8 @@ import { join } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
 import { isLink, readAsItLies } from '../system/what-is-there.js';
 
-/**
- * What git is told to ignore: the worktrees T-Flow makes by default, and the state an earlier
- * version kept here, so that nobody commits what is left of it by accident.
- */
-const IGNORED = 'state/\nworktrees/\n';
+/** What git is told to ignore: the worktrees T-Flow makes by default. */
+const IGNORED = 'worktrees/\n';
 /** Far more than that file holds. */
 const MOST_BYTES = 64 * 1024;
 
@@ -15,8 +12,7 @@ const MOST_BYTES = 64 * 1024;
  * The `.t-flow` folder of a checkout. By default it holds the agents' worktrees. It comes with the
  * repository, so somebody else may have filled it: T-Flow follows no link it would write through,
  * and keeps nothing of its own there. That is in the `StateFolder`, and what is the developer's in
- * the `HomeFolder`. Flows and settings that lie here are of an earlier version, or somebody's:
- * `FilesFromBefore` says what becomes of them.
+ * the `HomeFolder`. Flows and settings that lie here are not read: `UnreadFiles` says so.
  */
 export class TFlowFolder {
   /** The folder's name, as the developer reads it in a path. */
@@ -31,29 +27,16 @@ export class TFlowFolder {
     this.path = join(root, TFlowFolder.NAME);
   }
 
-  /** Where an earlier version read the settings. */
-  get settingsFile(): string {
-    return join(this.path, 'settings.yaml');
-  }
-
-  /** Where an earlier version kept its state, and where T-Flow reads none. */
-  get formerState(): string {
-    return join(this.path, 'state');
-  }
-
   /** A path under the folder, as it is written for the developer: `.t-flow/worktrees`. */
   named(file: string): string {
     return `${TFlowFolder.NAME}/${file}`;
   }
 
-  /**
-   * Refuses to start where T-Flow would write through a link, out of the checkout, or take along a
-   * flows file from somewhere else.
-   */
+  /** Refuses to start where T-Flow would write through a link, out of the checkout. */
   async refuseLinks(): Promise<void> {
     const written = [
       { name: TFlowFolder.NAME, path: this.path },
-      ...['.gitignore', 'flows.yaml', 'worktrees'].map((file) => ({
+      ...['.gitignore', 'worktrees'].map((file) => ({
         name: this.named(file),
         path: join(this.path, file),
       })),

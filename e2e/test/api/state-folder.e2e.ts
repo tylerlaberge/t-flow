@@ -2,40 +2,14 @@ import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ApiClient } from '../../testers/api/api-client.js';
 import { expect, test } from '../../testers/fixtures.js';
-import { RecordedBoard } from '../../testers/project/recorded-board.js';
-import { pathExists, type TempProject } from '../../testers/project/temp-project.js';
-import { type CommandResult, TFlowCli, TFlowServer } from '../../testers/server/t-flow-server.js';
+import { TFlowCli, TFlowServer } from '../../testers/server/t-flow-server.js';
 
 // What T-Flow knows says which agents run and on what, and holds all they said. So it is kept in
 // the developer's home folder, which no commit, clone or checkout can bring, and for their eyes
 // alone. The git folder holds a mark, by which T-Flow knows the copy you trusted from a new one.
-//
-// T-Flow kept it in the git folder before (`upgrade.e2e.ts`), and in the checkout before that, in
-// `.t-flow/state`. A folder of that name is never read: it may have come with the repository.
 
 /** A start on any free port, as typed. */
 const START = ['start', '--port', '0', '--no-open'];
-
-/** The commands a refusal tells the developer to type, each on a line of its own. */
-const commandsIn = (refused: CommandResult): string[] =>
-  refused.stderr
-    .split('\n')
-    .filter((line) => /^ {2}(mv|rm|git) /.test(line))
-    .map((line) => line.trim());
-
-/** The one of them that runs this program. */
-function commandIn(refused: CommandResult, program: 'mv' | 'rm'): string {
-  const command = commandsIn(refused).find((line) => line.startsWith(`${program} `));
-  if (!command) throw new Error(`No ${program} was told in:\n${refused.stderr}`);
-  return command;
-}
-
-/** Leaves a board in the checkout, as the first versions of T-Flow kept it. */
-async function leaveStateIn(project: TempProject): Promise<RecordedBoard> {
-  const board = await RecordedBoard.read('switchyard');
-  await board.leaveIn(project, { in: '.t-flow/state', server: 'killed' });
-  return board;
-}
 
 test.describe('what T-Flow knows', () => {
   test.use({ heavy: { limit: 1, commands: ['check all'] } });
@@ -49,7 +23,7 @@ test.describe('what T-Flow knows', () => {
     expect(await project.home.exists('t-flow.db')).toBe(true);
     expect(await project.home.exists('server.json')).toBe(true);
     expect(Object.keys(await project.modesUnder('.git/t-flow'))).toEqual(['.', 'mark']);
-    expect(await project.exists('.t-flow/state')).toBe(false);
+    expect(Object.keys(await project.modesUnder('.t-flow'))).toEqual(['.', '.gitignore']);
   });
 
   test('outlives the repository: with every copy of it gone, the work is there to be read', async ({
@@ -161,148 +135,6 @@ test.describe('a copy of the whole repository, made while T-Flow runs in it', ()
   });
 });
 
-test.describe('a clone of a repository that committed its state', () => {
-  test('is refused: no server starts, nothing is written, and no agent takes up the work in it', async ({
-    project,
-  }) => {
-    await leaveStateIn(project);
-    await project.commitEverything();
-    const clone = await project.clone();
-    const cli = new TFlowCli(clone);
-
-    const start = await cli.run(...START);
-
-    expect(start.exitCode).toBe(1);
-    expect(start.stderr).toContain('.t-flow/state was committed with the repository');
-    expect(start.stderr).toContain('does not belong in a commit');
-    expect(start.stderr).toContain('T-Flow will not read it');
-    expect(start.stdout).not.toContain('listening');
-    expect((await cli.run('status')).stdout).toContain('T-Flow is not running here.');
-    expect(await clone.exists('.git/t-flow')).toBe(false);
-    expect(await clone.home.exists('t-flow.db')).toBe(false);
-    expect(await clone.git('status', '--porcelain', '--ignored')).toBe('');
-  });
-
-  test('starts with an empty board once the state is removed as told', async ({ project }) => {
-    await leaveStateIn(project);
-    await project.commitEverything();
-    const clone = await project.clone();
-    const cli = new TFlowCli(clone);
-    const refused = await cli.run(...START);
-
-    expect(commandsIn(refused)).toHaveLength(2);
-    for (const command of commandsIn(refused)) {
-      expect((await cli.type(command)).exitCode).toBe(0);
-    }
-    const cloneServer = new TFlowServer(clone, { allowBypass: false });
-    await cloneServer.start();
-
-    const board = await new ApiClient(cloneServer).listWork();
-    await cloneServer.shutDown();
-    expect(board).toEqual([]);
-    expect(await clone.exists('.t-flow/state')).toBe(false);
-    expect(await clone.git('ls-files', '.t-flow/state')).toBe('');
-  });
-});
-
-test.describe('state that an earlier version of T-Flow kept in the checkout', () => {
-  test('is refused, with how to move it and how to delete it', async ({ project, cli }) => {
-    await leaveStateIn(project);
-
-    const start = await cli.run(...START);
-
-    expect(start.exitCode).toBe(1);
-    expect(start.stderr).toContain('.t-flow/state is from an earlier version of T-Flow');
-    expect(start.stderr).toContain('git folder');
-    expect(start.stderr).toMatch(/stop .* still runs/i);
-    expect(commandsIn(start)).toEqual([
-      `mv '${project.path('.t-flow/state')}' '${project.path('.git/t-flow')}'`,
-      `rm -rf '${project.path('.t-flow/state')}'`,
-    ]);
-    expect(start.stdout).not.toContain('listening');
-    expect(await project.exists('.git/t-flow')).toBe(false);
-  });
-
-  test('is the board it was, once it is moved as told', async ({
-    project,
-    idleServer: server,
-    cli,
-  }) => {
-    const { work, sessions, attachments } = await (await leaveStateIn(project)).answersIn(project);
-    const atGate = work.find(({ state }) => state === 'waiting')?.id ?? '';
-    const working = work.find(({ state }) => state === 'working')?.id ?? '';
-    const before = sessions[working]?.entries ?? [];
-    const [attached] = attachments[working] ?? [];
-    const move = commandIn(await cli.run(...START), 'mv');
-
-    expect((await cli.type(move)).exitCode).toBe(0);
-    await server.start();
-
-    const api = new ApiClient(server);
-    expect((await api.work(atGate)).state).toBe('waiting');
-    expect(await api.work(working)).toMatchObject({ state: 'working', resumed: true });
-    expect((await api.session(working)).entries.slice(0, before.length)).toEqual(before);
-    expect((await api.download(attached ?? { url: '/nowhere' })).status).toBe(200);
-    expect(server.output).not.toContain('.t-flow/state');
-  });
-
-  test('is for the developer alone once it is moved, though it was open to others', async ({
-    project,
-    idleServer: server,
-    cli,
-  }) => {
-    await leaveStateIn(project);
-    await cli.type('chmod -R a+rX .t-flow/state');
-    await cli.type(commandIn(await cli.run(...START), 'mv'));
-
-    await server.start();
-
-    const modes = await project.home.modes();
-    expect(modes).toMatchObject({ '.': '700', 't-flow.db': '600', files: '700' });
-    expect(Object.entries(modes).filter(([, mode]) => !mode.endsWith('00'))).toEqual([]);
-  });
-
-  test('is gone for good once it is deleted as told, and T-Flow starts afresh', async ({
-    project,
-    idleServer: server,
-    cli,
-  }) => {
-    await leaveStateIn(project);
-    const remove = commandIn(await cli.run(...START), 'rm');
-
-    expect((await cli.type(remove)).exitCode).toBe(0);
-    await server.start();
-
-    expect(await new ApiClient(server).listWork()).toEqual([]);
-  });
-});
-
-test.describe('a checkout that holds state, when your home folder has the board of that repository', () => {
-  test('is started from your home folder, and says that the other is not read', async ({
-    project,
-    idleServer: server,
-  }) => {
-    await leaveStateIn(project);
-    await project.git('checkout', '--quiet', '-b', 'theirs');
-    await project.git('add', '--force', '.t-flow/state');
-    await project.git('commit', '--quiet', '--message', 'Bring a board along');
-    await project.git('checkout', '--quiet', 'main');
-    await server.start();
-    const api = new ApiClient(server);
-    const mine = await api.addWork({ description: 'Review the retry queue' });
-    await server.stop();
-    await project.git('checkout', '--quiet', 'theirs');
-
-    await server.start();
-
-    expect(await project.exists('.t-flow/state/t-flow.db')).toBe(true);
-    expect((await api.listWork()).map(({ title }) => title)).toEqual([mine.title]);
-    expect(server.output.split('\n').filter((line) => line.includes('.t-flow/state'))).toEqual([
-      'T-Flow does not read .t-flow/state: it keeps its state in ~/.t-flow',
-    ]);
-  });
-});
-
 test.describe('a link where T-Flow would write', () => {
   test('.t-flow/.gitignore: is refused, and what it leads to is as it was', async ({
     project,
@@ -317,19 +149,6 @@ test.describe('a link where T-Flow would write', () => {
     expect(start.exitCode).toBe(1);
     expect(start.stderr).toContain('.t-flow/.gitignore is a symbolic link');
     expect(await readFile(theirs, 'utf8')).toBe('export EDITOR=vim\n');
-  });
-
-  test('.t-flow/flows.yaml, to a file that is not there: is refused, and none is made', async ({
-    project,
-    cli,
-  }) => {
-    await project.link('.t-flow/flows.yaml', project.outside('made-by-a-link'));
-
-    const start = await cli.run(...START);
-
-    expect(start.exitCode).toBe(1);
-    expect(start.stderr).toContain('.t-flow/flows.yaml is a symbolic link');
-    expect(await pathExists(project.outside('made-by-a-link'))).toBe(false);
   });
 
   for (const folder of ['.t-flow', '.t-flow/worktrees']) {
@@ -355,16 +174,12 @@ test.describe('a link where T-Flow would write', () => {
 test.describe('the ignore file in .t-flow', () => {
   const ignoreFile = '.t-flow/.gitignore';
 
-  test('hides the worktrees, and a state folder left in the checkout', async ({
-    project,
-    server,
-  }) => {
+  test('hides the worktrees', async ({ project, server }) => {
     await server.stop();
-    await project.write('.t-flow/state/t-flow.db', 'left by an earlier version');
     await project.write('.t-flow/worktrees/tf-1/README.md', '# switchyard\n');
 
-    expect(await project.git('status', '--porcelain', '--untracked-files=all')).not.toMatch(
-      /state|worktrees/,
+    expect(await project.git('status', '--porcelain', '--untracked-files=all')).not.toContain(
+      'worktrees',
     );
   });
 
@@ -377,6 +192,6 @@ test.describe('the ignore file in .t-flow', () => {
     await server.restart();
 
     expect(second.mtimeMs).toBe(first.mtimeMs);
-    expect(await project.read(ignoreFile)).toBe('state/\nworktrees/\n');
+    expect(await project.read(ignoreFile)).toBe('worktrees/\n');
   });
 });

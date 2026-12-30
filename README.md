@@ -263,7 +263,7 @@ flows:
 
 A file can hold several flows, and you pick one when you add work. Each flow names its `input`,
 and the Add work form asks for that alone: a link, or a description. A flow that names none takes a
-description. `input: issue`, which flows said when a GitHub issue was the only link, means `link`.
+description.
 
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you
@@ -318,7 +318,8 @@ A piece of work shows how full its agent's context is, as `ctx 23%`.
 
 ## Settings
 
-`~/.t-flow/settings.yaml` is optional, and holds for every repository. These are the defaults:
+`~/.t-flow/settings.yaml` is optional, and holds for every repository. T-Flow reads it when it starts:
+after a change, stop it and start it again. These are the defaults:
 
 ```yaml
 agents:
@@ -400,8 +401,8 @@ and its work can go on. To back up everything T-Flow knows, stop it and copy
 `~/.t-flow`. No other user of the machine can read that folder, and no commit, clone or checkout can
 bring anything into it.
 
-T-Flow does not open a repository when `.t-flow` in it, or a file or folder of T-Flow's in that, is a
-symbolic link: that could lead to any place on the machine.
+T-Flow does not open a repository where `.t-flow` or `.git/t-flow` is a symbolic link, or a file or folder
+that T-Flow writes in one of them is: that could lead to any place on the machine.
 
 ### The key
 
@@ -422,65 +423,6 @@ is not yours could read the key from the request.
 
 To get a new key, and shut out every browser that has the old one: stop T-Flow, delete
 `~/.t-flow/key`, and start it.
-
-### If you ran an earlier version
-
-Each repository used to have a board of its own, and a T-Flow of its own. Say "enter flow state" once in
-each of them, and all of it comes to the one you have now. A repository you do not open keeps what it
-has until you do.
-
-**An earlier T-Flow that still runs** has to be stopped first. `t-flow start` says so, and `t-flow stop`
-in that repository ends that one. Nothing is lost by it: its agents go on after the next start.
-
-**The board** moves from `.git/t-flow` to `~/.t-flow`: every piece of work, its session and its files,
-whole or not at all. `t-flow start` says how much it moved. The old board is deleted once all of it was
-read back from its new place. If anything goes wrong it stays as it was, and `t-flow start` says why.
-Files that you sent ahead and never attached to anything do not come along. `t-flow start` names the
-work whose worktree does not either, because something else is in its place. Agents are told where the
-files are now that you gave them.
-
-A large board takes a while: about a second for 50 MB. `t-flow start` waits for it. Every other agent goes
-on meanwhile, but for one moment at the end, when all of it is taken in at once.
-
-**Do not start the earlier version there again**, as from a Claude Code that still has it. It would begin
-a new board in `.git/t-flow`, which T-Flow does not read. If that has happened, `t-flow start` says so. The
-work you added in it is only there.
-
-Boards that come together may have more agents at work than you let run at once. Then those that found
-no place queue, oldest first, and go on in their turn. Whatever an agent asked you stays open.
-
-**Flows** used to be in the `.t-flow` folder of each repository. Those of a repository you trusted come
-along when you start T-Flow there:
-
-- While you have no flows in `~/.t-flow` yet, they are copied there as they are, for every repository from
-  then on.
-- Once you have some, the flows you do not have yet are added to yours, for that repository alone. To have
-  one of them everywhere, delete its `repositories` line. One whose name is taken gets the repository's
-  name behind its own, as `Quick fix (ledger)`.
-
-**Settings** were in the same folder. T-Flow reads settings only as it starts, so they come along from one
-repository alone: the one you start it in, if you trusted that and have no `~/.t-flow/settings.yaml` yet.
-So start it first in the repository whose settings you want to keep. If you started it somewhere else, or
-outside of any repository, copy that file to `~/.t-flow/settings.yaml` yourself, then stop T-Flow and start
-it again.
-
-`t-flow start` says what it copied, what it added, what you have to copy by hand and what it does not read.
-The files in the repository are left there, and nothing reads them any more: delete them when you like.
-
-**If you moved the repository's folder** since the earlier version last ran in it, T-Flow asks whether you
-trust it where it is now. Once you do, the agents go on in the worktrees that moved along.
-
-**An even earlier version** kept the board in `.t-flow/state`. T-Flow does not read that folder, since one
-may come with a repository. `t-flow start` refuses to open the repository and prints the command that
-moves the board to where the next start takes it from. By hand, from the top of the repository:
-
-1. Stop the earlier T-Flow, if it still runs: `kill` the process whose pid is in
-   `.t-flow/state/server.json`.
-2. Move the board, if it is your own: `mv .t-flow/state "$(git rev-parse --git-common-dir)/t-flow"`.
-3. Start T-Flow. Everything is where it was.
-
-If `.t-flow/state` was committed with the repository, it is not yours to trust: `t-flow start` says
-so, and how to remove it.
 
 ## The command
 

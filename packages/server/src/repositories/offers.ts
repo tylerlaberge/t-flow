@@ -43,13 +43,9 @@ export class Offers {
     );
   }
 
-  /** Whether a repository has nothing of its own yet: no trust, no work, and no board that came with it. */
-  isBlank({ id, record }: RepositoryOnBoard): boolean {
-    return (
-      this.trusts.find(id) === null &&
-      record.boardTaken === null &&
-      this.works.ofRepository(id).length === 0
-    );
+  /** Whether a repository has nothing of its own yet: no trust, and no work. */
+  isBlank({ id }: RepositoryOnBoard): boolean {
+    return this.trusts.find(id) === null && this.works.ofRepository(id).length === 0;
   }
 
   private mayBe(known: RepositoryOnBoard, newcomer: RepositoryOnBoard): boolean {

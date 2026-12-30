@@ -67,7 +67,7 @@ export class AddRepositoryStore {
     return this.stores.link.canAct && !this.isAdding && this.folder.trim() !== '';
   }
 
-  /** What came of adding it that the human should know, a line for each thing: a board that was moved. */
+  /** What came of adding it that the human should know, a line for each thing: a file that is not read. */
   get told(): string[] {
     const { told = [], lacks = [] } = this.added ?? {};
     return told.filter((line) => !lacks.includes(line));

@@ -95,8 +95,6 @@ export interface StartOptions {
   opensBrowser: boolean;
   /** Whether the developer trusts the repository as soon as it has started, as the app asks. */
   trusts: boolean;
-  /** The `t-flow` command that is typed: that of today, or of an earlier version. */
-  program: string;
 }
 
 /** How a test's server is started unless the test says otherwise. */
@@ -104,7 +102,6 @@ const AS_USUAL: StartOptions = {
   allowBypass: false,
   opensBrowser: false,
   trusts: true,
-  program: cliEntry,
 };
 
 /**
@@ -176,7 +173,7 @@ export class TFlowServer {
     const typed = ['start', '--port', port];
     if (!this.options.opensBrowser) typed.push('--no-open');
     if (this.options.allowBypass) typed.push('--allow-bypass');
-    const child = spawn(process.execPath, [this.options.program, ...typed], {
+    const child = spawn(process.execPath, [cliEntry, ...typed], {
       cwd: this.place.directory,
       env: this.place.environment,
       stdio: ['ignore', 'pipe', 'pipe'],

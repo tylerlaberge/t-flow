@@ -136,9 +136,6 @@ it. A test that several scenarios cover has a row for each.
 |  | server/developers/adding-a-flow/how-a-flow-is-kept | The flow "Bug fix" gets the id "bug-fix-3": others have both of those |
 | the id of a flow that is added > is the one Claude gave it when its name has no letter an id may hold | server/developers/adding-a-flow/how-a-flow-is-kept | The flow "修正" gets the id "fix": the name has no letter that an id may hold |
 |  | server/developers/adding-a-flow/how-a-flow-is-kept | The flow "修正" gets the id "flow": neither has one |
-| a flow that one repository had for itself > names that one from then on, on a line of its own below what it is called | server/developers/adding-a-flow/flows-of-one-repository | It names its repository from then on, on a line below what it is called |
-| a flow that one repository had for itself > stays as it is when it names some already | server/developers/adding-a-flow/flows-of-one-repository | One that names repositories already stays as it is |
-| a flow that one repository had for itself > is told from the same flow for every repository | server/developers/adding-a-flow/flows-of-one-repository | It is not taken for the same flow for every repository |
 | a draft > is the default only when it would be the first flow | server/developers/adding-a-flow/the-first-flow | It is the default, being the only one |
 |  | server/developers/adding-a-flow/describing-a-flow | The draft says what the flow is called, what it is for and what it takes |
 | a draft > is never written as the default, though Claude wrote it so | server/developers/adding-a-flow/the-first-flow | The file never names it as the default, though Claude wrote it so |

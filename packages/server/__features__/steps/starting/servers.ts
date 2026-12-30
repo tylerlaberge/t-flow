@@ -14,7 +14,7 @@ export interface Server {
 }
 
 /** The lock as it was built, since a program of its own cannot load the source. */
-const BUILT_LOCK = new URL('../../../dist/server/home-lock.js', import.meta.url).href;
+export const BUILT_LOCK = new URL('../../../dist/server/home-lock.js', import.meta.url).href;
 
 /** A program that asks for T-Flow's own lock, says whether it has it, and lives on. */
 const PROGRAM = `

@@ -1,13 +1,7 @@
 Feature: T-Flow never loses a file of the human's in the home folder
 
-  T-Flow writes the flows file and the settings file only where there is none, or where it was asked to add to
-  one. So it has to know whether there is one, and what it writes is there whole or not at all.
-
-  Scenario: A file that T-Flow keeps there is whole, for the human alone, and nothing else is left beside it
-    Given a home folder that is empty
-    When T-Flow keeps "flows: {}" there as the flows file
-    Then the flows file there says "flows: {}", and has the mode 600
-    And the flows file is all that is there
+  The flows and the settings there are the human's own. T-Flow says of those that a repository brings where the
+  human's are, or that there are none yet, so it has to know whether there are any.
 
   Rule: It knows whether there is one
 
@@ -20,7 +14,7 @@ Feature: T-Flow never loses a file of the human's in the home folder
       And the flows file there is a link that leads nowhere
       Then T-Flow finds a flows file there
 
-    Scenario: An error does not count as none, which would have the flows written over
+    Scenario: An error does not count as none
       Given a home folder with a flows file and no settings file, which T-Flow may not look into
       Then T-Flow cannot say whether there is a flows file, and fails with "EACCES"
       And once it may look into it, it finds a flows file and no settings file

@@ -39,16 +39,6 @@ export class Instructions {
     );
   }
 
-  /** That files the agent was told of are in another place, which it hears with whatever it is told next. */
-  ofMovedFiles(files: readonly FileForAgent[]): string {
-    return this.filesAt('The files that you were given are in another place now:', files);
-  }
-
-  /** An instruction with what changed meanwhile after it. */
-  withNotice(instruction: Instruction, notice: string | null): Instruction {
-    return { ...instruction, text: this.joined(instruction.text, notice) };
-  }
-
   /** Two instructions as one, which holds outside text if either does. */
   together(first: Instruction, next: Instruction): Instruction {
     return {
@@ -204,7 +194,7 @@ export class Instructions {
     if (work.source.kind === 'described') {
       return this.joined(`You are working on: ${work.title}`, this.belowTheTitle(work));
     }
-    // `null`: one that came with a board of before, and that no work could be started from now.
+    // `null`: one that was kept long ago, and that no work could be started from now.
     const link = GivenLink.in(work.source.url);
     return this.joined(
       `You are working on ${link?.inWords ?? ANY_PAGE}: ${work.source.url}`,

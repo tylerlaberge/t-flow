@@ -12,12 +12,7 @@ import {
   type HeavySetting,
   TempProject,
 } from '../../packages/testing/src/project/temp-project.js';
-import { installEarlierVersionIn } from '../../packages/testing/src/server/earlier-version.js';
-import { FormerServer } from '../../packages/testing/src/server/former-server.js';
-import {
-  OtherServers,
-  type RunningServer,
-} from '../../packages/testing/src/server/other-servers.js';
+import { OtherServers } from '../../packages/testing/src/server/other-servers.js';
 import { TFlowCli, TFlowServer } from '../../packages/testing/src/server/t-flow-server.js';
 import { TFlowApp } from '../../packages/testing/src/ui/t-flow-app.js';
 
@@ -48,11 +43,6 @@ export interface Options {
   opensBrowser: boolean;
   /** Whether the repository is trusted once the server has started. False: the app still asks. */
   trusted: boolean;
-  /**
-   * Whether only an earlier version of T-Flow ever ran in the repository: its flows and its settings
-   * are in the checkout, and the developer has no home folder for T-Flow yet.
-   */
-  fromBefore: boolean;
   /** Whether worktrees go where T-Flow puts them by itself: in `.t-flow/worktrees`. */
   usualWorktrees: boolean;
 }
@@ -80,10 +70,6 @@ export interface Testers {
   others: OtherServers;
   /** A second repository on the board of `server`. */
   ledger: Joined;
-  /** Stands in for a server that an earlier version of T-Flow left running in the project. */
-  formerServer: FormerServer;
-  /** The earlier version itself, started in the project as a developer did who has never had another. */
-  earlier: RunningServer;
   /** The server's HTTP API. */
   api: ApiClient;
   /** The agents, with the test holding their strings. */
@@ -112,7 +98,6 @@ export const test = base.extend<Testers & Options>({
   allowBypass: [false, { option: true }],
   opensBrowser: [false, { option: true }],
   trusted: [true, { option: true }],
-  fromBefore: [false, { option: true }],
   usualWorktrees: [false, { option: true }],
 
   project: async (
@@ -125,7 +110,6 @@ export const test = base.extend<Testers & Options>({
       agentRuntime,
       puppetsLetIn,
       agentPermissions,
-      fromBefore,
       usualWorktrees,
     },
     use,
@@ -139,7 +123,6 @@ export const test = base.extend<Testers & Options>({
       runtime: agentRuntime,
       puppetsLetIn,
       permissions: agentPermissions,
-      fromBefore,
       usualWorktrees,
     });
     await use(project);
@@ -174,18 +157,6 @@ export const test = base.extend<Testers & Options>({
     const itsApi = api.in(other.id);
     await itsApi.trust();
     await use({ project: other, cli, api: itsApi, works: new WorkDriver(itsApi, agents) });
-  },
-
-  formerServer: async ({ project }, use) => {
-    const former = await FormerServer.startIn(project);
-    await use(former);
-    former.shutDown();
-  },
-
-  earlier: async ({ project, others }, use) => {
-    project.tFlowHomeIs(null);
-    const program = await installEarlierVersionIn(project.folderFor('earlier-version'));
-    await use(await others.startIn(project, { program, trusts: true }));
   },
 
   api: async ({ server }, use) => {
