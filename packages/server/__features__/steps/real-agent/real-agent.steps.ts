@@ -114,6 +114,17 @@ Then(
   },
 );
 
+Then(
+  'the session shows the command that has {string} in it as interrupted',
+  async (world: TFlowWorld, part: string) => {
+    const { api } = await world.tFlow();
+    const { entries } = await api.session(world.work.id);
+    const calls = entries.filter((entry): entry is EntryOf<'tool'> => entry.kind === 'tool');
+    const states = calls.filter(({ title }) => title.includes(part)).map(({ state }) => state);
+    expect(states).toEqual(['interrupted']);
+  },
+);
+
 Then('the session has a handoff', async (world: TFlowWorld) => {
   const { api } = await world.tFlow();
   const { entries } = await api.session(world.work.id);

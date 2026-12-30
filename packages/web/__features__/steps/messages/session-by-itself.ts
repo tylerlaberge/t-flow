@@ -1,7 +1,6 @@
-import type { Entry, ServerEvent, Session } from '@t-flow/contract';
+import type { ServerEvent, Session } from '@t-flow/contract';
 import { SessionStore } from '../../../src/stores/session/session-store';
-
-type ToolEntry = Extract<Entry, { kind: 'tool' }>;
+import { type ToolEntry, toolLine } from './tool-line';
 
 const WORK = 'work-1';
 
@@ -27,23 +26,7 @@ export class SessionByItself {
 
   /** `Bash pnpm vitest run`: the tool, and what it is called with. */
   runs(written: string): void {
-    const [tool = '', ...title] = written.split(' ');
-    this.saved.entries.push({
-      id: 'line-1',
-      seq: 1,
-      at: '2026-05-04T12:00:00.000Z',
-      cycle: 1,
-      stage: 'Develop',
-      step: 'Implement',
-      kind: 'tool',
-      tool,
-      title: title.join(' '),
-      state: 'running',
-      result: null,
-      output: null,
-      diff: null,
-      parent: null,
-    });
+    this.saved.entries.push(toolLine(1, written, 'running'));
   }
 
   queues(text: string): void {
@@ -62,10 +45,30 @@ export class SessionByItself {
     if (this.call.state === 'running') throw new Error('The app did not see that the call ended.');
   }
 
-  /** The one tool call, as the app has it. */
+  /** T-Flow writes the line of a subagent that goes on in the background, and that of a call it makes. */
+  subagentCalls(written: string): void {
+    this.hears(toolLine(2, 'Agent code-reviewer · Review the diff', 'done'));
+    this.hears(toolLine(3, written, 'running', 2));
+  }
+
+  subagentsCallEnds(): void {
+    this.hears({ ...this.lineAt(3), state: 'done', result: 'exit 0' });
+  }
+
+  private hears(entry: ToolEntry): void {
+    this.hear({ id: `${entry.seq}`, type: 'session', data: { work: WORK, entry } });
+    if (this.lineAt(entry.seq).state !== entry.state)
+      throw new Error(`The app did not take in "${entry.tool} ${entry.title}".`);
+  }
+
+  /** The call of the agent's own, as the app has it. */
   private get call(): ToolEntry {
-    const call = this.session.lines.find((line) => line.kind === 'tool');
-    if (!call) throw new Error('The open session has no tool call.');
-    return call;
+    return this.lineAt(1);
+  }
+
+  private lineAt(seq: number): ToolEntry {
+    const line = this.session.lines.find((one) => one.seq === seq);
+    if (line?.kind !== 'tool') throw new Error(`The open session has no tool call as line ${seq}.`);
+    return line;
   }
 }

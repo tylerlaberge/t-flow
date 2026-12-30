@@ -106,6 +106,11 @@ export class SessionPane {
       .getByRole('button', { name: 'Take this message back' });
   }
 
+  /** What has a queued message read now. It says so when it stops the command that runs. */
+  sendNow(text: string, name: 'Send now' | 'Stop and send now'): Locator {
+    return this.queued.filter({ hasText: text }).getByRole('button', { name, exact: true });
+  }
+
   /** The box to write to the agent. Its label changes with what the agent expects. */
   get composer(): Locator {
     return this.pane.getByRole('textbox', { name: /^(Message|Answer) the agent$/ });

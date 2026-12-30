@@ -32,6 +32,27 @@ export const thinks = (thinking: string) => answers({ type: 'thinking', thinking
 export const calls = (id: string, name: string, input: unknown) =>
   answers({ type: 'tool_use', id, name, input });
 
+/** The same call, made by the subagent that the call `inside` started. */
+export const callsInside = (inside: string, id: string, name: string, input: unknown) =>
+  asSent({
+    type: 'assistant',
+    parent_tool_use_id: inside,
+    message: {
+      id: `message-${id}`,
+      role: 'assistant',
+      content: [{ type: 'tool_use', id, name, input }],
+    },
+  });
+
+/** What came back of a call. `detail`: the tool's own account. `inside`: the call that started the subagent. */
+export const comesBack = (id: string, text: string, detail: object, inside: string | null = null) =>
+  asSent({
+    type: 'user',
+    parent_tool_use_id: inside,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text }] },
+    tool_use_result: detail,
+  });
+
 /** An error in the place of an answer, by Claude Code's own name for it, with what it prints of it. */
 export const cannotAnswer = (error: string, printed: string) =>
   asSent({

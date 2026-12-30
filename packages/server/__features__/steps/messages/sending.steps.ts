@@ -5,8 +5,8 @@ import { expect } from 'vitest';
 import { z } from 'zod';
 import { only, SessionLines } from '../sessions/session-lines.js';
 
-// What T-Flow answers to a message of the human's, taking one back, and the files that go with one. "That
-// message" is the one that the human just wrote.
+// What T-Flow answers to a message of the human's, taking one back, sending one now, and the files that go with
+// one. "That message" is the one that the human just wrote, or just sent now.
 
 const Receipt = z.object({ id: z.string(), state: z.enum(['delivered', 'queued']) });
 
@@ -60,6 +60,28 @@ When('the human takes back the message {string}', async (world: TFlowWorld, text
 When('the human takes back a message that they never wrote', async (world: TFlowWorld) => {
   const { api } = await world.tFlow();
   await world.request.send(api.takeBack(world.work.id, { id: 'no-such-message' }));
+});
+
+When('the human sends the message {string} now', async (world: TFlowWorld, text: string) => {
+  const { api } = await world.tFlow();
+  await world.request.send(api.sendNow(world.work.id, await messageCalled(world, text)));
+});
+
+When('the human sends the one message that waits now', async (world: TFlowWorld) => {
+  const { api } = await world.tFlow();
+  const [message, ...others] = (await api.session(world.work.id)).queued;
+  if (!message || others.length > 0) throw new Error('There is not one message that waits.');
+  await world.request.send(api.sendNow(world.work.id, message));
+});
+
+When('the human sends a message now that they never wrote', async (world: TFlowWorld) => {
+  const { api } = await world.tFlow();
+  await world.request.send(api.sendNow(world.work.id, { id: 'no-such-message' }));
+});
+
+When('the human sends a message now to work that does not exist', async (world: TFlowWorld) => {
+  const { api } = await world.tFlow();
+  await world.request.send(api.sendNow('no-such-work', { id: 'no-such-message' }));
 });
 
 /** That is what the human is told, when they have sent it. */

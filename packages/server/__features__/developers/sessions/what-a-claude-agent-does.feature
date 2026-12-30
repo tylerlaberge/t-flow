@@ -96,6 +96,52 @@ Feature: The session shows what a Claude agent does
         """
       Then the session shows no call
 
+  Rule: A subagent may go on in the background after the turn of its agent, and so do its calls
+
+    Background:
+      Given Claude Code told that the agent started the subagent "code-reviewer · Review the diff", which goes on in the background
+      And Claude Code told that this subagent runs "pnpm vitest run"
+
+    Scenario: A command that ends after that turn says how it ended
+      Given its turn ended having read all that it was told
+      When Claude Code tells that "pnpm vitest run" ended, and printed "47 passed"
+      Then the session shows these calls:
+        | tool  | line                            | under                           | ended with |
+        | Agent | code-reviewer · Review the diff |                                 | no result  |
+        | Bash  | pnpm vitest run                 | code-reviewer · Review the diff | exit 0     |
+      And the last call to end has this for its output: "47 passed"
+
+    Scenario: A command that nothing can come of any more is cut off, and one that has ended is not
+      Given Claude Code told that "pnpm vitest run" ended, and printed "47 passed"
+      And Claude Code told that this subagent runs "pnpm lint"
+      And its turn ended having read all that it was told
+      When Claude Code tells that nothing runs in the background any more
+      Then the session shows these calls:
+        | line                            | ended with |
+        | code-reviewer · Review the diff | no result  |
+        | pnpm vitest run                 | exit 0     |
+        | pnpm lint                       | cut off    |
+
+    Scenario: A call of the agent's own ends with its turn at the latest, and the subagent goes on
+      Given Claude Code told that the agent itself runs "pnpm build"
+      When its turn ends having read all that it was told
+      Then the session shows these calls:
+        | line                            | ended with  |
+        | code-reviewer · Review the diff | no result   |
+        | pnpm vitest run                 | nothing yet |
+        | pnpm build                      | cut off     |
+
+  Rule: A subagent that the agent waits for goes no further than the turn
+
+    Scenario: When the turn ends in the middle of it, its command is cut off with it
+      Given Claude Code told that the agent started the subagent "code-reviewer · Review the diff", and waits for it
+      And Claude Code told that this subagent runs "pnpm vitest run"
+      When its turn ends having read all that it was told
+      Then the session shows these calls:
+        | line                            | ended with |
+        | code-reviewer · Review the diff | cut off    |
+        | pnpm vitest run                 | cut off    |
+
   Rule: What the agent thinks is kept, with how long that took
 
     Scenario: The time runs from the last thing that Claude Code told

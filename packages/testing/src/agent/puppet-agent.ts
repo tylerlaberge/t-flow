@@ -61,6 +61,11 @@ export class RunningTool {
   finishes(outcome: ToolOutcome = {}): Promise<void> {
     return this.agent.act({ act: 'finish-tool', entry: this.entry, ...outcome });
   }
+
+  /** Can get no result any more, and Claude Code says so: whatever made the call is gone. */
+  isCutOff(): Promise<void> {
+    return this.agent.act({ act: 'cut-off-tool', entry: this.entry });
+  }
 }
 
 /**
@@ -155,6 +160,11 @@ export class PuppetAgent {
   /** Ends its turn without handing over, as an agent does when it has said all it has to say. */
   stops(): Promise<void> {
     return this.act({ act: 'stop' });
+  }
+
+  /** Ends its turn while a subagent of its own goes on in the background, which is no stop. */
+  waits(): Promise<void> {
+    return this.act({ act: 'wait' });
   }
 
   /** Works again by itself after it stopped, as when a command it left running has ended. */

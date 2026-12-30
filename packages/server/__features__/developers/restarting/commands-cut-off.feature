@@ -45,3 +45,48 @@ Feature: A command that ran when T-Flow ended is cut off, and not run again unas
     And the work says that it was taken up again after a restart
     And the last thing its agent was told contains each of these:
       | The T-Flow server stopped while you were running: Bash docker build -t switchyard:dev . |
+
+  Scenario: Where the agent waited for a subagent, that is what was cut off, and not what the subagent ran
+    Given its agent started the tool call "Agent code-reviewer · Review the diff"
+    And the call "Bash pnpm vitest run" was started inside of "Agent code-reviewer · Review the diff"
+    When T-Flow is killed, and starts again
+    Then the work is now interrupted
+    And the work says that this is happening now: "Was running Agent code-reviewer · Review the diff when the server stopped. Run it again?"
+
+  Rule: A command of a subagent in the background is no command of the agent, which goes on by itself
+
+    Scenario: The subagent's command is cut off, and the agent does not wait for the human
+      Given its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm vitest run"
+      When T-Flow is killed, and starts again
+      Then its agent is working
+      And the work says that it was taken up again after a restart
+      And the last thing its agent was told contains each of these:
+        | The T-Flow server restarted while you were working. |
+      And the tool calls of the session stand like this:
+        | call                                  | state       |
+        | Agent code-reviewer · Review the diff | done        |
+        | Bash pnpm vitest run                  | interrupted |
+
+  Rule: Work that an earlier T-Flow left stuck goes on after the update
+
+    That one took the call of a subagent for the agent's own, and held back what the human wrote.
+
+    Background:
+      Given its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm vitest run"
+
+    Scenario: The agent at work goes on by itself, and reads what waited
+      When T-Flow is updated from one that took "Bash pnpm vitest run" for the agent's own, and held back "Run only the replay tests."
+      Then its agent is working
+      And its agent has read these messages of the human:
+        | Run only the replay tests. |
+      And no message waits to be read
+
+    Scenario: The agent at a gate reads what waited, and the gate stays open
+      Given the work came to the gate "Approve the code"
+      When T-Flow is updated from one that took "Bash pnpm vitest run" for the agent's own, and held back "Why a new table?"
+      Then the work still waits at the gate "Approve the code", in cycle 1
+      And its agent has read these messages of the human:
+        | Why a new table? |
+      And no message waits to be read

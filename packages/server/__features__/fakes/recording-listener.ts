@@ -21,6 +21,8 @@ export class RecordingListener extends AgentListener {
   // The same reports as in `heard`, whole, and those that are not in it.
   readonly started: ToolCallStarted[] = [];
   readonly finished: ToolCallFinished[] = [];
+  /** The calls that can get no result any more. */
+  readonly cutOff: string[] = [];
   readonly todoLists: Todo[][] = [];
   readonly thoughts: { seconds: number; text: string | null }[] = [];
   readonly limits: ReachedLimit[] = [];
@@ -41,6 +43,10 @@ export class RecordingListener extends AgentListener {
 
   async toolFinished(call: ToolCallFinished): Promise<void> {
     this.finished.push(call);
+  }
+
+  async toolCutOff(call: string): Promise<void> {
+    this.cutOff.push(call);
   }
 
   async planned(todos: Todo[]): Promise<void> {
