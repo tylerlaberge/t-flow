@@ -1,14 +1,4 @@
-import {
-  access,
-  chmod,
-  constants,
-  lstat,
-  mkdir,
-  readdir,
-  rename,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { access, chmod, constants, lstat, mkdir, readdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { CannotStart } from '../errors/cannot-start.js';
 import { isThere, saysNothingIsThere } from '../system/what-is-there.js';
@@ -100,11 +90,6 @@ export class HomeFolder {
     return join(this.path, 'heavy');
   }
 
-  /** Where a board from before is put together, before all of it is taken in at once. */
-  get arriving(): string {
-    return join(this.path, 'arriving');
-  }
-
   /** The folder as it is written for the developer: `~/.t-flow`, or its whole path outside their home. */
   get name(): string {
     const fromHome = relative(this.userHome, this.path);
@@ -172,19 +157,6 @@ export class HomeFolder {
           `Put that right, or set ${NAMED_BY} to the whole path of another folder.`,
         ].join('\n'),
       );
-    }
-  }
-
-  /** Keeps a file in the folder, whole or not at all, for the developer alone. */
-  async keep(file: DevelopersFile, bytes: Uint8Array): Promise<void> {
-    const kept = join(this.path, file);
-    const written = `${kept}.${process.pid}.new`;
-    try {
-      await writeFile(written, bytes, { flag: 'wx', mode: 0o600 });
-      await rename(written, kept);
-    } catch (error) {
-      await rm(written, { force: true });
-      throw error;
     }
   }
 

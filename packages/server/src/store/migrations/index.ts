@@ -9,8 +9,8 @@ import { repositories } from './008-repositories.js';
 import { links } from './009-links.js';
 import type { Migration } from './migration.js';
 
-/** The migrations of a board that a repository kept itself, in its git folder: all there will ever be. */
-export const MIGRATIONS_OF_ONE_REPOSITORY: readonly Migration[] = [
+/** Every migration of the board, in the order it is applied when the server starts. */
+export const MIGRATIONS: readonly Migration[] = [
   workAndItsSession,
   attachmentDigests,
   models,
@@ -18,14 +18,6 @@ export const MIGRATIONS_OF_ONE_REPOSITORY: readonly Migration[] = [
   planHold,
   outsideText,
   trust,
-];
-
-/** Every migration of the one board, in the order it is applied when the server starts. */
-export const MIGRATIONS: readonly Migration[] = [
-  ...MIGRATIONS_OF_ONE_REPOSITORY,
   repositories,
   links,
 ];
-
-/** What brings the rows of a board that a repository kept itself to what those of the one board are. */
-export const MIGRATIONS_TO_MOVE: readonly Migration[] = [...MIGRATIONS_OF_ONE_REPOSITORY, links];

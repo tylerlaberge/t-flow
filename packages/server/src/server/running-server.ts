@@ -40,8 +40,8 @@ export class RunningServer {
   ) {}
 
   /**
-   * Opens the repository of a folder on its board. This takes as long as it takes: a board may have
-   * to be moved first. When the server refuses, nothing was changed.
+   * Opens the repository of a folder on its board. This takes as long as it takes: its disk may be slow.
+   * When the server refuses, nothing was changed.
    */
   async open(asked: OpenRepository): Promise<OpenedRepository> {
     return Opened.parse(await this.ask('POST', '/api/repositories', asked));
@@ -99,7 +99,7 @@ export class RunningServer {
 
   /**
    * Sends a request, and gives the answer once all of it is there. Not by `fetch`, which gives up when it
-   * has heard nothing for five minutes: a large board may take longer to move.
+   * has heard nothing for five minutes: here `within` alone says how long an answer may take.
    */
   private answerTo(
     method: string,

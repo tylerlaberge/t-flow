@@ -13,8 +13,7 @@ type Lost = ReadonlyMap<string, string>;
  * What a server does first: it takes over the work an earlier server left, whether that one
  * was stopped or killed. Every piece of work is where it was. Agents that were working go on,
  * but one that was in the middle of a command waits for the human. It does the same for a repository
- * that agents may run in only later: the human trusts it now, or it is there again, or its board has
- * just arrived.
+ * that agents may run in only later: the human trusts it now, or it is there again.
  *
  * No more agents go on than there are places, whatever comes together. A question stays in front of
  * the human, so those that ask are counted first. Then those that worked go on, oldest first, and the

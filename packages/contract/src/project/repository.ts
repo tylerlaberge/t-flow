@@ -31,8 +31,8 @@ export interface OpenedRepository {
   /** `null`: there was none to open. */
   repository: KnownRepository | null;
   /**
-   * What the human should be told of it, a line for each thing: what was moved or copied, what is not
-   * read, and what work there still waits for.
+   * What the human should be told of it, a line for each thing: what is not read, and what work there
+   * still waits for.
    */
   told: string[];
   /** Those of the lines that say what work waits for: a flow. The app shows that by itself. */

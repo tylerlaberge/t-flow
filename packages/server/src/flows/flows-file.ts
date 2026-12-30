@@ -13,11 +13,9 @@ import { type Flow, type Flows, type FlowsProblem, flowIsFor } from '@t-flow/con
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
-import { freeId } from '../text/free-id.js';
-import { namedInFlows } from './flows-document.js';
 import type { FlowsReader, FlowsReading } from './flows-reader.js';
 import { FlowsText } from './flows-text.js';
-import { LoneFlow } from './lone-flow.js';
+import type { LoneFlow } from './lone-flow.js';
 
 /** How long the file must be still before it is read: an editor's save is several writes. */
 const SETTLE_MS = 25;
@@ -30,13 +28,6 @@ interface Found {
   /** Why a file that is there cannot be read. */
   failure: string | null;
 }
-
-/** What became of a flow from the file of one repository. */
-export type TakenIn =
-  /** It was added, for that repository alone or for those that it named itself. */
-  | { name: string; isForItAlone: boolean }
-  /** It could not be added, and this is why. */
-  | { name: string; why: string };
 
 const NotThere = z.object({ code: z.literal('ENOENT') });
 
@@ -133,38 +124,6 @@ export class FlowsFile {
       'flows_not_valid',
       `The flow could not be put into ${this.name} as that is written. Add it by hand.`,
     );
-  }
-
-  /**
-   * Adds the flows of another flows file, which one repository had for itself. They were never meant for
-   * any other, so each names that repository from now on, unless it named some already. One that is here
-   * already, word for word, is left out, and is for whichever it was. One whose id is another flow's here
-   * gets an id of its own, and says in its name where it is from. Gives what became of each that is not
-   * here yet, or `null` when either of the two files is not valid, and nothing was added. No error comes
-   * of it: a repository is not kept off the board by its flows.
-   */
-  takeIn(text: string, from: { name: string; folder: string }): TakenIn[] | null {
-    const theirs = LoneFlow.each(text);
-    if (theirs === null || this.current().problem !== null) return null;
-    const taken: TakenIn[] = [];
-    for (const flow of theirs) {
-      const here = LoneFlow.each(this.last.text ?? '') ?? [];
-      const own = flow.onlyFor(namedInFlows(from.name));
-      const renamed = own.called(`${flow.name} (${from.folder})`);
-      if (here.some((one) => [flow, own, renamed].some((same) => one.isSameAs(same)))) continue;
-      const ids = new Set(here.map(({ id }) => id));
-      const toAdd = ids.has(flow.id) ? renamed : own;
-      const { name } = toAdd;
-      try {
-        const added = this.put(freeId(flow.id, ids), toAdd);
-        if (added) taken.push({ name, isForItAlone: own !== flow });
-        else
-          taken.push({ name, why: `there is no place for it in ${this.name} as that is written` });
-      } catch (error) {
-        taken.push({ name, why: error instanceof Error ? error.message : String(error) });
-      }
-    }
-    return taken;
   }
 
   /**

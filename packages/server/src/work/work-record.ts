@@ -53,8 +53,6 @@ export interface WorkRecord {
    * what its agent could not be told, and is once the work is tried again, resumed or taken up.
    */
   briefing: Instruction | null;
-  /** What changed that its agent was not told of. It hears it with the next instruction. */
-  notice: string | null;
   failure: string | null;
   /** The last thing its agent said on this step. */
   said: string | null;

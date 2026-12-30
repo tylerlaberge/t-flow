@@ -5,8 +5,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { FileStore } from '../../src/attachments/file-store.js';
 import { WorkRepository } from '../../src/board/work.repository.js';
-import { FlowsFile } from '../../src/flows/flows-file.js';
-import { FlowsReader } from '../../src/flows/flows-reader.js';
 import { UsageRepository } from '../../src/project/usage.repository.js';
 import { Answers } from '../../src/repositories/answers.js';
 import { Offers } from '../../src/repositories/offers.js';
@@ -22,13 +20,10 @@ import { HomeFolder } from '../../src/server/home-folder.js';
 import { Database } from '../../src/store/database.js';
 import { MIGRATIONS } from '../../src/store/migrations/index.js';
 import { ChildProcessCommands } from '../../src/system/child-process-commands.js';
-import { SystemClock } from '../../src/system/clock.js';
-import { RandomIds } from '../../src/system/id-generator.js';
 import { InTurn } from '../../src/system/in-turn.js';
 import { Inventory } from '../../src/trust/inventory.js';
 import { RepositoryFiles } from '../../src/trust/repository-files.js';
 import { TrustRepository } from '../../src/trust/trust.repository.js';
-import { BoardMove } from '../../src/upgrade/board-move.js';
 import { BaseBranch } from '../../src/workspace/base-branch.js';
 import { Repository } from '../../src/workspace/repository.js';
 import type { Claims } from '../../src/workspace/workspace.js';
@@ -93,17 +88,6 @@ export class OpenedBoard {
     const files = new FileStore(home.files, home.filesForAgents);
     const register = new RegisterRepository(database);
     const trusts = new TrustRepository(database);
-    const boardMove = new BoardMove(
-      home,
-      database,
-      files,
-      register,
-      commands,
-      new SystemClock(),
-      new RandomIds(),
-      { error: () => {} },
-    );
-    await boardMove.putRight();
     const works = new WorkRepository(database);
     const worktreesOf = (repository: Repository, claims?: Claims) =>
       new WorktreeKeeper(repository, resolve(repository.root, '.t-flow/worktrees'), claims);
@@ -147,20 +131,15 @@ export class OpenedBoard {
       tell: () => {},
       log: { error: () => {} },
     });
-    const flows = new FlowsFile(home.flowsFile, 'flows.yaml', new FlowsReader('flows.yaml'));
     const openings = new Openings({
       home,
       commands,
       repositories,
       register,
-      trusts,
-      boardMove,
-      flows,
       works,
       worktreesOf,
       offers,
       inTurn,
-      clock,
     });
     const usage = new UsageRepository(database);
     return new OpenedBoard(

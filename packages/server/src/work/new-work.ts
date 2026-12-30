@@ -41,7 +41,6 @@ export class NewWork {
       gateHandoff: null,
       question: null,
       briefing: null,
-      notice: null,
       failure: null,
       said: null,
       command: null,

@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Flow, FlowDraft, FlowsProblem } from '@t-flow/contract';
 import { Document, isSeq, parse } from 'yaml';
 import { z } from 'zod';
@@ -65,45 +64,6 @@ export class LoneFlow {
     }
     const [id, { default: _never, ...parts }] = written;
     return { valid: true, flow: new LoneFlow(flow.name, id, parts) };
-  }
-
-  /**
-   * Every flow of a flows file, each on its own under the id it has there. `null`: the file is not
-   * valid.
-   */
-  static each(yaml: string): LoneFlow[] | null {
-    const reading = LoneFlow.reader.read(yaml);
-    if (!reading.valid) return null;
-    const written = Written.parse(parse(yaml) ?? { flows: {} }).flows;
-    return reading.flows.map(({ id, name }) => {
-      const { default: _never, ...parts } = written[id] ?? {};
-      return new LoneFlow(name, id, parts);
-    });
-  }
-
-  /** The id it was written with. */
-  get id(): string {
-    return this.writtenId;
-  }
-
-  /** The same flow under another name. */
-  called(name: string): LoneFlow {
-    return new LoneFlow(name, this.writtenId, { ...this.parts, name });
-  }
-
-  /** The same flow for this repository alone, or itself when it names those that it is for. */
-  onlyFor(repository: string): LoneFlow {
-    if (this.parts.repositories !== undefined) return this;
-    const { name, description, ...others } = this.parts;
-    // As far up as a person would write it: below what the flow is called.
-    const above = description === undefined ? { name } : { name, description };
-    const parts = { ...above, repositories: [repository], ...others };
-    return new LoneFlow(this.name, this.writtenId, parts);
-  }
-
-  /** Whether the two say the same, word for word, whatever their ids are. */
-  isSameAs(other: LoneFlow): boolean {
-    return isDeepStrictEqual(this.parts, other.parts);
   }
 
   /** The id the flow gets among these: made from its name, and one that none of them has. */
