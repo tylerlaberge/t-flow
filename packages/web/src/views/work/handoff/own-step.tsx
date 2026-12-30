@@ -33,20 +33,20 @@ export const OwnStep = observer(function OwnStep() {
           <p className="tf-decide__then">
             <b>Mark as done</b> {gate.approveLeads}
           </p>
-          <div className="tf-decide__acts">
-            {reading.links.changes.map((change) => (
-              <a
-                className="tf-btn"
-                key={change.href}
-                href={change.href}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Icon name={change.icon} />
-                Open {change.name}
-                <Icon name="external" size="sm" />
-              </a>
-            ))}
+          <div className="tf-decide__acts tf-decide__acts--links">
+            {reading.links.changes.length > 0 && (
+              <ul className="tf-decide__links" aria-label="Pull and merge requests">
+                {reading.links.changes.map((change) => (
+                  <li key={change.href}>
+                    <a className="tf-btn" href={change.href} target="_blank" rel="noreferrer">
+                      <Icon name={change.icon} />
+                      Open {change.name}
+                      <Icon name="external" size="sm" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <button
               className="tf-btn tf-btn--you"
               type="button"

@@ -476,6 +476,50 @@
   flex: 1;
   min-width: 0;
 }
+/* An agent hands over any number of links. They take the lines that they need, up to a share of the tab
+   that leaves room for the rest of it, and then scroll by themselves: neither the decision nor what is
+   decided about goes out of view. A line of them is left however low the window is. */
+.tf-handoff {
+  container-type: size;
+}
+.tf-decide__links,
+.tf-handoff__links {
+  max-height: max(var(--_line), min(var(--_share), 100cqh - var(--_rest)));
+  overflow-y: auto;
+  /* The ring around a link in focus reaches 4px out of it, and would be cut off at the edge. */
+  padding: 4px;
+  scroll-padding: 4px;
+}
+/* On a step of the human's own. The rest is the head, a line or two of guidance, and the button. */
+.tf-decide__links {
+  --_line: 38px;
+  --_share: 40cqh;
+  --_rest: 240px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tf-s-3);
+  min-width: 0;
+  margin: -4px;
+  list-style: none;
+}
+.tf-decide__acts--links {
+  flex: 0 1 auto;
+  align-items: flex-end;
+  min-width: 0;
+}
+/* At a gate. The rest is the head without them, some of the summary, and the decision at its tallest, while
+   it asks for a note. */
+.tf-handoff__links {
+  --_line: 30px;
+  --_share: 30cqh;
+  --_rest: 400px;
+  margin: 2px -4px -4px;
+}
+/* A name that is wider than the tab is cut short. */
+.tf-handoff__links > li {
+  min-width: 0;
+  max-width: 100%;
+}
 
 /* ── Attachments ── */
 .tf-thumbs {

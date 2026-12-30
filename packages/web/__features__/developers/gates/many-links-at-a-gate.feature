@@ -29,6 +29,11 @@ Feature: At a gate, no number of links puts the decision or the summary out of r
     Then at the widths "960, 1280, 1440, 1920" the button "Cancel" under the handoff is wholly in view
     And at the widths "960, 1280, 1440, 1920" the button "Send back to Plan" under the handoff is wholly in view
 
+  Scenario: A name that is wider than the tab is cut short, and its link stays wholly in view
+    Given its agent handed over the summary "One part for each plan.", with the pull requests 441 to 442 of quietloop/switchyard, each under a name of 200 characters
+    When the human opens the page of the work
+    Then at the widths "960, 1280, 1440, 1920" each of the 2 links of the open tab is wholly in view
+
   Scenario: The mouse wheel brings the last of 40 into view, and the rest stays in view
     Given its agent handed over the summary "One part for each plan.", with the pull requests 441 to 480 of quietloop/switchyard, each under a name of 70 characters
     And the human is on the page of the work
