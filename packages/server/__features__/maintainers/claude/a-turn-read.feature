@@ -32,3 +32,17 @@ Feature: What Claude Code tells of a turn is read one message after the other
     Given Claude Code counted 1248 tokens that were read anew, 59085 that came from the cache, and 30901 that were put in it
     When T-Flow reads them
     Then the turn has cost 91234 tokens read, 372 written, and 0.007081850000000001 dollars
+
+  Scenario: Of a turn that failed in the middle of a command, how it ended comes before the end of the command
+
+    Once T-Flow knows that the command is over, it gives the agent what waited for that. The agent would then be
+    at work again, and nobody would hear that it had failed.
+
+    Given the turn failed with "API Error: 529 Overloaded" while the command ran
+    When T-Flow reads them
+    Then it takes this out of them, and what the turn spent:
+      | what                  | with                                                     |
+      | the turn began        | the model claude-haiku-5-5                               |
+      | the agent made a call | Bash printf 'hello' > hello.txt && cat hello.txt         |
+      | the turn ended        | API Error: 529 Overloaded, no limit, 0 messages answered |
+      | the call was cut off  | Bash printf 'hello' > hello.txt && cat hello.txt         |

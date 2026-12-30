@@ -9,11 +9,11 @@ import { InTurn } from '../system/in-turn.js';
 import type { Work } from '../work/work.js';
 import type { WorkRecord } from '../work/work-record.js';
 import type { Mailbox } from './mailbox.js';
-import type { MessageRepository } from './message.repository.js';
+import type { MessageRepository, StoredMessage } from './message.repository.js';
 
 /**
  * What the human says to an agent: messages, which are read at once or queued, and answers to
- * its questions. A queued message can be taken back until the agent reads it.
+ * its questions. Until the agent reads a queued message, the human can take it back, or have it read now.
  */
 export class Conversation {
   /** Two messages at one moment have one worktree made for them. */
@@ -46,22 +46,28 @@ export class Conversation {
       // It is saved by now. The next message need not wait until the agent has this one.
       return { said };
     });
-    const id = await sent.said;
-    const state = this.messages.find(workId, id)?.state ?? 'delivered';
-    return { id, state };
+    return this.receiptOf(workId, await sent.said);
   }
 
   takeBack(workId: string, messageId: string): Promise<void> {
     return this.moves.make((move) => {
       const work = move.work(workId);
-      const message = this.messages.find(work.id, messageId);
-      if (!message) throw new Refusal('not_found', `There is no message "${messageId}".`);
-      if (message.state === 'delivered') {
-        throw new Refusal('already_delivered', 'The agent has read this message already.');
-      }
-      this.messages.delete(message.id);
+      this.messages.delete(this.unread(work, messageId).id);
       move.news.queueChanged(work.id);
     });
+  }
+
+  /**
+   * Has the agent read a queued message now. The call that it is in the middle of is stopped for that, and
+   * the move then hands it every message that waits, in order.
+   */
+  async sendNow(workId: string, messageId: string): Promise<MessageReceipt> {
+    await this.moves.make((move) => {
+      const work = move.work(workId);
+      this.unread(work, messageId);
+      work.makesWayForMail();
+    });
+    return this.receiptOf(workId, messageId);
   }
 
   /** Answers the agent's open question. An agent that only waits for a reply gets it as a message. */
@@ -74,6 +80,21 @@ export class Conversation {
       else work.answer(answer);
       return work.record;
     });
+  }
+
+  /** What became of a message, once the move that it was part of is over. */
+  private receiptOf(workId: string, id: string): MessageReceipt {
+    return { id, state: this.messages.find(workId, id)?.state ?? 'delivered' };
+  }
+
+  /** The message, which its agent has not read. */
+  private unread(work: Work, id: string): StoredMessage {
+    const message = this.messages.find(work.id, id);
+    if (!message) throw new Refusal('not_found', `There is no message "${id}".`);
+    if (message.state === 'delivered') {
+      throw new Refusal('already_delivered', 'The agent has read this message already.');
+    }
+    return message;
   }
 
   /**

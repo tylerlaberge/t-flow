@@ -68,3 +68,14 @@ Feature: The human can send a queued message now
         | queued      |
         | interrupted |
         | failed      |
+
+  Rule: The agent may read the message a moment before the human sends it
+
+    Scenario: Nothing comes of the button then, and the message waits no more
+      Given a session in which the tool call "Bash pnpm vitest run" runs
+      And the human's message "Also update the OpenAPI spec." is queued in that session
+      And the app has that session open
+      And the agent has read that message, which the app does not know yet
+      When the human sends that message now
+      Then T-Flow has refused that once
+      And no message is queued in that session once the app knows

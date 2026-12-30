@@ -96,6 +96,9 @@ export class PuppetAgent extends AgentSession {
           failed: act.failed ?? false,
         });
         return {};
+      case 'cut-off-tool':
+        await this.listener.toolCutOff(act.entry);
+        return {};
       case 'todos':
         await this.listener.planned(act.items);
         return {};
@@ -184,7 +187,8 @@ export class PuppetAgent extends AgentSession {
   /** Whether this is something that a subagent does, which needs no turn of its agent's. */
   private isOfASubagent(act: PuppetAct): boolean {
     if (act.act === 'start-tool') return act.parent !== undefined && this.calls.has(act.parent);
-    return act.act === 'finish-tool' && this.calls.get(act.entry)?.bySubagent === true;
+    if (act.act !== 'finish-tool' && act.act !== 'cut-off-tool') return false;
+    return this.calls.get(act.entry)?.bySubagent === true;
   }
 
   private async beginTurn(): Promise<void> {

@@ -33,6 +33,8 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     diff: z.string().optional(),
     failed: z.boolean().optional(),
   }),
+  /** Have a call come to nothing, since whatever made it is over. */
+  z.object({ act: z.literal('cut-off-tool'), entry: RunningCall }),
   z.object({
     act: z.literal('todos'),
     items: z.array(z.object({ text: z.string(), state: z.enum(['done', 'current', 'pending']) })),

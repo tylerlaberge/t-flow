@@ -33,6 +33,23 @@ When('the app hears that the call of the subagent has ended', (world: TFlowWorld
   world.its(SessionByItself).subagentsCallEnds();
 });
 
+Given('the agent has read that message, which the app does not know yet', (world: TFlowWorld) => {
+  world.its(SessionByItself).isRead = true;
+});
+
+When('the human sends that message now', (world: TFlowWorld) =>
+  world.its(SessionByItself).sendsNow(),
+);
+
+Then('T-Flow has refused that once', (world: TFlowWorld) => {
+  expect(world.its(SessionByItself).refusals).toBe(1);
+});
+
+Then('no message is queued in that session once the app knows', (world: TFlowWorld) => {
+  world.its(SessionByItself).hearsThatItIsRead();
+  expect(world.its(SessionByItself).session.queued).toEqual([]);
+});
+
 /** The app says it beside each message that is queued. */
 Then('the queued message says that it {string}', (world: TFlowWorld, when: string) => {
   const { session } = world.its(SessionByItself);

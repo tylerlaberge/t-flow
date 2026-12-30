@@ -8,9 +8,21 @@ const WORK = 'work-1';
 export class SessionByItself {
   private readonly saved: Session = { entries: [], queued: [] };
   private hear: (event: ServerEvent) => void = () => {};
+  /** Whether the agent has read the message that the app still shows as queued. */
+  isRead = false;
+  /** How often T-Flow refused to send it now. */
+  refusals = 0;
   readonly session = new SessionStore(
     WORK,
-    { session: async () => this.saved, takeBack: async () => {} },
+    {
+      session: async () => this.saved,
+      takeBack: async () => {},
+      sendNow: async (_work, id) => {
+        if (!this.isRead) return { id, state: 'delivered' };
+        this.refusals += 1;
+        throw new Error('The agent has read this message already.');
+      },
+    },
     {
       whenLinked: (run) => {
         run();
@@ -43,6 +55,17 @@ export class SessionByItself {
     const entry: ToolEntry = { ...this.call, state: 'done', result: 'exit 0' };
     this.hear({ id: '1', type: 'session', data: { work: WORK, entry } });
     if (this.call.state === 'running') throw new Error('The app did not see that the call ended.');
+  }
+
+  async sendsNow(): Promise<void> {
+    const [message] = this.session.queued;
+    if (!message) throw new Error('The app shows no message as queued.');
+    await this.session.sendNow(message);
+  }
+
+  /** T-Flow tells the app that nothing waits any more. */
+  hearsThatItIsRead(): void {
+    this.hear({ id: '9', type: 'session', data: { work: WORK, queued: [] } });
   }
 
   /** T-Flow writes the line of a subagent that goes on in the background, and that of a call it makes. */

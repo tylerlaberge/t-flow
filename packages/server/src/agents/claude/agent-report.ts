@@ -23,6 +23,8 @@ export type AgentReport =
   | { kind: 'thought'; seconds: number; text: string | null }
   | { kind: 'tool-started'; call: ToolCallStarted }
   | { kind: 'tool-finished'; call: ToolCallFinished }
+  /** Nothing can come of the call with this id any more: whatever made it is over. */
+  | { kind: 'tool-cut-off'; call: string }
   | { kind: 'planned'; todos: Todo[] }
   | { kind: 'spent'; reading: UsageReading }
   /** How many commands and subagents of the agent's now run in the background. */

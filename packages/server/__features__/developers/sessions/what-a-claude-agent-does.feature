@@ -142,6 +142,26 @@ Feature: The session shows what a Claude agent does
         | code-reviewer · Review the diff | cut off    |
         | pnpm vitest run                 | cut off    |
 
+    Scenario: It is cut off with the turn though something else goes on in the background
+      Given it left "npm run watch" running in the background
+      And Claude Code told that the agent started the subagent "code-reviewer · Review the diff", and waits for it
+      And Claude Code told that this subagent runs "pnpm vitest run"
+      When its turn ends having read all that it was told
+      Then the session shows these calls:
+        | line                            | ended with |
+        | code-reviewer · Review the diff | cut off    |
+        | pnpm vitest run                 | cut off    |
+
+    Scenario: Something else that ends in the background cuts nothing of it off
+      Given it left "npm run watch" running in the background
+      And Claude Code told that the agent started the subagent "code-reviewer · Review the diff", and waits for it
+      And Claude Code told that this subagent runs "pnpm vitest run"
+      When Claude Code tells that nothing runs in the background any more
+      Then the session shows these calls:
+        | line                            | ended with  |
+        | code-reviewer · Review the diff | nothing yet |
+        | pnpm vitest run                 | nothing yet |
+
   Rule: What the agent thinks is kept, with how long that took
 
     Scenario: The time runs from the last thing that Claude Code told

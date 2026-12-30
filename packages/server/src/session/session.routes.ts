@@ -52,6 +52,15 @@ export class SessionRoutes extends Routes {
       return reply.status(204).send();
     });
 
+    app.post(
+      '/api/work/:id/messages/:message/send-now',
+      aboutWork,
+      (request): Promise<MessageReceipt> => {
+        const address = this.input.read(MessageAddress, request.params);
+        return this.conversation.sendNow(address.id, address.message);
+      },
+    );
+
     app.post('/api/work/:id/answer', aboutWork, async (request): Promise<Work> => {
       const answer = this.input.read(AnswerBody, request.body);
       return this.views.of(

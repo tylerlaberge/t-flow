@@ -10,6 +10,8 @@ import { TodoBoard } from './todo-board.js';
 import type { ToolLines } from './tool-lines.js';
 
 type Of<Type extends SDKMessage['type']> = Extract<SDKMessage, { type: Type }>;
+/** What Claude Code tells of itself, by its subtype. */
+type Told<Subtype extends string> = Extract<Of<'system'>, { subtype: Subtype }>;
 
 // The parts of Claude Code's messages that are read here. Anything else in them is left alone.
 const TextBlock = z.object({ type: z.literal('text'), text: z.string() });
@@ -49,6 +51,8 @@ const TaskUpdateInput = z.object({
 /** A tool call that is open: made, and not yet answered. */
 interface OpenCall {
   tool: string;
+  /** The call that started the subagent which made this one. `null`: the agent itself made it. */
+  parent: string | null;
   input: unknown;
   /** False for a call the session shows in another way, or not at all. */
   shown: boolean;
@@ -67,11 +71,14 @@ const NOT_SHOWN = new Set([
 /**
  * Reads what Claude Code tells of an agent, a message at a time, into reports in T-Flow's own
  * words. It keeps only what it needs to tell one message from the next: the tool calls that are
- * open, the todo list, when the model began to think, and what went wrong in the turn that runs.
- * Messages it does not know are passed over: Claude Code adds new ones as it grows.
+ * open, how much runs in the background, the todo list, when the model began to think, and what went
+ * wrong in the turn that runs. Messages it does not know are passed over: Claude Code adds new ones as
+ * it grows.
  */
 export class MessageReader {
+  /** In the order in which they were made, so that a subagent's calls come after the one that started it. */
   private readonly open = new Map<string, OpenCall>();
+  private runsBehind = 0;
   private readonly todos = new TodoBoard();
   /** When the message before this one was read: the model has been at its next one since. */
   private lastHeardAt: number | null = null;
@@ -159,7 +166,7 @@ export class MessageReader {
 
   private called(call: z.output<typeof ToolUseBlock>, parent: string | null): AgentReport[] {
     const shown = !NOT_SHOWN.has(call.name) && !TFlowTools.owns(call.name);
-    this.open.set(call.id, { tool: call.name, input: call.input, shown });
+    this.open.set(call.id, { tool: call.name, parent, input: call.input, shown });
     if (shown) {
       const tool = this.tools.nameOf(call.name);
       const title = this.tools.titleOf(call.name, call.input);
@@ -199,6 +206,32 @@ export class MessageReader {
     });
   }
 
+  /**
+   * The turn is over, and with it every call of the agent's own: no result of those can come any more. The
+   * calls of a subagent in the background go on, while anything runs there.
+   */
+  private endOfOwnCalls(): AgentReport[] {
+    const nothingRuns = this.runsBehind === 0;
+    return this.cutOff((call) => call.parent === null || (nothingRuns && this.isBehind(call)));
+  }
+
+  /** Whether a subagent made this call that its agent does not wait for: the call that started it has ended. */
+  private isBehind({ parent }: OpenCall): boolean {
+    return parent !== null && !this.open.has(parent);
+  }
+
+  /** Closes the open calls that are over without a result, and all that was made inside of them. */
+  private cutOff(isOver: (call: OpenCall) => boolean): AgentReport[] {
+    const over = new Map<string, OpenCall>();
+    for (const [id, call] of this.open) {
+      if (isOver(call) || (call.parent !== null && over.has(call.parent))) over.set(id, call);
+    }
+    for (const id of over.keys()) this.open.delete(id);
+    return [...over].flatMap(([call, { shown }]) =>
+      shown ? [{ kind: 'tool-cut-off', call } as const] : [],
+    );
+  }
+
   /** A task the agent created has its id only once the tool answers: then it is on the list. */
   private taskAdded(call: OpenCall, detail: unknown): AgentReport[] {
     if (call.tool !== 'TaskCreate') return [];
@@ -208,14 +241,17 @@ export class MessageReader {
     return [{ kind: 'planned', todos: this.todos.add(created.task.id, asked.subject) }];
   }
 
-  /** A turn ended: what the process has spent in all, then how the turn went. */
+  /**
+   * A turn ended: what the process has spent in all, how the turn went, then the calls that were cut off
+   * with it. In that order, since T-Flow gives the agent what waited for such a call as soon as it hears of
+   * it, and a failure has to be known by then.
+   */
   private turnEnd(message: Of<'result'>): AgentReport[] {
     if ('errors' in message && message.errors.some(saysThereIsNoSession)) {
       return [{ kind: 'has-no-session' }];
     }
     const failure = this.failureOf(message);
     const limit = this.reached === null ? null : (this.refusedFor ?? this.reached);
-    this.open.clear();
     this.wentWrong = null;
     this.reached = null;
     return [
@@ -226,6 +262,7 @@ export class MessageReader {
         failure,
         ...(limit && { limit }),
       },
+      ...this.endOfOwnCalls(),
     ];
   }
 
@@ -275,15 +312,22 @@ export class MessageReader {
     return count;
   }
 
+  /**
+   * What runs in the background has changed. An ambient task is Claude Code's own, and no reason for the
+   * agent to wait. Once nothing runs there, no subagent is left that could end a call it had made.
+   */
+  private behind({ tasks }: Told<'background_tasks_changed'>): AgentReport[] {
+    this.runsBehind = tasks.filter((task) => !task.ambient).length;
+    const lost = this.runsBehind === 0 ? this.cutOff((call) => this.isBehind(call)) : [];
+    return [...lost, { kind: 'runs-behind', count: this.runsBehind }];
+  }
+
   private system(message: Of<'system'>): AgentReport[] {
     switch (message.subtype) {
       case 'init':
         return [{ kind: 'started', model: message.model }];
       case 'background_tasks_changed':
-        // An ambient task is Claude Code's own, and no reason for the agent to wait.
-        return [
-          { kind: 'runs-behind', count: message.tasks.filter((task) => !task.ambient).length },
-        ];
+        return this.behind(message);
       case 'model_refusal_fallback':
         // A fallback that is local answers for a subagent alone: the agent's own model stays.
         return message.scope === 'local'
