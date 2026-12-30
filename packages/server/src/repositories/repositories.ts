@@ -233,8 +233,7 @@ export class Repositories {
    */
   putInPlaceOf(newcomer: RepositoryOnBoard, known: RepositoryOnBoard, also: () => void): void {
     const { name, root, gitFolder, remote } = newcomer.record;
-    // The board that it kept itself once was at the place where nothing is any more.
-    const next = { ...known.record, name, root, gitFolder, remote, boardTaken: null };
+    const next = { ...known.record, name, root, gitFolder, remote };
     this.register.putInPlaceOf(newcomer.id, next, also);
     this.known.delete(newcomer.id);
     known.isNow(next);

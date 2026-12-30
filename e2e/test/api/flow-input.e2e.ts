@@ -124,20 +124,3 @@ test.describe('a flow that names no input', () => {
     });
   });
 });
-
-// A flow could once take a GitHub issue and no other link, which it said with `input: issue`.
-test.describe('a flow that says `input: issue`, as flows did before', () => {
-  test('takes a link, whichever it is', async ({ api, project }) => {
-    const file = await project.readFlows();
-    await project.writeFlows(file.replace('input: description', 'input: issue'));
-    await expect.poll(async () => (await api.flows()).flows[1]?.input).toBe('link');
-
-    const work = await api.addWork({
-      link: 'https://acme.atlassian.net/browse/PAY-123',
-      flow: 'one-off',
-    });
-
-    expect((await api.flows()).problem).toBeNull();
-    expect(work.links.map((link) => link.name)).toEqual(['PAY-123']);
-  });
-});

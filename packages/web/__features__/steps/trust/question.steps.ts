@@ -6,18 +6,6 @@ import { type DataTable, type DocString, Given, Then, When } from 'quickpickle';
 // The question whether the human trusts the repository, in the browser. With no page it is in
 // `question-by-itself.steps.ts`.
 
-/** The trust that was given is forgotten with it. */
-Given(
-  'T-Flow was stopped, and started as if it had never asked whether the human trusts the repository',
-  async (world: TFlowWorld) => {
-    const { api, project, server } = await world.tFlow();
-    await server.stop();
-    project.forgetTrust();
-    await server.startAndAsk();
-    expect((await api.project()).trust.isGiven).toBe(false);
-  },
-);
-
 // That it is asked
 
 const asks = async (world: TFlowWorld) => {

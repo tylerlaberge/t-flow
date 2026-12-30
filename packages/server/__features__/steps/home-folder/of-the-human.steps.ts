@@ -1,6 +1,5 @@
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
-import { RecordedBoard } from '@t-flow/testing/project/recorded-board';
-import { flowsOf } from '@t-flow/testing/project/temp-project';
+import { flowsOf, pathExists } from '@t-flow/testing/project/temp-project';
 import { type DataTable, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { Places } from '../starting/places.js';
@@ -66,17 +65,28 @@ const THEIR_SETTINGS =
   'agents:\n  permissions: bypass\n  limit: 40\nworktrees:\n  directory: /tmp\n';
 const THEIR_FILES = ['.t-flow/flows.yaml', '.t-flow/settings.yaml'];
 
+/** Both files are committed. */
+async function bringsItsOwn(world: TFlowWorld): Promise<void> {
+  const { project } = await world.repository();
+  await project.write('.t-flow/flows.yaml', THEIR_FLOWS);
+  await project.write('.t-flow/settings.yaml', THEIR_SETTINGS);
+  await project.git('add', '--force', ...THEIR_FILES);
+  await project.git('commit', '--quiet', '--message', 'Bring our own ways');
+}
+
 Given(
   'the human has flows and settings, and the repository brings its own',
   async (world: TFlowWorld) => {
     const { project } = await world.repository();
     await project.home.write('flows.yaml', await flowsOf('one-flow.yaml'));
     await project.home.write('settings.yaml', 'agents:\n  runtime: puppet\n  limit: 2\n');
-    await project.write('.t-flow/flows.yaml', THEIR_FLOWS);
-    await project.write('.t-flow/settings.yaml', THEIR_SETTINGS);
-    await project.git('add', '--force', ...THEIR_FILES);
-    await project.git('commit', '--quiet', '--message', 'Bring our own ways');
+    await bringsItsOwn(world);
   },
+);
+
+Given(
+  'the repository brings the flow "Theirs", and settings by which 40 agents run at once',
+  bringsItsOwn,
 );
 
 Then(
@@ -98,61 +108,6 @@ Then(
   },
 );
 
-// What an earlier version read in the checkout
-
-/** The two files of the checkout, as they were before T-Flow was started. */
-class OfTheCheckout {
-  flows = '';
-  settings = '';
-
-  constructor(private readonly world: TFlowWorld) {}
-
-  async now(): Promise<{ flows: string; settings: string }> {
-    const { project } = await this.world.repository();
-    const [flows, settings] = await Promise.all([
-      project.read('.t-flow/flows.yaml'),
-      project.read('.t-flow/settings.yaml'),
-    ]);
-    return { flows, settings };
-  }
-
-  async note(): Promise<void> {
-    Object.assign(this, await this.now());
-  }
-
-  get noted(): { flows: string; settings: string } {
-    return { flows: this.flows, settings: this.settings };
-  }
-}
-
-/** The flows and the settings of the usual scenario, but in the checkout, and nothing in the home folder. */
-async function leftInCheckout(world: TFlowWorld, trust: 'given' | 'not-given'): Promise<void> {
-  world.startsWith({ fromBefore: true, trusts: false, flows: 'owner.yaml', agentLimit: 2 });
-  const { project } = await world.repository();
-  await (await RecordedBoard.read('switchyard')).leaveIn(project, { trust });
-  await world.its(OfTheCheckout).note();
-  expect(await project.home.exists()).toBe(false);
-}
-
-Given(
-  'an earlier version of T-Flow was trusted here, and read 3 flows and room for 2 agents in the checkout',
-  (world: TFlowWorld) => leftInCheckout(world, 'given'),
-);
-
-Given(
-  'an earlier version of T-Flow was not trusted here, where the checkout has 3 flows and room for 2 agents',
-  (world: TFlowWorld) => leftInCheckout(world, 'not-given'),
-);
-
-Given(
-  'its flows file begins with the comment {string}',
-  async (world: TFlowWorld, comment: string) => {
-    const { project } = await world.repository();
-    await project.writeFlows(`${comment}\n${await project.readFlows()}`);
-    await world.its(OfTheCheckout).note();
-  },
-);
-
 Given(
   'the human has settings of their own, which do not say how many agents may run at once',
   async (world: TFlowWorld) => {
@@ -161,25 +116,21 @@ Given(
   },
 );
 
-Then(
-  'the files "flows.yaml" and "settings.yaml" of the home folder are those of the checkout, letter for letter',
-  async (world: TFlowWorld) => {
-    const { project } = await world.repository();
-    const [flows, settings] = await Promise.all([
-      project.home.read('flows.yaml'),
-      project.home.read('settings.yaml'),
-    ]);
-    expect({ flows, settings }).toEqual(world.its(OfTheCheckout).noted);
+// A link in the place of such a file
+
+/** What it leads to, outside of the repository. */
+const ledTo = async (world: TFlowWorld) =>
+  (await world.repository()).project.outside('made-by-a-link');
+
+Given(
+  '{string} of the repository is a link to a file that is not there',
+  async (world: TFlowWorld, place: string) => {
+    const file = await ledTo(world);
+    await (await world.repository()).project.link(place, file);
+    expect(await pathExists(file)).toBe(false);
   },
 );
 
-Then('the files of the checkout are as they were', async (world: TFlowWorld) => {
-  const files = world.its(OfTheCheckout);
-  expect(files.flows).not.toBe('');
-  expect(await files.now()).toEqual(files.noted);
-});
-
-Then('T-Flow has {int} flows', async (world: TFlowWorld, count: number) => {
-  const { api } = await world.tFlow();
-  expect((await api.flows()).flows).toHaveLength(count);
+Then('that file is still not there', async (world: TFlowWorld) => {
+  expect(await pathExists(await ledTo(world))).toBe(false);
 });

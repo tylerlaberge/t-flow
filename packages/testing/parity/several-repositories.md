@@ -108,10 +108,8 @@ scenarios cover has a row for each. `npm run parity` checks that nothing here is
 
 | Test | Feature | Scenario |
 | --- | --- | --- |
-| boards that arrive with more agents at work than there may be > never have more of them run, at any moment: each goes on when a place comes free, oldest first | server/developers/queue/work-that-comes-together | One agent runs at any moment, and the others go on in the order in which they came to the queue |
-| boards that arrive with more agents at work than there may be > tell in the transcript of each that T-Flow restarted, and its agent when its turn comes | server/developers/queue/work-that-comes-together | The session says that T-Flow restarted, and the agent is told so when its turn comes |
 | a repository that comes back with agents at work, when others run by now > has them queue, and go on as places come free | server/developers/queue/work-that-comes-together | Its agents queue, and go on as places come free |
-| a repository you trust only now, whose board has an agent at work > has it queue while another holds the place | server/developers/queue/work-that-comes-together | Its agent queues while another has the place |
+| a repository you trust only now, and that had an agent at work > has it queue while another holds the place | server/developers/queue/work-that-comes-together | Its agent queues while another has the place |
 | more questions than there may be agents > all stay in front of you, and who is answered goes on once there is a place for it | server/developers/queue/work-that-comes-together | All of them stay in front of the human |
 |  | server/developers/queue/work-that-comes-together | Who is answered goes on only once there is a place for it, and takes no second answer meanwhile |
 
@@ -205,7 +203,7 @@ scenarios cover has a row for each. `npm run parity` checks that nothing here is
 | --- | --- | --- |
 | a new copy of a repository > may be one the human trusted, and never one they did not: that may be a stranger’s | server/developers/coming-back/which-one-it-may-be | One that they did not trust may be a stranger's, and is not named |
 | a new copy of a repository > may be the one that was at its place, or else the one where most is unfinished | server/developers/coming-back/which-one-it-may-be | In the folder "\<folder>" it may be "\<id>" |
-| a new copy of a repository > is none of them when it brought work of its own: that is not mixed with another’s | server/developers/coming-back/which-one-it-may-be | A new copy that brought work of its own is none of them, so that nothing gets mixed |
+| a new copy of a repository > is none of them when it has work of its own: that is not mixed with another’s | server/developers/coming-back/which-one-it-may-be | A copy that has work of its own is none of them, so that nothing gets mixed |
 | a new copy of a repository > may be one that never had a remote only at its place, and when it has none either | server/developers/coming-back/which-one-it-may-be | At another place it is not named |
 |  | server/developers/coming-back/which-one-it-may-be | At its place it is named once the new copy has no remote either |
 | a new copy of a repository > may be one that got its remote long after T-Flow was opened in it | server/developers/coming-back/which-one-it-may-be | One that got its remote long after T-Flow was opened in it is known by that |
@@ -234,9 +232,6 @@ scenarios cover has a row for each. `npm run parity` checks that nothing here is
 | a repository whose folder was moved > is not put in two places, when the human says it is another copy as it is opened | server/maintainers/coming-back/answers-at-the-same-moment | It is said to be a new copy at the moment that T-Flow is opened where it was moved to |
 | a repository whose folder was moved > goes nowhere while T-Flow refuses to open it there | server/developers/coming-back/moved | It stays where the board has it while T-Flow refuses to open it at the new place |
 | a repository whose folder was moved > is trusted there by the mark it has, so that a kill in between loses nothing | server/maintainers/coming-back/answers-at-the-same-moment | The server is killed when a repository is trusted at the place that it was moved to |
-| a repository whose folder was moved before there was one board > has the worktrees that moved along again, once the human trusts it there | server/developers/coming-back/moved-before-one-board | They are found where they moved along, and nothing in them is touched before |
-| a repository whose folder was moved before there was one board > takes nothing that git does not have as that very worktree | server/developers/coming-back/moved-before-one-board | Files that git does not have as that very worktree are not taken for it |
-| a repository whose folder was moved before there was one board > lays no hand on a worktree of another repository, though its board names that | server/developers/coming-back/moved-before-one-board | No hand is laid on the worktree of another repository, though a stranger's board names that |
 
 ## packages/server/test/repositories/repositories.integration.ts
 
@@ -252,7 +247,6 @@ scenarios cover has a row for each. `npm run parity` checks that nothing here is
 | a repository on the board > gives new trust one mark, though it is said twice at the same moment | server/developers/repositories/which-copy-it-is | To say it several times at the same moment is to say it once |
 | a folder that is asked for > is in no repository when it is not there, or is a file. One that is closed to us is an error | server/maintainers/repositories/errors-are-no-answer | What comes of asking for the repository of a folder |
 | a passing error > is not taken for another copy: the repository is not put on the board twice | server/maintainers/repositories/errors-are-no-answer | A repository whose mark cannot be read now is not taken for another copy |
-| a passing error > is not taken for a repository that had no board: that would be left behind | server/maintainers/repositories/errors-are-no-answer | A repository whose old board cannot be read now is not opened without it |
 | a repository with something that only looks like a file > is opened without waiting for it, and what T-Flow writes there is a file | server/maintainers/repositories/errors-are-no-answer | Pipes lie where T-Flow reads and writes files of its own |
 | a folder whose .git leads into a repository of the developer’s > is none of its checkouts: that repository is still seen from its own | server/developers/repositories/which-copy-it-is | Nor from a folder that only says that it is one of its checkouts |
 | a disk that does not answer > for a few seconds fails no agent that was to start: it starts once the disk is back | server/maintainers/repositories/a-disk-that-does-not-answer | An agent that is to start there waits, and starts once the disk answers |
@@ -355,7 +349,7 @@ scenarios cover has a row for each. `npm run parity` checks that nothing here is
 | the folder of a repository to add > is sent without the space around it, and not while there is nothing in the box | web/developers/adding-a-repository/what-comes-of-adding-one | The space around it is left out |
 |  | web/developers/adding-a-repository/what-comes-of-adding-one | Nothing is sent while there is no folder in the box |
 | a repository that was added > leaves the tab in the one it was in, though that was only the only one | web/developers/adding-a-repository/from-the-add-work-form | Once they do, the form has it picked, with what was written there |
-| a repository that was added > is told of before anything else, when its board was moved or a file is not read | web/developers/adding-a-repository/what-comes-of-adding-one | The work goes to the repository once the human has read what T-Flow says of it |
+| a repository that was added > is told of before anything else, when a file of it is not read | web/developers/adding-a-repository/what-comes-of-adding-one | The work goes to the repository once the human has read what T-Flow says of it |
 | a repository that was added > is told of no flow that is missing: the form and the board say so themselves | web/developers/adding-a-repository/what-comes-of-adding-one | That no flow is for the repository is not told there |
 | a repository that was added > changes nothing in the form when the question was shut meanwhile, and is on the board | web/developers/adding-a-repository/what-comes-of-adding-one | The repository is on the board all the same |
 | a repository that was added for the work being written > is where it goes, though it turns out to be one of the board that has come back | web/developers/adding-a-repository/what-comes-of-adding-one | It does so where the repository turns out to be one of the board that has come back |

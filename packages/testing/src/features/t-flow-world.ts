@@ -26,7 +26,6 @@ const AS_USUAL: StartsWith = {
   runtime: 'puppet',
   puppetsLetIn: true,
   permissions: 'accept-edits',
-  fromBefore: false,
   usualWorktrees: false,
 };
 

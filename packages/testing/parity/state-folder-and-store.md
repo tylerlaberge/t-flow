@@ -2,11 +2,6 @@
 
 Which scenario covers each test of these files. A test that several scenarios cover has a row for each.
 
-Issue #27 takes away what T-Flow does for its earlier versions. The tests that are about that alone get no
-scenario: here they say so, and the files that hold nothing else are in `files-with-no-scenario.md`. The two
-tests of the ignore file also have git ignore the `state/` of such a version. That goes with #27 too, and no
-scenario has it.
-
 ## packages/server/test/board/large-board.integration.ts
 
 | Test | Feature | Scenario |
@@ -70,17 +65,9 @@ scenario has it.
 |  | server/developers/state-folder/one-board-for-every-checkout | "t-flow stop" stops it |
 | a repository with two checkouts > has one board: work added from one is there when T-Flow starts in the other | server/developers/state-folder/one-board-for-every-checkout | Work that was added in one is there when T-Flow is started in the other |
 | a copy of the whole repository, made while T-Flow runs in it > is another repository on the same board: it has none of the work, and work of its own | server/developers/state-folder/one-board-for-every-checkout | It has none of the work, and gets work of its own |
-| a clone of a repository that committed its state > is refused: no server starts, nothing is written, and no agent takes up the work in it |  | Not covered: what it tests goes with #27 |
-| a clone of a repository that committed its state > starts with an empty board once the state is removed as told |  | Not covered: what it tests goes with #27 |
-| state that an earlier version of T-Flow kept in the checkout > is refused, with how to move it and how to delete it |  | Not covered: what it tests goes with #27 |
-| state that an earlier version of T-Flow kept in the checkout > is the board it was, once it is moved as told |  | Not covered: what it tests goes with #27 |
-| state that an earlier version of T-Flow kept in the checkout > is for the developer alone once it is moved, though it was open to others |  | Not covered: what it tests goes with #27 |
-| state that an earlier version of T-Flow kept in the checkout > is gone for good once it is deleted as told, and T-Flow starts afresh |  | Not covered: what it tests goes with #27 |
-| a checkout that holds state, when your home folder has the board of that repository > is started from your home folder, and says that the other is not read |  | Not covered: what it tests goes with #27 |
 | a link where T-Flow would write > .t-flow/.gitignore: is refused, and what it leads to is as it was | server/developers/state-folder/links | It does not write the file by which git ignores the rest through one |
-| a link where T-Flow would write > .t-flow/flows.yaml, to a file that is not there: is refused, and none is made |  | Not covered: what it tests goes with #27 |
 | a link where T-Flow would write > .t-flow, to a folder: is refused, and nothing is put there | server/developers/state-folder/links | It puts nothing in a folder that ".t-flow" leads to |
 | a link where T-Flow would write > .t-flow/worktrees, to a folder: is refused, and nothing is put there | server/developers/state-folder/links | It puts nothing in a folder that ".t-flow/worktrees" leads to |
-| the ignore file in .t-flow > hides the worktrees, and a state folder left in the checkout | server/developers/state-folder/what-git-ignores | Git does not see the worktrees |
+| the ignore file in .t-flow > hides the worktrees | server/developers/state-folder/what-git-ignores | Git does not see the worktrees |
 | the ignore file in .t-flow > is written again only when it says something else | server/developers/state-folder/what-git-ignores | The file stays as it is while it says what it should |
 |  | server/developers/state-folder/what-git-ignores | It is written again when it says something else |

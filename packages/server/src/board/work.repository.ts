@@ -34,7 +34,6 @@ const WorkRow = z
     question: jsonColumn(OpenQuestionSchema).nullable(),
     briefing: z.string().nullable(),
     briefing_holds_outside_text: flagColumn,
-    notice: z.string().nullable(),
     failure: z.string().nullable(),
     said: z.string().nullable(),
     command: z.string().nullable(),
@@ -78,7 +77,6 @@ const WorkRow = z
         row.briefing === null
           ? null
           : { text: row.briefing, holdsOutsideText: row.briefing_holds_outside_text },
-      notice: row.notice,
       failure: row.failure,
       said: row.said,
       command: row.command,
@@ -107,11 +105,6 @@ const WorkRow = z
     }),
   );
 
-/** Reads a row as a piece of work, or throws when it is none. */
-export function readWork(row: unknown): WorkRecord {
-  return WorkRow.parse(row);
-}
-
 /** Each column of a piece of work, with the value a record holds for it. */
 const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   id: (work) => work.id,
@@ -131,7 +124,6 @@ const COLUMNS: Record<string, (work: WorkRecord) => SQLInputValue> = {
   question: (work) => jsonOrNull(work.question),
   briefing: (work) => work.briefing?.text ?? null,
   briefing_holds_outside_text: (work) => (work.briefing?.holdsOutsideText ? 1 : 0),
-  notice: (work) => work.notice,
   failure: (work) => work.failure,
   said: (work) => work.said,
   command: (work) => work.command,
@@ -167,10 +159,7 @@ function jsonOrNull(value: object | null): string | null {
   return value === null ? null : JSON.stringify(value);
 }
 
-/**
- * Oldest first. The work of a repository may have come to the board long after it was added, so that
- * is told by when it was added, and by the order of the rows for what was added at once.
- */
+/** Oldest first: by when it was added, and by the order of the rows for what was added at once. */
 const OLDEST_FIRST = 'ORDER BY added_at, seq';
 
 /**

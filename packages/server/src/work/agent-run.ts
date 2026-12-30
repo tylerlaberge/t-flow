@@ -62,13 +62,11 @@ export class AgentRun {
   }
 
   private tellBriefing(): void {
-    const { briefing, notice } = this.record;
+    const { briefing } = this.record;
     if (briefing === null) return;
-    const instruction = this.instructions.withNotice(briefing, notice);
-    this.transcript.instruction(instruction.text);
-    this.followUps.add({ kind: 'instruct', work: this.record.id, instruction });
+    this.transcript.instruction(briefing.text);
+    this.followUps.add({ kind: 'instruct', work: this.record.id, instruction: briefing });
     this.record.briefing = null;
-    this.record.notice = null;
   }
 
   /** Starts queued work at once, over the limit. */

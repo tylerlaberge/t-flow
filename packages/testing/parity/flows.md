@@ -48,7 +48,7 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | Test | Feature | Scenario |
 | --- | --- | --- |
 | what a flow takes > is a link or a description, and a description when the file does not say | server/developers/flows/what-work-is-given-as | A flow takes a link or a description, and a description when it does not say |
-| what a flow takes > any other word makes the file invalid, and the two it takes are named | server/developers/flows/what-work-is-given-as | Any other word is a problem, which names the two that a flow can take |
+| what a flow takes > any other word makes the file invalid, and the two it takes are named | server/developers/flows/what-work-is-given-as | Any other word is a problem, which names the two that a flow can take: "\<word>" |
 | what a flow takes > work keeps the input of its flow as it was when the work was added | server/developers/flows/editing-the-file | It keeps it as it was, whatever is changed in the file |
 | a flow that takes a description > takes work described in words | server/developers/flows/what-work-is-given-as | "One-off task" takes a description |
 | a flow that takes a description > refuses a link, and says what the flow takes | server/developers/flows/what-work-is-given-as | "One-off task" takes no link |
@@ -58,7 +58,6 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | a flow that takes a link > refuses a description just the same when it is the default flow and none is named | server/developers/flows/what-work-is-given-as | The default flow refuses it just the same when no flow is named |
 | a flow that names no input > takes work described in words | server/developers/flows/what-work-is-given-as | "Chore" takes a description |
 | a flow that names no input > refuses a link | server/developers/flows/what-work-is-given-as | "Chore" takes no link |
-| a flow that says `input: issue`, as flows did before > takes a link, whichever it is | server/developers/flows/what-work-is-given-as | "Triage" takes a link, be it of a Jira ticket |
 
 ## e2e/test/api/flow-repositories.e2e.ts
 
@@ -195,10 +194,6 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | writing a flow into the file > goes after the others when its id is a number, and does not become the default | server/developers/flows/adding-to-the-file | A flow whose id is a number goes after the others too, and does not become the default |
 | writing a flow into the file > two that come at once are both there | server/developers/flows/adding-to-the-file | Two that are added in the same moment are both there |
 | a file that is there and cannot be read > is a problem, and not a repository with no flows | server/developers/flows/editing-the-file | A file that cannot be read is no file without flows |
-| the flows that one repository had for itself > come along whatever their ids are, a number too | server/developers/flows/flows-that-come-along | They come along whatever their ids are, a number too |
-| the flows that one repository had for itself > are told one by one where they cannot be written: nothing here throws | server/developers/flows/flows-that-come-along | Each flow that cannot be written is reported, and the human's file stays as it was |
-| the flows that one repository had for itself > are for it from then on, whatever it is called: T-Flow takes the names it gives itself | server/developers/flows/flows-that-come-along | Whatever the repository is called: \<what> |
-|  | server/developers/flows/flows-that-come-along | So they are when its name has 360 characters |
 
 ## packages/server/test/flows/flows-reader.unit.ts
 
@@ -209,8 +204,7 @@ it is for, and the app without any flow. A test that several scenarios cover has
 | a valid flows file > a gate returns to its own stage, else to its flow’s, else to the first stage | server/developers/flows/where-changes-return-to | To the stage that the gate names, or else the one of its flow. "none" never sends it back |
 |  | server/developers/flows/where-changes-return-to | To the first stage of the flow, where neither names one |
 | a valid flows file > a flow takes the input it names, and a description when it names none | server/developers/flows/what-work-is-given-as | A flow takes a link or a description, and a description when it does not say |
-| a valid flows file > an input of the time when a GitHub issue was the only link is a link | server/developers/flows/what-work-is-given-as | A flow takes a link or a description, and a description when it does not say |
-| a valid flows file > an input that is neither a link nor a description is a problem, named where it is | server/developers/flows/what-work-is-given-as | Any other word is a problem, which names the two that a flow can take |
+| a valid flows file > an input that is neither a link nor a description is a problem, named where it is | server/developers/flows/what-work-is-given-as | Any other word is a problem, which names the two that a flow can take: "\<word>" |
 | a valid flows file > the first flow is the default unless another is marked | server/developers/flows/what-a-file-holds | The default is \<which> |
 | the flows of a file > are in the order they are written in, though the id of one is a number | server/developers/flows/what-a-file-holds | They are in that order though the id of one is a number |
 | a flows file with no flows > an empty file is valid, and holds none | server/developers/flows/no-flows | T-Flow starts just the same on an empty file |

@@ -84,8 +84,6 @@ import { RepositoryFiles } from '../trust/repository-files.js';
 import { TrustRepository } from '../trust/trust.repository.js';
 import { TrustRoutes } from '../trust/trust.routes.js';
 import { TrustedRuntime } from '../trust/trusted-runtime.js';
-import { BoardMove } from '../upgrade/board-move.js';
-import type { FilesFromBefore } from '../upgrade/files-from-before.js';
 import { Instructions } from '../work/instructions.js';
 import { NewWork } from '../work/new-work.js';
 import { BaseBranch } from '../workspace/base-branch.js';
@@ -112,12 +110,6 @@ export interface Served {
   key: ServerKey;
   settings: Settings;
   flows: FlowsFile;
-}
-
-/** The folder T-Flow is started in, if that is in a repository, and what was found there already. */
-export interface StartedIn {
-  directory: string;
-  files: FilesFromBefore;
 }
 
 /**
@@ -150,7 +142,8 @@ export class TFlowServer {
     { home, key, settings, flows }: Served,
     machine: Machine,
     port: number,
-    startedIn: StartedIn | null,
+    /** The checkout of the repository it is started in. `null`: it is started in none. */
+    startedIn: string | null,
   ): Promise<TFlowServer> {
     const { commands, clock, ids, log } = machine;
     const { limit, model, permissions } = settings.agents;
@@ -194,9 +187,6 @@ export class TFlowServer {
       };
     };
     const register = new RegisterRepository(database);
-    const boardMove = new BoardMove(home, database, files, register, commands, clock, ids, log);
-    // Before anything is read of the board: a move may have been cut off.
-    await boardMove.putRight();
     const trusts = new TrustRepository(database);
     const repositories = new Repositories(
       register,
@@ -221,14 +211,10 @@ export class TFlowServer {
       commands,
       repositories,
       register,
-      trusts,
-      boardMove,
-      flows,
       works,
       worktreesOf,
       offers,
       inTurn,
-      clock,
     });
 
     const puppets = settings.agents.runtime === 'puppet' ? new PuppetRuntime(ids) : null;
@@ -363,8 +349,8 @@ export class TFlowServer {
       input,
     );
 
-    // First of all, since it may be refused, and since the board may get what it had kept before.
-    const opened = startedIn && (await openings.open(startedIn.directory, startedIn.files));
+    // First of all, since it may be refused.
+    const opened = startedIn === null ? null : await openings.open(startedIn);
     const read = Promise.all(
       repositories.all
         .filter((repository) => repository !== opened?.repository)

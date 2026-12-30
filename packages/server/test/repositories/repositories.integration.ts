@@ -11,7 +11,6 @@ import { ChildProcessCommands } from '../../src/system/child-process-commands.js
 import { GitTookTooLong } from '../../src/workspace/git.js';
 import { Repository } from '../../src/workspace/repository.js';
 import { workIn } from '../fakes/kept-work.js';
-import { OldBoardFolder } from '../fakes/old-boards.js';
 import { Disk, OpenedBoard } from '../fakes/opened-board.js';
 
 const test = base.extend<{ disk: Disk; board: OpenedBoard }>({
@@ -219,22 +218,6 @@ describe('a passing error', () => {
     expect((await board.open(root)).repository).toBe(repository);
     expect(board.told).toEqual(['up: ', 'up: switchyard']);
   });
-
-  test('is not taken for a repository that had no board: that would be left behind', async ({
-    disk,
-    board,
-  }) => {
-    const root = await disk.repository('switchyard');
-    const old = new OldBoardFolder(join(root, '.git')).trusted().work('w1').close();
-    await chmod(old.folder, 0o000);
-
-    await expect(board.open(root)).rejects.toThrow();
-    expect(standings(board)).toEqual([]);
-    await chmod(old.folder, 0o700);
-    await board.open(root);
-
-    expect(board.works.all()).toHaveLength(1);
-  });
 });
 
 describe('a repository with something that only looks like a file', () => {
@@ -252,7 +235,7 @@ describe('a repository with something that only looks like a file', () => {
     await board.repositories.lookAtAll();
 
     expect(standings(board)).toEqual(['switchyard not-trusted']);
-    expect(await readFile(join(root, '.t-flow/.gitignore'), 'utf8')).toBe('state/\nworktrees/\n');
+    expect(await readFile(join(root, '.t-flow/.gitignore'), 'utf8')).toBe('worktrees/\n');
   }, 5_000);
 });
 

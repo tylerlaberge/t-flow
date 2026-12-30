@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { test as base, describe, expect } from 'vitest';
 import type { RepositoryOnBoard } from '../../src/repositories/repository-on-board.js';
 import { workIn } from '../fakes/kept-work.js';
-import { OldBoardFolder } from '../fakes/old-boards.js';
 import { Disk, OpenedBoard } from '../fakes/opened-board.js';
 
 const REMOTE = 'git@github.com:quietloop/switchyard.git';
@@ -60,9 +59,8 @@ describe('a new copy of a repository', () => {
   }) => {
     await deleted(disk, board, 'mine/switchyard', 0);
     const theirs = await repositoryAt(disk, 'theirs/switchyard');
-    // It came with a board of its own, whose work waits for an agent to do as it says.
-    new OldBoardFolder(join(theirs, '.git')).work('theirs').close();
-    await board.open(theirs);
+    // It has more work than mine, which waits for an agent to do as it says.
+    await workIn(board, (await board.open(theirs)).repository, 'Theirs');
     await rm(theirs, { recursive: true });
     await board.repositories.lookAtAll();
 
@@ -96,15 +94,14 @@ describe('a new copy of a repository', () => {
     });
   });
 
-  test('is none of them when it brought work of its own: that is not mixed with another’s', async ({
+  test('is none of them when it has work of its own: that is not mixed with another’s', async ({
     disk,
     board,
   }) => {
     await deleted(disk, board, 'mine');
     const theirs = await repositoryAt(disk, 'theirs');
-    new OldBoardFolder(join(theirs, '.git')).work('theirs').close();
-
     const { repository } = await board.open(theirs);
+    await workIn(board, repository, 'Theirs');
 
     expect(mayBe(board, repository)).toBeNull();
     await expect(board.answers.trustAs(repository, 'mine')).rejects.toThrow('does not take');
@@ -611,82 +608,5 @@ describe('a repository whose folder was moved', () => {
     expect(standings(board)).toEqual(['switchyard not-trusted']);
     await board.answers.trust(repository);
     expect(standings(board)).toEqual(['switchyard ready']);
-  });
-});
-
-describe('a repository whose folder was moved before there was one board', () => {
-  /** A board of an earlier version, with work in a worktree of its own that has a file nobody committed. */
-  async function earlier(disk: Disk) {
-    const root = await repositoryAt(disk, 'switchyard');
-    const worktree = join(root, '.t-flow/worktrees/tf-bump-node');
-    await disk.git(root, 'worktree', 'add', '--quiet', '-b', 'tf/bump-node', worktree);
-    await writeFile(join(worktree, 'notes.txt'), 'Not committed yet.\n');
-    new OldBoardFolder(join(root, '.git'))
-      .trusted()
-      .work('w1', { branch: 'tf/bump-node', worktree })
-      .close();
-    return { root, worktree };
-  }
-
-  test('has the worktrees that moved along again, once the human trusts it there', async ({
-    disk,
-    board,
-  }) => {
-    const { root: before, worktree } = await earlier(disk);
-    const root = join(disk.path, 'moved');
-    await rename(before, root);
-    const place = join(root, '.t-flow/worktrees/tf-bump-node');
-    const link = await readFile(join(place, '.git'), 'utf8');
-
-    const { repository } = await board.open(root);
-    expect(repository.standing).toBe('not-trusted');
-    expect(board.works.find('w1')?.worktree).toBe(worktree);
-    expect(await readFile(join(place, '.git'), 'utf8')).toBe(link);
-
-    await board.answers.trust(repository);
-
-    expect(board.works.find('w1')?.worktree).toBe(place);
-    expect(await repository.tools.worktrees.fateOf(place)).toBe('ours');
-    expect(await disk.git(place, 'status', '--porcelain')).toBe('?? notes.txt');
-  });
-
-  test('takes nothing that git does not have as that very worktree', async ({ disk, board }) => {
-    const { root: before, worktree } = await earlier(disk);
-    const root = join(disk.path, 'moved');
-    await rename(before, root);
-    const place = join(root, '.t-flow/worktrees/tf-bump-node');
-    const { repository } = await board.open(root);
-    // What git has under this name by now is of a worktree that was somewhere else.
-    await writeFile(join(root, '.git/worktrees/tf-bump-node/gitdir'), '/elsewhere/.git\n');
-    const link = await readFile(join(place, '.git'), 'utf8');
-
-    await board.answers.trust(repository);
-
-    expect(board.works.find('w1')?.worktree).toBe(worktree);
-    expect(await readFile(join(place, '.git'), 'utf8')).toBe(link);
-  });
-
-  test('lays no hand on a worktree of another repository, though its board names that', async ({
-    disk,
-    board,
-  }) => {
-    const { root: mine, worktree } = await earlier(disk);
-    const theirs = await repositoryAt(disk, 'theirs');
-    // A stranger's folder says that this worktree was one of its own.
-    await mkdir(join(theirs, '.git/worktrees'));
-    await cp(
-      join(mine, '.git/worktrees/tf-bump-node'),
-      join(theirs, '.git/worktrees/tf-bump-node'),
-      {
-        recursive: true,
-      },
-    );
-    new OldBoardFolder(join(theirs, '.git')).work('w2', { worktree }).close();
-    const link = await readFile(join(worktree, '.git'), 'utf8');
-
-    await board.answers.trust((await board.open(theirs)).repository);
-
-    expect(await readFile(join(worktree, '.git'), 'utf8')).toBe(link);
-    expect(await disk.git(worktree, 'status', '--porcelain')).toBe('?? notes.txt');
   });
 });

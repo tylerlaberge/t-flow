@@ -29,36 +29,6 @@ describe('the id of a flow that is added', () => {
   });
 });
 
-describe('a flow that one repository had for itself', () => {
-  const named = '    description: Fix it.\n    model: haiku\n';
-
-  test('names that one from then on, on a line of its own below what it is called', () => {
-    const flow = flowNamed('Bug fix', { more: named }).onlyFor('quietloop/ledger');
-
-    expect(flow.under('bug-fix').split('\n').slice(0, 5)).toEqual([
-      'bug-fix:',
-      '  name: Bug fix',
-      '  description: Fix it.',
-      '  repositories: [quietloop/ledger]',
-      '  model: haiku',
-    ]);
-    expect(flow.draftAmong([]).flow.repositories).toEqual(['quietloop/ledger']);
-  });
-
-  test('stays as it is when it names some already', () => {
-    const flow = flowNamed('Bug fix', { more: '    repositories: [books]\n' });
-
-    expect(flow.onlyFor('quietloop/ledger')).toBe(flow);
-  });
-
-  test('is told from the same flow for every repository', () => {
-    const flow = flowNamed('Bug fix');
-
-    expect(flow.isSameAs(flow.onlyFor('ledger'))).toBe(false);
-    expect(flow.onlyFor('ledger').isSameAs(flow.onlyFor('ledger'))).toBe(true);
-  });
-});
-
 describe('a draft', () => {
   test('is the default only when it would be the first flow', () => {
     const flow = flowNamed('Bug fix');

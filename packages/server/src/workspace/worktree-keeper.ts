@@ -133,14 +133,13 @@ export class WorktreeKeeper {
 
   /**
    * Finds a worktree again after its whole repository was moved from another place, and has git know it
-   * where it is, and with it all others of the repository. `from`: the git folder as it was, or `null` when
-   * nobody can say. Gives `null` when it is not there, or is not the one.
+   * where it is, and with it all others of the repository. `from`: the git folder as it was. `null`: it is
+   * not there, or is not the one.
    */
-  follow(worktree: string, from: string | null): Promise<string | null> {
+  follow(worktree: string, from: string): Promise<string | null> {
     return this.oneAtATime(async () => {
       for (const place of this.placesAfterMoving(worktree, from)) {
-        const isIt = from === null ? this.wasAt(worktree, place) : this.wasOneOf(from, place);
-        if (!(await isIt)) continue;
+        if (!(await this.wasOneOf(from, place))) continue;
         await this.repository.git.attemptChange('worktree', 'repair', place);
         if ((await this.fateOf(place)) === 'ours') return place;
       }
@@ -149,8 +148,7 @@ export class WorktreeKeeper {
   }
 
   /** Where a worktree may be now: in the folder that was moved, or still where it was outside of that. */
-  private placesAfterMoving(worktree: string, from: string | null): string[] {
-    if (from === null) return [join(this.directory, basename(worktree))];
+  private placesAfterMoving(worktree: string, from: string): string[] {
     const inside = relative(dirname(from), worktree);
     const along = isInside(inside) ? [join(dirname(this.repository.gitFolder), inside)] : [];
     return [...along, worktree];
@@ -220,19 +218,6 @@ export class WorktreeKeeper {
   /** Whether T-Flow made a worktree that no work on the board has. */
   private async isNobodys(path: string): Promise<boolean> {
     return (await this.isUnder(path)) && !this.claims.worktrees().has(await onDisk(path));
-  }
-
-  /**
-   * Whether what is at a place is the worktree that this repository had at another, where there is none now.
-   * Each has to say so of the other: the files there which one they are, and git where that one was.
-   */
-  private async wasAt(before: string, place: string): Promise<boolean> {
-    if ((await isThere(before)) || !(await isFolder(place)) || (await isLink(place))) return false;
-    const link = await linkOf(place);
-    if (link === null) return false;
-    const kept = join(this.repository.gitFolder, 'worktrees', basename(link));
-    const known = await placeGitHas(kept);
-    return known !== null && areOne(known, before);
   }
 
   /** Whether what is at a place is a worktree that this repository had when its git folder was `from`. */

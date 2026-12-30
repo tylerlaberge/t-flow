@@ -1,5 +1,4 @@
 import { expect, test } from '../../testers/fixtures.js';
-import { RecordedBoard } from '../../testers/project/recorded-board.js';
 import { TFlowCli } from '../../testers/server/t-flow-server.js';
 
 // There is one board for every repository, and the app is opened from one of them, or from none. It
@@ -331,12 +330,11 @@ test.describe('a repository you have not trusted yet, on a board with others', (
 
   test('is not asked about from elsewhere: its work is on hold, and asks for the trust it needs', async ({
     app,
-    project,
-    server: _,
+    ledger,
   }) => {
-    const ledger = await project.another('ledger');
-    await (await RecordedBoard.read('ledger')).leaveIn(ledger, { trust: 'never-asked' });
-    await new TFlowCli(ledger).start('--no-open');
+    await ledger.works.add(OTHER);
+    await ledger.works.addAt('Approve the plan', { description: 'Close November' });
+    await new TFlowCli(await ledger.project.moveTo('moved/ledger')).start('--no-open');
 
     await app.openBoardIn('switchyard');
     const held = app.board.rowIn('On hold', OTHER);

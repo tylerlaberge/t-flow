@@ -29,6 +29,19 @@ export class Ledger {
     return ledger;
   }
 
+  /**
+   * The human moves its folder, and opens T-Flow where it is now. It has the work that it had, and T-Flow asks
+   * whether they trust it there.
+   */
+  async isMovedTo(folder: string): Promise<void> {
+    const before = await this.onTheBoard();
+    const project = await before.project.moveTo(folder);
+    const cli = new TFlowCli(project);
+    await cli.start('--no-open');
+    this.opened = Promise.resolve({ ...before, project, cli });
+    this.trusted = null;
+  }
+
   /** On the board, where T-Flow still asks whether the human trusts it. */
   notTrustedYet(): Promise<OnTheBoard> {
     this.opened ??= this.open();

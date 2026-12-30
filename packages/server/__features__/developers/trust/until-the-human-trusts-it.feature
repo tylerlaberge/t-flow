@@ -41,11 +41,13 @@ Feature: Until the human trusts a repository, they can only look at it
       When the human sends the file "vitest-dlq.log", to attach it to something later
       Then the request is refused with status 403 and the code "not_trusted"
 
-  Rule: On a board that was kept by a version of T-Flow which did not ask
+  Rule: In one that has work, and that the human has moved to another folder since
+
+    They trusted it where it was. T-Flow asks them once more about where it is now.
 
     Scenario: The work is shown as it was left, and its agent does not go on
       Given an agent at work on "CSV export for the delivery log"
-      When T-Flow is killed, and started as if it had never asked whether the human trusts anything
+      When T-Flow is stopped, and started in the folder that the human has moved the repository to
       Then quietloop/switchyard is not trusted
       And no work says that it was taken up again
       And the board and every session are as they were before
@@ -55,7 +57,7 @@ Feature: Until the human trusts a repository, they can only look at it
       And work "Rate-limit the events API per API key" that waits at the gate "Approve the plan"
       And an agent at work on "CSV export for the delivery log"
       And work "Bump Node to 22" that waits in the queue
-      And T-Flow was killed, and started as if it had never asked whether the human trusts anything
+      And T-Flow was stopped, and started in the folder that the human had moved the repository to
       When the human trusts the repository
       Then the work "CSV export for the delivery log" is now working
       And "CSV export for the delivery log" is the only work that says it was taken up again
@@ -68,7 +70,7 @@ Feature: Until the human trusts a repository, they can only look at it
       Given work "Rate-limit the events API per API key" that waits at the gate "Approve the plan"
       And an agent at work on "CSV export for the delivery log"
       And its agent asked to be allowed "Bash git push"
-      And T-Flow was stopped, and started as if it had never asked whether the human trusts anything
+      And T-Flow was stopped, and started in the folder that the human had moved the repository to
       When each of these is asked of T-Flow:
         | of the work                           | to                            |
         | Rate-limit the events API per API key | approve it                    |

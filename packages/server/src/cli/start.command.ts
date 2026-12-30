@@ -1,23 +1,16 @@
 import { KeyFile } from '../access/key-file.js';
-import { CannotStart } from '../errors/cannot-start.js';
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
 import { FreePort } from '../http/free-port.js';
 import { couldNotOpen, refuseWhatIsWrong } from '../repositories/openings.js';
-import { isRegistered } from '../repositories/register.repository.js';
 import { HomeFolder } from '../server/home-folder.js';
 import { HomeLock } from '../server/home-lock.js';
 import { type RunningServer, ServerFinder } from '../server/running-server.js';
 import { ServerFile } from '../server/server-file.js';
-import { StateFolder } from '../server/state-folder.js';
-import { TFlowFolder } from '../server/t-flow-folder.js';
-import { type Machine, type StartedIn, TFlowServer } from '../server/t-flow-server.js';
+import { type Machine, TFlowServer } from '../server/t-flow-server.js';
 import type { Settings } from '../settings/settings.js';
 import { SettingsFile } from '../settings/settings-file.js';
 import { StartConsent } from '../settings/start-consent.js';
-import { STILL_THERE } from '../upgrade/cannot-take-board.js';
-import { FilesFromBefore } from '../upgrade/files-from-before.js';
-import { TrustFromBefore } from '../upgrade/trust-from-before.js';
 import { Repository } from '../workspace/repository.js';
 import { Browser } from './browser.js';
 import { type CommandSetting, NOT_TRUSTED_YET, type Outcome, openAt } from './command.js';
@@ -39,7 +32,8 @@ interface InOrder {
   settings: Settings;
   /** What to tell of the settings that were allowed. */
   warning: string | null;
-  startedIn: StartedIn | null;
+  /** The repository it is started in. `null`: it is started in none. */
+  repository: Repository | null;
 }
 
 /**
@@ -64,7 +58,7 @@ export class StartCommand {
       const running = await finder.findAnswering();
       if (running) return this.join(running, repository, options);
       const inOrder = await this.checkAll(repository, options);
-      await this.prepareHome(repository);
+      await this.home.prepare();
       const lock = HomeLock.take(this.home.lockFile);
       // Another start was a moment quicker: it is waited for, and joined.
       if (lock === null) continue;
@@ -74,17 +68,6 @@ export class StartCommand {
         lock.release();
         throw error;
       }
-    }
-  }
-
-  /** Makes the home folder ready. When that fails, a board that waits to be moved there is still safe. */
-  private async prepareHome(repository: Repository | null): Promise<void> {
-    try {
-      await this.home.prepare();
-    } catch (error) {
-      const old = repository && new StateFolder(repository.gitFolder);
-      if (!(error instanceof CannotStart) || !(await old?.hasBoard())) throw error;
-      throw new CannotStart(`${error.message}\n\n${STILL_THERE}.`);
     }
   }
 
@@ -111,36 +94,17 @@ export class StartCommand {
     { allowsBypass }: StartOptions,
   ): Promise<InOrder> {
     const { home } = this;
-    const files =
-      repository === null ? null : await this.filesFromBefore(repository).catch(couldNotOpen);
-    // Settings that come along hold from this start on, so they need the same consent as any.
-    const brought = files?.settingsText ?? null;
-    const place = repository !== null && brought !== null ? new TFlowFolder(repository.root) : home;
-    const file = new SettingsFile(place);
-    const settings = brought === null ? await file.read() : file.saying(brought);
+    if (repository !== null) await refuseWhatIsWrong(repository, home).catch(couldNotOpen);
+    const settings = await new SettingsFile(home).read();
     const { environment } = this.setting;
-    const consent = new StartConsent(place.named('settings.yaml'), { allowsBypass, environment });
+    const consent = new StartConsent(home.named('settings.yaml'), { allowsBypass, environment });
     consent.check(settings);
-    return {
-      settings,
-      warning: consent.warning(settings),
-      startedIn: repository && files && { directory: repository.root, files },
-    };
-  }
-
-  private async filesFromBefore(repository: Repository): Promise<FilesFromBefore> {
-    const { home } = this;
-    const { commands } = this.setting;
-    const isOnBoard = isRegistered(home.database, repository.gitFolder);
-    await refuseWhatIsWrong(repository, home, commands, isOnBoard);
-    const before = new TrustFromBefore(new StateFolder(repository.gitFolder), commands);
-    const wereTrusted = !isOnBoard && (await before.covers(repository));
-    return FilesFromBefore.find(new TFlowFolder(repository.root), home, wereTrusted, true);
+    return { settings, warning: consent.warning(settings), repository };
   }
 
   private async serve(
     lock: HomeLock,
-    { settings, warning, startedIn }: InOrder,
+    { settings, warning, repository }: InOrder,
     { port, open }: StartOptions,
   ): Promise<Outcome> {
     const { home, machine } = this;
@@ -151,7 +115,6 @@ export class StartCommand {
     await serverFile.remove();
     // The folder T-Flow was started in may be deleted while it runs, and no program starts in one that is.
     process.chdir(home.path);
-    await startedIn?.files.copy();
     const flowsName = home.named('flows.yaml');
     const flows = new FlowsFile(home.flowsFile, flowsName, new FlowsReader(flowsName));
     flows.load();
@@ -161,7 +124,7 @@ export class StartCommand {
       { home, key, settings, flows },
       machine,
       port ?? (await new FreePort().orAny(USUAL_PORT)),
-      startedIn,
+      repository?.root ?? null,
     );
     await serverFile.write({ pid: process.pid, url: server.url, turnKey: key.forTurns.text });
     this.stopOnSignal(server, serverFile, lock);

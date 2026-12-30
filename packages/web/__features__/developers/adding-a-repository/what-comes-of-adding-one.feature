@@ -23,8 +23,8 @@ Feature: The app takes T-Flow's answer to a repository that the human adds
 
   Rule: What came of adding it is read before anything else
 
-    An earlier version of T-Flow kept a board in each repository. Such a board is moved when its repository is
-    added, and the human is told.
+    A repository may bring flows and settings of its own. T-Flow does not read them, and tells the human so when
+    the repository is added.
 
     Background:
       Given an app by itself, with these repositories on the board:
@@ -35,9 +35,9 @@ Feature: The app takes T-Flow's answer to a repository that the human adds
       And asked by that app to add a repository, T-Flow will answer with "ledger", which is "ready"
 
     Scenario: The work goes to the repository once the human has read what T-Flow says of it
-      Given T-Flow will say with that answer "Moved the board of this repository from .git/t-flow to ~/.t-flow: 3 pieces of work."
+      Given T-Flow will say with that answer "T-Flow does not read .t-flow/flows.yaml: your flows are in ~/.t-flow/flows.yaml"
       When the human adds the folder "/code/ledger" in that app
-      Then in place of the folder that app says "Moved the board of this repository from .git/t-flow to ~/.t-flow: 3 pieces of work."
+      Then in place of the folder that app says "T-Flow does not read .t-flow/flows.yaml: your flows are in ~/.t-flow/flows.yaml"
       And the work in that form goes to "switchyard"
       When the human shuts what that app says
       Then that app does not ask for a folder any more

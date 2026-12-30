@@ -39,9 +39,9 @@ misspelled.
 |  | server/developers/trust/beside-other-repositories | The human cannot change its work, after a restart either |
 | a repository that is not trusted, on a board with one that is > is taken up by your answer for it, and by no other | server/developers/trust/beside-other-repositories | To trust the other does not take it up |
 |  | server/developers/trust/beside-other-repositories | To trust it does |
-| a board that a version of T-Flow kept which did not ask > is shown as it was left, and taken up once the repository is trusted | server/developers/trust/until-the-human-trusts-it | The work is shown as it was left, and its agent does not go on |
+| a repository with work whose folder you moved since you trusted it > is shown as it was left, and taken up once the repository is trusted | server/developers/trust/until-the-human-trusts-it | The work is shown as it was left, and its agent does not go on |
 |  | server/developers/trust/until-the-human-trusts-it | Once the human trusts the repository, the work is taken up |
-| a board that a version of T-Flow kept which did not ask > changes in no way before that, whatever is asked | server/developers/trust/until-the-human-trusts-it | Nothing of it changes before that, whatever is asked |
+| a repository with work whose folder you moved since you trusted it > changes in no way before that, whatever is asked | server/developers/trust/until-the-human-trusts-it | Nothing of it changes before that, whatever is asked |
 | a repository whose hook and MCP server would leave a mark, with Claude > has run neither when T-Flow has started, and has told what they are | server/developers/trust/nothing-runs-before | T-Flow starts Claude Code, and tells the human of both, and neither has run |
 
 ## e2e/test/api/key.e2e.ts
@@ -215,8 +215,6 @@ misspelled.
 | a repository that brings flows and settings of its own > changes nothing for you: T-Flow starts, with your flows and your settings | server/developers/home-folder/flows-and-settings | The flows and the settings of the human hold |
 | a repository that brings flows and settings of its own > is told of, a line for each file, with where yours are | server/developers/home-folder/flows-and-settings | T-Flow says of each file that it does not read it, and where the human's is |
 | a repository that brings flows and settings of its own > keeps its files as they are: they are not T-Flow’s to change | server/developers/home-folder/flows-and-settings | The files of the repository stay as they are |
-| the flows and the settings an earlier version read in a repository > are yours from then on, comments and all, and the files stay where they were | server/developers/home-folder/flows-and-settings | They are the human's from then on, letter for letter, and the files stay where they were |
-| the flows and the settings an earlier version read in a repository > are not taken for yours in a repository you did not trust: somebody else may have written them | server/developers/home-folder/flows-and-settings | From a repository that the human did not trust none come along, since anybody may have written them |
 | where the folder is > is ~/.t-flow when nothing says otherwise | server/developers/home-folder/where-it-is | It is ".t-flow" in the home of the human when nothing says otherwise |
 | where the folder is > is where T_FLOW_HOME says, and then there is none in your home | server/developers/home-folder/where-it-is | Where T_FLOW_HOME names another, there is none in the home of the human |
 |  | server/developers/home-folder/where-it-is | With T_FLOW_HOME outside of it, by its whole path |
@@ -244,7 +242,7 @@ misspelled.
 | once the human trusts the repository > the question goes, and work can be added | web/developers/trust/the-question | The question goes, and work can be added |
 | once the human trusts the repository > a reload does not ask again, and neither does the next start | web/developers/trust/the-question | It does not ask again when the page is loaded again |
 |  | web/developers/trust/the-question | It does not ask again after the next start |
-| once the human trusts the repository > the work of a board from before is taken up, and the board says so | web/developers/trust/the-question | The work that waited for the answer is taken up, and the board says so |
+| once the human trusts the repository > the work of a repository whose folder you moved is taken up, and the board says so | web/developers/trust/the-question | The work that waited for the answer is taken up, and the board says so |
 
 ## e2e/test/ui/key.e2e.ts
 
@@ -286,14 +284,6 @@ misspelled.
 | the cookies of a browser > show each of several under the name: one that another server set does not hide the key | server/maintainers/access/cookies-of-a-browser | On port 4317, one that another server set hides none |
 | the cookies of a browser > show nothing when there are none | server/maintainers/access/cookies-of-a-browser | On port 4317, an empty text shows none |
 |  | server/maintainers/access/cookies-of-a-browser | A browser that shows no cookies shows no key |
-
-## packages/server/test/cli/start.command.integration.ts
-
-| Test | Feature | Scenario |
-| --- | --- | --- |
-| settings that would come along from the checkout of a repository trusted before > need the same consent as any: with bypass nothing starts, and nothing is copied | server/developers/settings/settings-that-need-a-word | With bypass nothing starts, and nothing comes along |
-| settings that would come along from the checkout of a repository trusted before > need the same consent as any: with puppets nothing starts, and nothing is copied | server/developers/settings/settings-that-need-a-word | With puppets nothing starts, and nothing comes along |
-| settings that would come along from the checkout of a repository trusted before > need the same consent as any: with what is not valid nothing starts, and nothing is copied | server/developers/settings/settings-that-need-a-word | With what is not valid nothing starts, and nothing comes along |
 
 ## packages/server/test/http/free-port.integration.ts
 
@@ -381,11 +371,9 @@ misspelled.
 | a home folder in a checkout of the repository > is let through beside it, though the name begins the same, and around it | server/developers/home-folder/where-it-is | \<where> is let through |
 | what is kept in the home folder > is closed to everybody else, but for what a link of the developer’s leads to | server/developers/home-folder/who-may-read-it | T-Flow closes it at its start, though the human had it open to others |
 |  | server/developers/home-folder/who-may-read-it | What a link of the human's leads to is theirs to look after |
-| what is kept in the home folder > is there whole, for the developer alone, with nothing else beside it | server/maintainers/home-folder/files-of-the-human | A file that T-Flow keeps there is whole, for the human alone, and nothing else is left beside it |
-|  | server/maintainers/home-folder/files-of-the-human | There is none in an empty folder |
 | what is kept in the home folder > counts a link that leads nowhere: something of that name is there | server/maintainers/home-folder/files-of-the-human | A link that leads nowhere counts: something of that name is there |
 | a home folder that a server uses at this moment > is made ready by a second start all the same, though files in it come and go | server/maintainers/home-folder/files-of-the-human | It makes the folder ready all the same, though files in it come and go |
-| a home folder that a server uses at this moment > is never taken to have no flows because of an error: those would be written over | server/maintainers/home-folder/files-of-the-human | An error does not count as none, which would have the flows written over |
+| a home folder that a server uses at this moment > is never taken to have no flows because of an error | server/maintainers/home-folder/files-of-the-human | An error does not count as none |
 
 ## packages/server/test/server/running-server.integration.ts
 

@@ -4,7 +4,7 @@ Feature: A repository that is not trusted yet can wait, while there is another
   else. With others there is a board to go on with, so the question can be left for later.
 
   T-Flow was started in quietloop/switchyard, which the human trusts. quietloop/ledger is another repository, in the
-  folder "ledger".
+  folder "ledger". One that they trusted is to be trusted once more after its folder was moved.
 
   Rule: The app asks when T-Flow is opened there, and the human may answer later
 
@@ -35,11 +35,10 @@ Feature: A repository that is not trusted yet can wait, while there is another
   Rule: From another repository the app does not ask by itself, and the work waits
 
     Background:
-      Given quietloop/ledger is on the board too and not trusted yet, with this work that an earlier version of T-Flow left there:
-        | work                                    | state   |
-        | Round half to even in the trial balance | working |
-        | Drop the unused currency table          | done    |
-        | Close November                          | waiting |
+      Given an agent at work on "Round half to even in the trial balance" in quietloop/ledger
+      And work "Drop the unused currency table" in quietloop/ledger, on the flow "Quick fix", that was finished
+      And work "Close November" in quietloop/ledger that waits at the gate "Approve the plan"
+      And the human moved the folder of quietloop/ledger to "moved/ledger", opened T-Flow there, and does not trust it there yet
       And the human has the board open, with T-Flow opened in "switchyard"
 
     Scenario: Its work is on hold, and none of it counts as waiting on the human

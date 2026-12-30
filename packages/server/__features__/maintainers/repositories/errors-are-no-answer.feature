@@ -25,17 +25,6 @@ Feature: That a disk or git would not say is not taken for an answer
       And since the server started, it was to do just this:
         | take up the work of switchyard |
 
-    Scenario: A repository whose old board cannot be read now is not opened without it
-      Given a repository in "switchyard" with the board of an earlier version, and its work "Bump Node" with a worktree
-      And "switchyard/.git/t-flow" cannot be read for now
-      When T-Flow is opened in "switchyard"
-      Then T-Flow fails with an error that names "switchyard/.git/t-flow"
-      And there is no repository on the board
-      When "switchyard/.git/t-flow" can be read again
-      And T-Flow is opened in "switchyard"
-      Then this work is of "switchyard", and none is of "switchyard-2":
-        | Bump Node |
-
   Rule: A folder is in no repository only when that is certain
 
     Scenario: What comes of asking for the repository of a folder
@@ -85,4 +74,4 @@ Feature: That a disk or git would not say is not taken for an answer
       And the board has these repositories, in this order:
         | id         | folder     | how it stands |
         | switchyard | switchyard | not trusted   |
-      And "switchyard/.t-flow/.gitignore" is a file now, with the lines "state/" and "worktrees/"
+      And "switchyard/.t-flow/.gitignore" is a file now, with the line "worktrees/" alone

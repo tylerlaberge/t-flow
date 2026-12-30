@@ -1,35 +1,16 @@
-import { readdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
+import { readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { HomeByItself } from './kept-files.js';
 
-// The files that T-Flow keeps for the human in a home folder, and how it knows of those that are there.
+// The files of the human in a home folder, and how T-Flow knows of those that are there.
 
 const modeOf = async (path: string) => ((await stat(path)).mode & 0o777).toString(8);
 
 Given('a home folder that is empty', async (world: TFlowWorld) => {
   const { path } = await world.its(HomeByItself).folder();
   expect(await readdir(path)).toEqual([]);
-});
-
-When('T-Flow keeps {string} there as the flows file', async (world: TFlowWorld, text: string) => {
-  const home = await world.its(HomeByItself).folder();
-  await home.keep('flows.yaml', Buffer.from(text));
-});
-
-Then(
-  'the flows file there says {string}, and has the mode 600',
-  async (world: TFlowWorld, text: string) => {
-    const { flowsFile } = await world.its(HomeByItself).folder();
-    expect(await readFile(flowsFile, 'utf8')).toBe(text);
-    expect(await modeOf(flowsFile)).toBe('600');
-  },
-);
-
-Then('the flows file is all that is there', async (world: TFlowWorld) => {
-  const { path } = await world.its(HomeByItself).folder();
-  expect(await readdir(path)).toEqual(['flows.yaml']);
 });
 
 // Whether there is one

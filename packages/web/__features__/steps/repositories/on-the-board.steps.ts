@@ -15,29 +15,6 @@ const directoryOf = async (world: TFlowWorld, folder: string) =>
 
 // What is on the board
 
-Given(
-  'work {string} in quietloop\\/ledger that waits at the gate {string}',
-  async (world: TFlowWorld, title: string, gate: string) => {
-    const works = await world.its(OtherRepositories).worksOfLedger();
-    const work = await works.addAt(gate, { description: title });
-    expectThat(work).toMatchObject({ title, step: gate, state: 'waiting', repository: 'ledger' });
-    world.work.add(work);
-  },
-);
-
-Given(
-  'work {string} in quietloop\\/ledger, on the flow {string}, that was finished',
-  async (world: TFlowWorld, title: string, name: string) => {
-    const works = await world.its(OtherRepositories).worksOfLedger();
-    const { api } = await world.tFlow();
-    const flow = (await api.flows()).flows.find((one) => one.name === name);
-    if (!flow) throw new Error(`There is no flow "${name}".`);
-    const work = await works.finish(await works.add(title, { flow: flow.id }));
-    expectThat(work).toMatchObject({ title, state: 'done', repository: 'ledger' });
-    world.work.add(work);
-  },
-);
-
 When(
   'the human starts T-Flow in quietloop\\/ledger, trusts it, and adds the work {string} there',
   async (world: TFlowWorld, title: string) => {
@@ -57,19 +34,6 @@ Given('these repositories are on the board too:', async (world: TFlowWorld, tabl
     expectThat(known).toMatchObject({ name: repository, standing: standingCalled(words) });
   }
 });
-
-/** All the work that there is in it. */
-Given(
-  'quietloop\\/ledger is on the board too and not trusted yet, with this work that an earlier version of T-Flow left there:',
-  async (world: TFlowWorld, table: DataTable) => {
-    await world.its(OtherRepositories).ledgerOfAnEarlierVersion();
-    const { api } = await world.tFlow();
-    const ledger = (await api.repositories()).find(({ id }) => id === 'ledger');
-    expectThat(ledger).toMatchObject({ name: 'quietloop/ledger', standing: 'not-trusted' });
-    const works = (await api.listWork()).filter(({ repository }) => repository === 'ledger');
-    expectThat(works.map(({ title, state }) => ({ work: title, state }))).toEqual(table.hashes());
-  },
-);
 
 /** Every one there is, in the order in which T-Flow was opened in them. A folder is named from the one that all are in. */
 Then('T-Flow has these repositories on the board:', async (world: TFlowWorld, table: DataTable) => {

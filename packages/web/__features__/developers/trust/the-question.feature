@@ -88,7 +88,7 @@ Feature: In a repository that the human does not trust yet, the app asks about t
 
     Scenario: The work that waited for the answer is taken up, and the board says so
       Given an agent at work on "CSV export for the delivery log"
-      And T-Flow was stopped, and started as if it had never asked whether the human trusts the repository
+      And the human moved the folder of quietloop/switchyard to "moved/switchyard", and started T-Flow there
       And the human is on the board
       And the row "CSV export for the delivery log" does not contain the word "Resumed"
       When the human answers that they trust the repository

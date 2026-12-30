@@ -22,10 +22,7 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/key.e2e.ts` | The key every caller shows: who has it, how a browser gets it, and that an agent does not |
 | `test/api/opening.e2e.ts` | The address that start opens in the browser, and what status says of failed checks |
 | `test/api/state-folder.e2e.ts` | Where T-Flow keeps what it knows, and why nothing in the checkout is read as that |
-| `test/api/upgrade.e2e.ts` | How the boards of earlier versions, one in each repository, become part of the one board |
-| `test/api/first-upgrade.e2e.ts` | The first time after the version before, with that version itself: it runs, is stopped, and all goes on |
-| `test/api/upgrade-flows.e2e.ts` | The flows of a second repository after the upgrade: they name it, and are offered there alone |
-| `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when boards come together, a repository comes back, or one is trusted later |
+| `test/api/limit-over-repositories.e2e.ts` | The limit on agents, when a repository comes back, or one is trusted later |
 | `test/api/not-there.e2e.ts` | Repositories whose folder is not there: their work can be read, and the rest goes on |
 | `test/api/come-back.e2e.ts` | Repositories that were cloned again, moved or renamed: which one is it, and how its work goes on |
 | `test/api/worktree-anew.e2e.ts` | Work whose worktree was deleted: what its agent hears once it has another, and that no other work is harmed |

@@ -61,9 +61,8 @@ describe('a repository that was added', () => {
     expect(stores.here.repository?.id).toBe('switchyard');
   });
 
-  test('is told of before anything else, when its board was moved or a file is not read', async () => {
-    const line =
-      'Moved the board of this repository from .git/t-flow to ~/.t-flow: 3 pieces of work.';
+  test('is told of before anything else, when a file of it is not read', async () => {
+    const line = 'T-Flow does not read .t-flow/flows.yaml: your flows are in ~/.t-flow/flows.yaml';
     const { stores } = await opened({ [ADDED]: { repository: ledger, told: [line] } });
     const { addRepository, addWork } = stores;
     addWork.open();

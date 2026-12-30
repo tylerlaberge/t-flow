@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import { lstat, open, readFile, stat } from 'node:fs/promises';
 
 // What is at a place on the disk. That nothing is there is an answer. That the disk would not say is
-// none, and throws: taken for the same, it has a board begun anew beside the one that is there.
+// none, and throws: taken for the same, it has a new key made that shuts out every browser.
 
 /** The words by which a disk says that nothing is at a place. */
 const NOTHING_THERE = ['ENOENT', 'ENOTDIR'];
@@ -73,14 +73,6 @@ export async function readThrough(path: string): Promise<string | null> {
     if (await isThere(path)) throw new Error('it is a link that leads nowhere');
     return null;
   }
-}
-
-/** Opens a file for reading that has to be one, and no link to one. */
-export async function openAsItLies(path: string) {
-  const file = await open(path, AS_IT_LIES);
-  if ((await file.stat()).isFile()) return file;
-  await file.close();
-  throw new Error(`${path} is no file.`);
 }
 
 async function orNothing<Found>(

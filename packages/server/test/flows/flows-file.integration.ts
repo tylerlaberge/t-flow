@@ -1,7 +1,6 @@
 import { chmod, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { flowIsFor } from '@t-flow/contract';
 import { test as base, describe, expect } from 'vitest';
 import { FlowsFile } from '../../src/flows/flows-file.js';
 import { FlowsReader } from '../../src/flows/flows-reader.js';
@@ -109,74 +108,5 @@ describe('a file that is there and cannot be read', () => {
 
     expect(problem?.message).toBe('.t-flow/flows.yaml cannot be read.');
     expect(flows).toHaveLength(1);
-  });
-});
-
-describe('the flows that one repository had for itself', () => {
-  test('come along whatever their ids are, a number too', async ({ path, file }) => {
-    await writeFile(path, SPIKE);
-    const theirs = SPIKE.replace('spike:', '404:').replace('Spike', 'Not found');
-
-    const added = file.takeIn(theirs, { name: 'quietloop/ledger', folder: 'ledger' });
-
-    expect(added).toEqual([{ name: 'Not found', isForItAlone: true }]);
-    expect(file.current().flows.map((flow) => flow.id)).toEqual(['spike', '404']);
-  });
-
-  test('are told one by one where they cannot be written: nothing here throws', async ({
-    folder,
-    path,
-    file,
-  }) => {
-    await writeFile(path, SPIKE);
-    const theirs = `${SPIKE.replace('Spike', 'One')}${SPIKE.replace('flows:\n', '')
-      .replace('spike:', 'two:')
-      .replace('Spike', 'Two')}`;
-    await chmod(folder, 0o500);
-
-    let added: ReturnType<FlowsFile['takeIn']>;
-    try {
-      added = file.takeIn(theirs, { name: 'quietloop/ledger', folder: 'ledger' });
-    } finally {
-      await chmod(folder, 0o700);
-    }
-
-    expect(added).toEqual([
-      { name: 'One (ledger)', why: expect.stringContaining('EACCES') },
-      { name: 'Two', why: expect.stringContaining('EACCES') },
-    ]);
-    expect(await readFile(path, 'utf8')).toBe(SPIKE);
-  });
-
-  test('are for it from then on, whatever it is called: T-Flow takes the names it gives itself', async ({
-    path,
-    file,
-  }) => {
-    for (const name of [
-      'quietloop/ledger',
-      '~dana/ledger',
-      '../ledger',
-      'quietloop/old.git',
-      'old.git',
-      'my:books',
-      ' my books ',
-      '2048',
-      'null',
-      '[books], or # not',
-      'books\nrepositories: []',
-      'books\u2028of dana',
-      'a long name '.repeat(30),
-    ]) {
-      await writeFile(path, SPIKE);
-      const theirs = SPIKE.replace('spike:', 'close:').replace('Spike', 'Close the month');
-
-      const added = file.takeIn(theirs, { name, folder: 'ledger' });
-
-      expect([name, added]).toEqual([name, [{ name: 'Close the month', isForItAlone: true }]]);
-      const flows = file.current().flows;
-      const isFor = (repository: string) => flows.map((flow) => flowIsFor(flow, repository));
-      expect([name, ...isFor(name)]).toEqual([name, true, true]);
-      expect(isFor('quietloop/switchyard')).toEqual([true, false]);
-    }
   });
 });

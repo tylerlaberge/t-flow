@@ -93,7 +93,7 @@ const FolderField = observer(function FolderField() {
   );
 });
 
-/** What came of adding it that the human should know: what was moved, and what is not read. */
+/** What came of adding it that the human should know, such as what is not read. */
 const Told = observer(function Told() {
   const { told } = useStores().addRepository;
   return (

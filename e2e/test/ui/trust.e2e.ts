@@ -152,7 +152,7 @@ test.describe('once the human trusts the repository', () => {
     await expect(app.trustQuestion).toBeHidden();
   });
 
-  test('the work of a board from before is taken up, and the board says so', async ({
+  test('the work of a repository whose folder you moved is taken up, and the board says so', async ({
     app,
     api,
     works,
@@ -162,8 +162,7 @@ test.describe('once the human trusts the repository', () => {
     await api.trust();
     const work = await works.addAt('Implement');
     await server.stop();
-    project.forgetTrust();
-    await server.start();
+    await server.startAndAskIn(await project.moveTo('moved/switchyard'));
     await app.openBoard();
 
     await app.trustButton.click();
