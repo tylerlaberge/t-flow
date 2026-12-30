@@ -84,10 +84,6 @@ Given(
 
 // Where the settings put the worktrees
 
-Given('the settings leave the worktrees where T-Flow puts them by itself', (world: TFlowWorld) => {
-  world.startsWith({ usualWorktrees: true });
-});
-
 Given(
   'the settings put the worktrees in {string}, where {string} is a link to a folder outside of the repository',
   async (world: TFlowWorld, directory: string, link: string) => {

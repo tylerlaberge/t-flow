@@ -121,7 +121,7 @@ export class TFlowServer {
   private readonly options: StartOptions;
 
   constructor(
-    private readonly place: Place,
+    private place: Place,
     options: Partial<StartOptions> = {},
   ) {
     this.options = { ...AS_USUAL, ...options };
@@ -183,6 +183,15 @@ export class TFlowServer {
     });
     this.process = child;
     [this.address, this.addressWithKey] = await this.waitUntilListening(child);
+  }
+
+  /**
+   * Starts it in another folder from now on, as the developer types it there, and leaves it to the app to
+   * ask about the repository there. It has the port it had, so that a page that is open stays open.
+   */
+  async startAndAskIn(place: Place): Promise<void> {
+    this.place = place;
+    await this.startAndAsk();
   }
 
   /** A clean stop: the server is asked to end, and ends. */
