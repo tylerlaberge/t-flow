@@ -1,9 +1,10 @@
 import { expect, type Locator } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
+import { expectWhollyInView } from './in-view';
 
 /**
  * Whether something is wholly in view in a window of each of these widths: `960, 1280`. The window keeps its
- * height. Nothing is scrolled for it, and a part that is cut off by what it is in counts as out of view.
+ * height.
  */
 export async function whollyInViewAt(
   world: TFlowWorld,
@@ -26,6 +27,6 @@ export async function whollyInViewAt(
     );
     await expect(parts).not.toHaveCount(0);
     for (const part of await parts.all())
-      await expect(part, `in a window ${width} wide`).toBeInViewport({ ratio: 1 });
+      await expectWhollyInView(part, `in a window ${width} wide`);
   }
 }

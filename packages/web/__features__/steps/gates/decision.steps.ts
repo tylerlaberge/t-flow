@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then, When } from 'quickpickle';
+import { expectWhollyInView } from '../window/in-view';
 import { whollyInViewAt } from '../window/widths';
 
 // The decision, which stands under the handoff: its note, its buttons, and the line that says where each
@@ -113,7 +114,7 @@ Then(
 Then(
   'the button {string} under the handoff is wholly in view',
   async (world: TFlowWorld, name: string) => {
-    await expect(await buttonOf(world, name)).toBeInViewport({ ratio: 1 });
+    await expectWhollyInView(await buttonOf(world, name));
   },
 );
 
@@ -202,7 +203,7 @@ Then(
 );
 
 Then('what the flow says of the step is wholly in view', async (world: TFlowWorld) => {
-  await expect((await handoffOf(world)).guidance).toBeInViewport({ ratio: 1 });
+  await expectWhollyInView((await handoffOf(world)).guidance);
 });
 
 Then(

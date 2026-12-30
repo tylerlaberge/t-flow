@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { isCovered } from '../window/in-view';
 
 /** How far the ring of this design reaches around what has the focus, in pixels. */
 const RING = 4;
@@ -7,7 +8,7 @@ const RING = 4;
 export class FocusedLinks {
   /** Those that had the focus, in their order. */
   count = 0;
-  /** The names of those that were cut off, or had a part of their ring cut off. */
+  /** The names of those that were cut off or covered, that had no ring, or had a part of it cut off. */
   readonly cutOff: string[] = [];
 
   /** Puts the focus on the first, and goes on with the Tab key until the last has it. */
@@ -19,13 +20,21 @@ export class FocusedLinks {
       if (!(await link.evaluate((one) => one === document.activeElement)))
         throw new Error(`The Tab key did not come to link ${at + 1} of ${all.length}.`);
       this.count += 1;
-      if (!(await link.evaluate(isSeenWithItsRing, RING))) this.cutOff.push(await link.innerText());
+      const isSeen =
+        (await link.evaluate(isSeenWithItsRing, RING)) && !(await link.evaluate(isCovered));
+      if (!isSeen) this.cutOff.push(await link.innerText());
     }
   }
 }
 
-/** Whether it is in the window, and in everything around it that cuts off what goes beyond it. Runs in the page. */
+/**
+ * Whether it has a ring, and is with it in the window and in everything around it that cuts off what goes
+ * beyond. A ring is a shadow in this design, and an outline too for who has the system draw its own colors.
+ * Runs in the page.
+ */
 function isSeenWithItsRing(link: Element, ring: number): boolean {
+  const { boxShadow, outlineStyle } = getComputedStyle(link);
+  if (boxShadow === 'none' || outlineStyle === 'none') return false;
   const { left, top, right, bottom } = link.getBoundingClientRect();
   const isIn = (box: { left: number; top: number; right: number; bottom: number }) =>
     left - ring >= box.left - 0.5 &&

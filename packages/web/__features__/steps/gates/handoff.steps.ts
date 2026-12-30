@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Then, When } from 'quickpickle';
+import { expectWhollyInView } from '../window/in-view';
 import { whollyInViewAt } from '../window/widths';
 
 // The Handoff tab: what the agent handed over for the human to judge.
@@ -54,7 +55,7 @@ Then('the summary has no picture and no script in it', async (world: TFlowWorld)
 });
 
 Then('the summary is wholly in view', async (world: TFlowWorld) => {
-  await expect((await handoffOf(world)).summary).toBeInViewport({ ratio: 1 });
+  await expectWhollyInView((await handoffOf(world)).summary);
 });
 
 Then(

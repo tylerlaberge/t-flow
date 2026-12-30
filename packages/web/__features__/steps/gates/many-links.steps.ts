@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given, Then, When } from 'quickpickle';
+import { expectWhollyInView } from '../window/in-view';
 import { whollyInViewAt } from '../window/widths';
 import { FocusedLinks } from './focused-links';
 
@@ -108,7 +109,7 @@ Then(
 );
 
 Then('the last link of the open tab is wholly in view', async (world: TFlowWorld) => {
-  await expect((await linksOf(world)).last()).toBeInViewport({ ratio: 1 });
+  await expectWhollyInView((await linksOf(world)).last());
 });
 
 // Getting to them
