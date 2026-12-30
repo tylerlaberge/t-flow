@@ -1,4 +1,4 @@
-import type { AddWork, Flow, FlowInput, Upload } from '@t-flow/contract';
+import type { AddWork, FlowInput, Upload } from '@t-flow/contract';
 import { makeAutoObservable, reaction } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
@@ -19,7 +19,7 @@ import { RepositoryChoiceStore } from './repository-choice-store';
 interface AddWorkStores {
   repositories: Pick<RepositoriesStore, 'known' | 'ready' | 'labelOf' | 'find' | 'naming'>;
   here: Pick<HereStore, 'repository'>;
-  flows: Pick<FlowsStore, 'flows' | 'for' | 'followedIn'>;
+  flows: Pick<FlowsStore, 'all' | 'defaultFlow' | 'isEmpty'>;
   project: Pick<ProjectStore, 'project'>;
   link: Pick<LinkStore, 'canAct'>;
   models: Pick<ModelsStore, 'all' | 'default' | 'nameOf' | 'refresh'>;
@@ -56,13 +56,10 @@ export class AddWorkStore {
     clock: Pick<Clock, 'after'>,
     private readonly stores: AddWorkStores,
   ) {
+    this.flowChoice = new FlowChoiceStore(stores.flows);
     this.lookup = new LinkLookupStore(api, clock, () => this.repositoryChoice.naming);
-    const linked = new LinkedRepositoryStore(stores, this.lookup, () => this.flowOfLink);
+    const linked = new LinkedRepositoryStore(stores, this.lookup, this.flowChoice);
     this.repositoryChoice = new RepositoryChoiceStore(api, stores, linked);
-    this.flowChoice = new FlowChoiceStore(
-      stores.flows,
-      () => this.repositoryChoice.repository?.name ?? null,
-    );
     this.modelChoice = new ModelChoiceStore(stores.models, this.flowChoice);
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -75,23 +72,19 @@ export class AddWorkStore {
 
   /**
    * What has to come first, while the form cannot be opened for want of it: work is done in a
-   * repository, and follows a flow that is for it.
+   * repository, and follows a flow.
    */
   get comesFirst(): string | null {
     const { flows, repositories } = this.stores;
     const { known, ready } = repositories;
     if (known?.length === 0) return 'Add a repository first';
     if (known !== null && ready.length === 0) return 'No repository takes work now';
-    if (known === null || flows.flows === null) return null;
-    const hasFlow = ready.some(({ name }) => flows.for(name).length > 0);
-    return hasFlow ? null : 'Add a flow first';
+    return known !== null && flows.isEmpty ? 'Add a flow first' : null;
   }
 
-  /** The repository the form is on that no flow is for: work cannot start there. `null`: there is no such. */
-  get lacksFlow(): string | null {
-    const { flows } = this.stores;
-    const name = this.repositoryChoice.repository?.name ?? null;
-    return flows.flows !== null && name !== null && flows.for(name).length === 0 ? name : null;
+  /** True when there is no flow any more: the last one was deleted while the form is open. */
+  get lacksFlow(): boolean {
+    return this.stores.flows.isEmpty;
   }
 
   open(): void {
@@ -138,17 +131,7 @@ export class AddWorkStore {
     return this.flowChoice.flow?.input ?? 'description';
   }
 
-  /**
-   * The flow that a link is given to: the one that was picked, or else the one followed where the app was
-   * opened. Which repository the link is of then changes nothing about it.
-   */
-  private get flowOfLink(): Flow | null {
-    const here = this.stores.here.repository?.name ?? null;
-    return this.flowChoice.pickedAnywhere ?? this.stores.flows.followedIn(here);
-  }
-
   writeLink(text: string): void {
-    this.flowChoice.keep();
     this.lookup.write(text);
   }
 
@@ -205,7 +188,7 @@ export class AddWorkStore {
    */
   get whenItStarts(): string {
     const agents = this.stores.project.project?.agents;
-    if (!agents || this.repositoryChoice.repository === null || this.lacksFlow !== null) return '';
+    if (!agents || this.repositoryChoice.repository === null || this.lacksFlow) return '';
     const running = `${agents.running} of ${agents.limit} agents are running.`;
     if (agents.running < agents.limit) return `${running} This starts now.`;
     return `${running} This starts as #${agents.queued + 1} in the queue, when one is free.`;

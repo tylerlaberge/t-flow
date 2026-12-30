@@ -16,7 +16,6 @@ export const FlowCardView = observer(function FlowCardView({ card }: { card: Flo
         nameId={nameId}
         mark={card.isDefault && <span className="tf-tag tf-tag--chrome">Default</span>}
         more={card.onTheBoard}
-        ofRepositories={card.unknown}
         explainsShapes={card.explainsShapes}
       />
       <footer className="tf-flow__foot">

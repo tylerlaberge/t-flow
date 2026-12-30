@@ -1,4 +1,4 @@
-import { type Flow, type Flows, flowIsFor, type ServerEvent } from '@t-flow/contract';
+import type { Flow, Flows, ServerEvent } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { LinkStore } from '../link/link-store';
@@ -37,18 +37,9 @@ export class FlowsStore {
     return this.flows !== null && this.flows.flows.length === 0;
   }
 
-  /** The flows for a repository, by its name, in the order of the file. `null`: every flow. */
-  for(repository: string | null): Flow[] {
-    return repository === null ? this.all : this.all.filter((flow) => flowIsFor(flow, repository));
-  }
-
-  /**
-   * The flow that new work in a repository follows unless another is picked: the default, or else the
-   * first that is for it. `null`: none is, or that is not known yet.
-   */
-  followedIn(repository: string | null): Flow | null {
-    const flows = this.for(repository);
-    return flows.find((flow) => flow.default) ?? flows[0] ?? null;
+  /** The flow that new work follows unless another is picked. `null`: there is none, or that is not known yet. */
+  get defaultFlow(): Flow | null {
+    return this.all.find((flow) => flow.default) ?? this.all[0] ?? null;
   }
 
   private heard = (event: ServerEvent): void => {
