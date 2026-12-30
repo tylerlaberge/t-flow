@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import type { EntryOf } from '@t-flow/testing/api/types';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then, When } from 'quickpickle';
@@ -92,6 +93,15 @@ Then(
   async (world: TFlowWorld, path: string, text: string) => {
     const { works } = await world.tFlow();
     expect((await works.file(world.work, path)).trim()).toBe(text);
+  },
+);
+
+Then(
+  'there is no file {string} in its worktree, which that command writes at its end',
+  async (world: TFlowWorld, path: string) => {
+    const { worktree } = await world.workNow();
+    if (!worktree) throw new Error('The work has no worktree.');
+    expect(await readdir(worktree)).not.toContain(path);
   },
 );
 

@@ -299,8 +299,13 @@ export class AgentRun {
     this.queue();
   }
 
-  /** Ends the agent: its work is finished, or taken off the board. */
+  /**
+   * Ends the agent: its work is finished or taken off the board, or it is one of a worktree that is gone. It
+   * can tell of nothing any more, so whatever it and its subagents were in the middle of is cut off here.
+   */
   dismiss(): void {
+    this.transcript.interruptRunningTools();
+    this.record.command = null;
     this.followUps.add({ kind: 'dismiss', work: this.record.id });
   }
 

@@ -142,6 +142,16 @@ Feature: The session shows what a Claude agent does
         | code-reviewer · Review the diff | cut off    |
         | pnpm vitest run                 | cut off    |
 
+    Scenario: Its command is cut off with the turn too when only the subagent itself was told to have ended
+      Given Claude Code told that the agent started the subagent "code-reviewer · Review the diff", and waits for it
+      And Claude Code told that this subagent runs "pnpm vitest run"
+      And Claude Code told that this subagent ended, and reported "No findings."
+      When its turn ends having read all that it was told
+      Then the session shows these calls:
+        | line                            | ended with |
+        | code-reviewer · Review the diff | no result  |
+        | pnpm vitest run                 | cut off    |
+
     Scenario: It is cut off with the turn though something else goes on in the background
       Given it left "npm run watch" running in the background
       And Claude Code told that the agent started the subagent "code-reviewer · Review the diff", and waits for it

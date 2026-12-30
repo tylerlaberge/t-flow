@@ -56,6 +56,13 @@ When(
       ),
 );
 
+/** One that its agent waited for: the call that started it has its result. */
+Given(
+  'Claude Code told that this subagent ended, and reported {string}',
+  (world: TFlowWorld, report: string) =>
+    world.its(Claude).tellsOf(comesBack(STARTS_IT, report, { status: 'completed' })),
+);
+
 When('Claude Code tells that nothing runs in the background any more', (world: TFlowWorld) =>
   world.its(Claude).tellsOf(runsBehind([])),
 );

@@ -149,3 +149,15 @@ Feature: The session of a piece of work keeps everything that its agent did and 
         | Agent code-reviewer · Review the diff | done        |
         | Bash pnpm lint                        | done        |
         | Bash pnpm vitest run                  | interrupted |
+
+    Scenario: When the work is done its agent is let go, and a call that still ran is cut off with it
+      Given work that waits at the gate "Merge"
+      And the human wrote "Is the changelog right?" to the agent, which read it
+      And its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm vitest run"
+      When the human approves
+      Then the work is done, in cycle 1
+      And the tool calls of the session stand like this:
+        | call                                  | state       |
+        | Agent code-reviewer · Review the diff | done        |
+        | Bash pnpm vitest run                  | interrupted |

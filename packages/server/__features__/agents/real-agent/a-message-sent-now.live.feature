@@ -11,3 +11,4 @@ Feature: A real agent drops its command for a message that the human sends now
     When the real agent has come to the gate "Check the result"
     Then the handoff to judge is "bird written"
     And the file "bird.txt" of its worktree says "pelican", and nothing else
+    And there is no file "done.txt" in its worktree, which that command writes at its end

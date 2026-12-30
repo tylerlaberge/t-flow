@@ -38,3 +38,17 @@ Feature: A move of the work says what is left to do for its agent and its worktr
     Then this follows, in this order:
       | its agent is given an answer |
     And its agent is given the answer "Allow once" to "Write ci.yml", which its runtime knows as "call-7f3a"
+
+  Scenario: A message that the human sends now is given to the agent once it is stopped
+    Given work by itself, whose agent is on the step "Write it"
+    And its agent is in the middle of "pnpm vitest run"
+    When the human has it read "Run only the replay tests." now
+    Then this follows, in this order:
+      | its agent is stopped         |
+      | its agent is given a message |
+
+  Scenario: An agent that is in the middle of nothing is given it, and is not stopped
+    Given work by itself, whose agent is on the step "Write it"
+    When the human has it read "Run only the replay tests." now
+    Then this follows, in this order:
+      | its agent is given a message |

@@ -133,7 +133,7 @@ why.
 **At any time** you can message an agent, answer its questions and its requests for permission,
 interrupt it, pause it and resume it. It reads a message at once, or right after the command that it is
 in the middle of. **Send now**, beside a message that waits, has it read then and there. Where that stops
-the command, and the agent's subagents with it, the button says **Stop and send now**. **Pause all**, in
+the command, and all that the agent runs in the background, the button says **Stop and send now**. **Pause all**, in
 the top bar, pauses every agent and the queue behind them, and **Resume all** sets them going again. Work
 you add or approve in between starts as always.
 
