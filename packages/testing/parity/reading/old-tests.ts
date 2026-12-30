@@ -39,7 +39,8 @@ async function unitTests(root: string, folder: string): Promise<OldTest[]> {
   try {
     const file = join(place, 'report.json');
     const args = ['vitest', 'run', '--project', 'tests', '--reporter=json', `--outputFile=${file}`];
-    await run('npx', args, { cwd: join(root, folder) });
+    // One that fails is in the report as well, by its name. Without a report the reading of it fails.
+    await run('npx', args, { cwd: join(root, folder) }).catch(() => undefined);
     const report: VitestReport = JSON.parse(await readFile(file, 'utf8'));
     return report.testResults.flatMap((result) =>
       result.assertionResults.map((test) => ({
