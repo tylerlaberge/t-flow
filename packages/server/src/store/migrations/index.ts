@@ -7,6 +7,7 @@ import { outsideText } from './006-outside-text.js';
 import { trust } from './007-trust.js';
 import { repositories } from './008-repositories.js';
 import { links } from './009-links.js';
+import { nothingOfOldBoards } from './010-nothing-of-old-boards.js';
 import type { Migration } from './migration.js';
 
 /** Every migration of the board, in the order it is applied when the server starts. */
@@ -20,4 +21,5 @@ export const MIGRATIONS: readonly Migration[] = [
   trust,
   repositories,
   links,
+  nothingOfOldBoards,
 ];
