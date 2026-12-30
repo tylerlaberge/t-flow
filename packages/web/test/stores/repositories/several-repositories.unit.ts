@@ -1,7 +1,6 @@
-import type { Flow, KnownAs, KnownRepository, RepositoryStanding } from '@t-flow/contract';
+import type { KnownAs, KnownRepository, RepositoryStanding } from '@t-flow/contract';
 import { describe, expect, test } from 'vitest';
 import { AppStores } from '../../../src/app/app-stores';
-import { githubIssue, quickFix } from '../../fakes/flows';
 import { FakeServices } from '../../fakes/services';
 import { workAt } from '../../fakes/works';
 import { World } from '../../fakes/world';
@@ -17,16 +16,14 @@ const repository = (id: string, standing: RepositoryStanding = 'ready'): KnownRe
 
 /**
  * The app opened at an address, over these repositories, with work in each of them. `mayBe`: which other
- * one a repository that is not trusted may be, by its id. `flows`: others than there usually are.
+ * one a repository that is not trusted may be, by its id.
  */
 async function openAt(
   address: string,
   known: KnownRepository[],
   mayBe: Record<string, KnownAs> = {},
-  flows: Flow[] | null = null,
 ) {
   const world = new World();
-  if (flows) world.flows.flows = flows;
   world.repositories.splice(0, world.repositories.length, ...known);
   world.works.splice(
     0,
@@ -236,91 +233,6 @@ describe('a repository that may be one of the board, come back in a new copy', (
     expect(stores.here.repository?.id).toBe('switchyard');
     expect(stores.project.project?.baseBranch).toBe('main-of-switchyard');
     expect(services.memory.recall('t-flow.opened-in')).toBe('switchyard');
-  });
-});
-
-describe('flows that are for some repositories alone', () => {
-  const [switchyard, ledger] = [repository('switchyard'), repository('ledger')];
-  const ofLedger = { ...githubIssue, default: true, repositories: ['ledger'] };
-  const ofSwitchyard = { ...quickFix, repositories: ['quietloop/switchyard'] };
-  const forAll = { ...quickFix, id: 'chore', name: 'Chore' };
-
-  test('are offered for work there, the default first or else the first of the file', async () => {
-    const all = [ofLedger, ofSwitchyard, forAll];
-    const { stores } = await openAt('/?in=switchyard', [switchyard, ledger], {}, all);
-    const { addWork } = stores;
-    const offered = () =>
-      addWork.flowChoice.options.map(({ name, isDefault, isPicked }) => [
-        name,
-        isDefault,
-        isPicked,
-      ]);
-    addWork.open();
-    expect(offered()).toEqual([
-      ['Quick fix', true, true],
-      ['Chore', false, false],
-    ]);
-    addWork.flowChoice.pick(ofSwitchyard.id);
-
-    // What was picked is not for this one, and is not sent with work that goes there.
-    addWork.pickRepository('ledger');
-
-    expect(offered()).toEqual([
-      ['GitHub issue', true, true],
-      ['Chore', false, false],
-    ]);
-    expect(stores.firstRun.flow?.name).toBe('Quick fix');
-  });
-
-  test('leave a repository with none: nothing starts there, and it is said why', async () => {
-    const { stores } = await openAt('/?in=ledger', [switchyard, ledger], {}, [ofSwitchyard]);
-    const { addWork, firstRun } = stores;
-    expect(firstRun.lacksFlow).toBe('quietloop/ledger');
-
-    // Work can go to the other one, so the form opens.
-    expect(addWork.canOpen).toBe(true);
-    addWork.open();
-    addWork.writeDescription('Close November');
-    expect([addWork.lacksFlow, addWork.canStart, addWork.whenItStarts]).toEqual([
-      'quietloop/ledger',
-      false,
-      '',
-    ]);
-
-    addWork.pickRepository('switchyard');
-    expect([addWork.lacksFlow, addWork.canStart]).toEqual([null, true]);
-  });
-
-  test('keep the form shut where none is for any repository that takes work', async () => {
-    const { stores } = await openAt(
-      '/?in=switchyard',
-      [switchyard, repository('ledger', 'not-there')],
-      {},
-      [ofLedger],
-    );
-
-    expect(stores.addWork.canOpen).toBe(false);
-    expect(stores.addWork.comesFirst).toBe('Add a flow first');
-  });
-
-  test('are said to be so, with the names that T-Flow knows no repository by', async () => {
-    const drawn = async (repositories: string[] | null) => {
-      const flow = { ...quickFix, repositories };
-      const { stores } = await openAt('/', [switchyard, ledger], {}, [flow]);
-      const [card] = stores.flowsView.cards;
-      return [card?.drawing.onlyFor, card?.unknown];
-    };
-
-    expect(await drawn(null)).toEqual([null, null]);
-    expect(await drawn(['Ledger'])).toEqual(['Only for Ledger', null]);
-    expect(await drawn(['legder'])).toEqual([
-      'Only for legder',
-      'T-Flow has not been opened in a repository of this name yet',
-    ]);
-    expect(await drawn(['ledger', 'books', 'me/tax'])).toEqual([
-      'Only for ledger, books and me/tax',
-      'T-Flow has not been opened in a repository called books or me/tax yet',
-    ]);
   });
 });
 

@@ -158,7 +158,6 @@ gathers, and its title. A test that several scenarios cover has a row for each.
 | a link of a repository on the board that takes no work now > says that you have not trusted it, and offers to ask | web/developers/adding-work/repository-takes-no-work | One that is not trusted yet: the form says so, and offers to ask |
 |  | web/developers/adding-work/repository-takes-no-work | Once the human trusts it, the work can go there, with the link still in the form |
 | a link of a repository on the board that takes no work now > says that its folder is not there | web/developers/adding-work/repository-takes-no-work | One whose folder is gone: the form says where it is missing |
-| a link of a repository on the board that takes no work now > on the flow you picked > says that the flow is not for it, and keeps the flow and the link | web/developers/adding-work/repository-takes-no-work | One that the flow is not for: the form says so, and keeps the flow and the link |
 | a link that says nothing of a repository > leaves the repository you are in | web/developers/adding-work/repository-of-the-link | A link that names no repository leaves the one that T-Flow was opened in |
 
 ## packages/server/test/links/given-link.unit.ts
@@ -245,9 +244,7 @@ gathers, and its title. A test that several scenarios cover has a row for each.
 | work from a link of a repository on the board > stays there when the server cannot say what its branch would be, and does not start | web/developers/adding-work/answers-that-come-late | The server cannot say which branch the work would get there |
 | a repository that comes back while the form is open > is looked for again: the server knows it by more once it is there | web/developers/adding-work/where-an-issue-goes | T-Flow knows it for the repository of the issue only once it is there |
 | the models and the branch that the form shows > are those of where the work goes, though another answer comes later | web/developers/adding-work/answers-that-come-late | The branch and the model that another repository has are answered too late |
-| the flow that a link was given to > stays the one that work follows, though another is the default where the issue is | web/developers/adding-work/flow-of-a-link | The flow stays, though another is the default where the issue is |
 | the flow that a link was given to > is what counts: with a flow that takes words, the link says nothing of where work goes | web/developers/adding-work/flow-of-a-link | With a flow that takes a description, the link says nothing of where the work goes |
-| the flow of the box that a link is typed in > counts, though another was picked before, for a repository that the work no longer goes to | web/developers/adding-work/flow-of-a-link | The flow of the box counts, though the human picked another for a repository before |
 | a repository that was picked > is where the work goes, and it is said where the issue is | web/developers/adding-work/where-an-issue-goes | The human picks another repository than that of the issue |
 | a repository that was picked > is not said to be another when it only has the same name under another address | web/developers/adding-work/where-an-issue-goes | The human picks a repository of the same name, which has another address |
 

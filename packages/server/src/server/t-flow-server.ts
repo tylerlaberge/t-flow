@@ -310,7 +310,7 @@ export class TFlowServer {
         new TrustRoutes(repositories, answers, project, input),
         new RepositoryRoutes(repositories, openings, flows, home.userHome, input),
         new PassRoutes(passes),
-        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), repositories, input),
+        new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), input),
         new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
         new LinkRoutes(repositories, new LinkedRepositories(repositories), input),
         new WorkRoutes(

@@ -23,7 +23,7 @@ export class RepositoryRoutes extends Routes {
   constructor(
     private readonly repositories: Repositories,
     private readonly openings: Pick<Openings, 'open'>,
-    private readonly flows: Pick<FlowsFile, 'missingFor'>,
+    private readonly flows: Pick<FlowsFile, 'lacking'>,
     private readonly userHome: string,
     private readonly input: Input,
   ) {
@@ -51,7 +51,7 @@ export class RepositoryRoutes extends Routes {
         const opened = folder === null ? null : await this.open(folder);
         await looked;
         const repository = opened?.repository.shown ?? null;
-        const lacks = this.flows.missingFor(repository?.name ?? null);
+        const lacks = this.flows.lacking();
         return { repository, told: [...(opened?.told ?? []), ...lacks], lacks };
       },
     );

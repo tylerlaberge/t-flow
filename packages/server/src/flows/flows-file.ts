@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { type Flow, type Flows, type FlowsProblem, flowIsFor } from '@t-flow/contract';
+import type { Flow, Flows, FlowsProblem } from '@t-flow/contract';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
 import { Refusal } from '../errors/refusal.js';
@@ -67,42 +67,23 @@ export class FlowsFile {
     return this.reading();
   }
 
-  /**
-   * The flow with this id, for work in the repository of this name. With no id it is the one that work
-   * there follows by itself: the default, or else the first that is for the repository.
-   */
-  pick(id: string | undefined, repository: string): Flow {
+  /** The flow with this id, or the default when none is named. */
+  pick(id: string | undefined): Flow {
     const { flows } = this.current();
     if (flows.length === 0) {
       throw new Refusal('unknown_flow', 'There are no flows yet. Add a flow first.');
     }
-    if (id === undefined) return this.followedIn(repository, flows);
-    const flow = flows.find((candidate) => candidate.id === id);
-    if (!flow) throw new Refusal('unknown_flow', `No flow "${id}" is configured in ${this.name}.`);
-    if (flowIsFor(flow, repository)) return flow;
-    const theirs = flow.repositories?.join(', ');
-    throw new Refusal(
-      'invalid_input',
-      `"${flow.name}" is for ${theirs}, and not for ${repository}.`,
+    const flow = flows.find((candidate) =>
+      id === undefined ? candidate.default : candidate.id === id,
     );
+    if (!flow) throw new Refusal('unknown_flow', `No flow "${id}" is configured in ${this.name}.`);
+    return flow;
   }
 
-  private followedIn(repository: string, flows: readonly Flow[]): Flow {
-    const theirs = flows.filter((flow) => flowIsFor(flow, repository));
-    const flow = theirs.find((candidate) => candidate.default) ?? theirs[0];
-    if (flow) return flow;
-    throw new Refusal('unknown_flow', `No flow is for ${repository} yet. Add one first.`);
-  }
-
-  /**
-   * What to tell whoever opens T-Flow in the repository of this name, where work has no flow to follow.
-   * `null` for the name: they are in none. Nothing is told when there is one.
-   */
-  missingFor(repository: string | null): string[] {
+  /** What to tell whoever opens T-Flow, while there is no flow for work to follow. Nothing when there is one. */
+  lacking(): string[] {
     const { flows } = this.current();
-    if (flows.length === 0) return ['No flows yet: add one on the Flows page of the app.'];
-    if (repository === null || flows.some((flow) => flowIsFor(flow, repository))) return [];
-    return ['No flow is for this repository yet: add one on the Flows page of the app.'];
+    return flows.length === 0 ? ['No flows yet: add one on the Flows page of the app.'] : [];
   }
 
   /**

@@ -108,6 +108,16 @@ Then('the form offers these flows:', async (world: TFlowWorld, table: DataTable)
   }
 });
 
+Then(
+  'the form marks the flow {string} as the default, and no other',
+  async (world: TFlowWorld, flow: string) => {
+    const { dialog, flows } = await formOf(world);
+    const marked = flows.filter({ has: dialog.page().getByText('Default', { exact: true }) });
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toHaveAccessibleName(new RegExp(`^${flow} `));
+  },
+);
+
 Then('the form offers no flows to pick from', async (world: TFlowWorld) => {
   const { dialog, flows } = await formOf(world);
   await expect(dialog).toBeVisible();
@@ -162,4 +172,8 @@ Then('"Start work" is on', async (world: TFlowWorld) => {
 
 Then('the form says of the start {string}', async (world: TFlowWorld, words: string) => {
   await expect((await formOf(world)).whenItStarts).toHaveText(words);
+});
+
+Then('the form says nothing of the start', async (world: TFlowWorld) => {
+  await expect((await formOf(world)).whenItStarts).toHaveText('');
 });

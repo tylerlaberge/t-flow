@@ -63,6 +63,23 @@ Feature: The human edits the flows file while T-Flow runs
         | GitHub issue |
         | Quick fix    |
 
+    Scenario: A flow that names repositories is such a problem: a flow is for every one of them
+      When the human saves the flows file like this:
+        """
+        flows:
+          quick-fix:
+            name: Quick fix
+            repositories: [switchyard]
+            stages: [{ name: Fix, steps: [{ by: human, name: Fix it }] }]
+        """
+      Then T-Flow says that "~/.t-flow/flows.yaml is not valid."
+      And the problems of the flows file are:
+        | flows.quick-fix: Unrecognized key: "repositories" |
+      And T-Flow has these flows, in this order:
+        | flow         |
+        | GitHub issue |
+        | Quick fix    |
+
     Scenario: A file that cannot be read is no file without flows
       When the human puts a link to itself in the place of the flows file
       Then T-Flow says that "~/.t-flow/flows.yaml cannot be read."

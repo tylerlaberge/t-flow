@@ -1,8 +1,6 @@
 import { type DataTable, type DocString, Given, When } from 'quickpickle';
 import { expect } from 'vitest';
 import type { StepSketch } from '../../flow/flow-sketch.js';
-import { BUG_FIX } from '../../flow/written-flows.js';
-import { ClaudesAnswers } from '../claudes-answers.js';
 import { SketchedFlows } from '../sketched-flows.js';
 import type { TFlowWorld } from '../t-flow-world.js';
 
@@ -76,7 +74,7 @@ When('the human deletes the flows file', async (world: TFlowWorld) => {
   expect(await project.home.exists('flows.yaml')).toBe(false);
 });
 
-/** The {word} is the name of a line in the file: `input`, `repositories`, `name`. */
+/** The {word} is the name of a line in the file: `input`, `name`. */
 When(
   'the human changes the {word} of the flow {string} to {string} in the flows file',
   async (world: TFlowWorld, line: string, flow: string, value: string) => {
@@ -90,18 +88,6 @@ Given(
     const sketched = world.its(SketchedFlows);
     await sketched.change(flow, line, value);
     await expect.poll(() => sketched.lineOf(flow, line)).toBe(value);
-  },
-);
-
-// A flow for one repository, as Claude writes it.
-
-Given(
-  'Claude will write the flow "Bug fix" for {string} alone',
-  async (world: TFlowWorld, repository: string) => {
-    const forItAlone = `    repositories: [${repository}]\n    input:`;
-    const text = BUG_FIX.replace('    input:', () => forItAlone);
-    expect(text).toContain(forItAlone);
-    await world.its(ClaudesAnswers).write(text);
   },
 );
 

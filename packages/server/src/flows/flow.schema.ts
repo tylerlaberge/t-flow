@@ -1,7 +1,10 @@
 import type { Flow } from '@t-flow/contract';
 import { z } from 'zod';
 
-/** A flow as it is stored with the work that follows it. */
+/**
+ * A flow as it is stored with the work that follows it. One that an earlier T-Flow stored may hold the
+ * repositories it was for, which are left out: a flow is for every one.
+ */
 export const FlowSchema: z.ZodType<Flow> = z.object({
   id: z.string(),
   name: z.string(),
@@ -11,8 +14,6 @@ export const FlowSchema: z.ZodType<Flow> = z.object({
   input: z.enum(['link', 'description']).default('description'),
   // Nor does work added before a flow could name a model: it named none.
   model: z.string().nullable().default(null),
-  // And no flow could name repositories then.
-  repositories: z.array(z.string()).nullable().default(null),
   stages: z.array(
     z.object({
       id: z.string(),

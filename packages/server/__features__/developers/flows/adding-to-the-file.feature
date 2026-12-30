@@ -43,22 +43,3 @@ Feature: A flow is added to the human's file without harm to it
       | id      |
       | spike   |
       | spike-2 |
-
-  Rule: A flow that Claude wrote for one repository is for that one alone
-
-    Scenario: The draft says so before it is added
-      Given Claude will write the flow "Bug fix" for "quietloop/switchyard" alone
-      When the human describes the flow "A bug fix, only for this repository."
-      Then the draft is only for "quietloop/switchyard"
-
-    Scenario: So does the flow, once it is added
-      Given these flows, each with a step of the agent's and then a gate:
-        | flow  |
-        | Spike |
-      And Claude will write the flow "Bug fix" for "quietloop/switchyard" alone
-      And the human has the draft of that
-      When the human adds the draft
-      Then T-Flow has these flows, in this order:
-        | flow    | only for             |
-        | Spike   |                      |
-        | Bug fix | quietloop/switchyard |

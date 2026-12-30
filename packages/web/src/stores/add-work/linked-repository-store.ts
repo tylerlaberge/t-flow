@@ -1,8 +1,8 @@
-import type { Flow, KnownRepository } from '@t-flow/contract';
+import type { KnownRepository } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
-import type { FlowsStore } from '../flows/flows-store';
 import type { HereStore } from '../repositories/here-store';
 import type { RepositoriesStore } from '../repositories/repositories-store';
+import type { FlowChoiceStore } from './flow-choice-store';
 import type { LinkLookupStore } from './link-lookup-store';
 
 /** What the human can do so that work can go to the repository of the link. */
@@ -22,7 +22,6 @@ type Goes = { to: KnownRepository } | { to: null; why: string; remedy: Remedy | 
 interface LinkedRepositoryStores {
   repositories: Pick<RepositoriesStore, 'find'>;
   here: Pick<HereStore, 'repository'>;
-  flows: Pick<FlowsStore, 'for'>;
 }
 
 /**
@@ -33,28 +32,25 @@ export class LinkedRepositoryStore {
   constructor(
     private readonly stores: LinkedRepositoryStores,
     private readonly lookup: Pick<LinkLookupStore, 'found' | 'repository'>,
-    /** The flow that the link was given to. */
-    private readonly flow: () => Flow | null,
+    private readonly flowChoice: Pick<FlowChoiceStore, 'flow'>,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  /** `null`: there is no link, or it names no repository, and says nothing of where the work goes. */
+  /** `null`: the flow takes no link, or there is none that names a repository, to say where the work goes. */
   get goes(): Goes | null {
     const { found, repository: named } = this.lookup;
-    const flow = this.flow();
-    if (found === null || named === null || flow?.input !== 'link') return null;
+    const takesLink = this.flowChoice.flow?.input === 'link';
+    if (found === null || named === null || !takesLink) return null;
 
     const known = named.known.flatMap((id) => this.stores.repositories.find(id) ?? []);
     const ready = known.filter(({ standing }) => standing === 'ready');
-    const open = ready.filter(({ name }) => this.stores.flows.for(name).includes(flow));
-    const here = open.find(({ id }) => id === this.stores.here.repository?.id);
-    const [first, ...others] = open;
+    const here = ready.find(({ id }) => id === this.stores.here.repository?.id);
+    const [first, ...others] = ready;
     if (first && (here || others.length === 0)) return { to: here ?? first };
 
     const none = (why: string, remedy: Remedy | null = null): Goes => ({ to: null, why, remedy });
     if (first) return none(', which is on your board more than once. Pick the one you mean.');
-    if (ready.length > 0) return none(`, and the flow ${flow.name} is not for that repository.`);
     const untrusted = known.find(({ standing }) => standing === 'not-trusted');
     if (untrusted) {
       const remedy: Remedy = { to: 'trust', repository: untrusted.id };

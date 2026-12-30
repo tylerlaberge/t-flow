@@ -36,10 +36,9 @@ export const FirstRun = observer(function FirstRun() {
 
 /** What comes next: a repository to work in, a flow to follow, and then the work. */
 const HowToBegin = observer(function HowToBegin() {
-  const { firstRun, flows, repositories } = useStores();
+  const { flows, repositories } = useStores();
   if (repositories.areNone) return <NoRepository />;
   if (flows.isEmpty) return <NoFlows headingLevel={1} />;
-  if (firstRun.lacksFlow) return <NoFlows headingLevel={1} repository={firstRun.lacksFlow} />;
   return <ReadyForWork />;
 });
 

@@ -76,17 +76,3 @@ Feature: Where the repository of the link takes no work, nothing starts until th
       When the human gives the link "https://github.com/quietloop/ledger/issues/12"
       Then the form notes about the repository of the link "#12 is in quietloop/ledger, which is not at {folder} now.", with the folder of quietloop/ledger for {folder}
       And "Start work" is off
-
-    Scenario: One that the flow is not for: the form says so, and keeps the flow and the link
-      Given these flows, each with a step of the agent's and then a gate:
-        | flow    | input       | repositories | default |
-        | Issue   | link        | switchyard   | yes     |
-        | One-off | description |              |         |
-      And quietloop/ledger is on the board too
-      And the human is in the Add work form, with T-Flow opened in "switchyard"
-      When the human gives the link "https://github.com/quietloop/ledger/issues/12"
-      Then the form notes about the repository of the link "#12 is in quietloop/ledger, and the flow Issue is not for that repository."
-      And the form has "Pick a repository" for the repository
-      And the flow "Issue" is still picked
-      And the box for the link says "https://github.com/quietloop/ledger/issues/12"
-      And "Start work" is off

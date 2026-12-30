@@ -21,18 +21,6 @@ Given(
   },
 );
 
-/** For all repositories, where it names none. */
-Given('these flows in that app:', (world: TFlowWorld, table: DataTable) => {
-  const flows = table
-    .hashes()
-    .map(({ flow: name = '', repositories = '', default: isDefault }) => ({
-      name,
-      repositories: repositories === '' ? null : repositories.split(', '),
-      isDefault: isDefault === 'yes',
-    }));
-  its(world).hasFlows(flows);
-});
-
 Given('that app is opened at {string}', (world: TFlowWorld, address: string) =>
   its(world).open(address),
 );
@@ -140,48 +128,6 @@ Given('in that form the human wrote {string}', (world: TFlowWorld, description: 
   its(world).stores.addWork.writeDescription(description);
 });
 
-Given(
-  'in that form the human picked/picks the flow {string}',
-  (world: TFlowWorld, name: string) => {
-    const { flowChoice } = its(world).stores.addWork;
-    const flow = flowChoice.options.find((one) => one.name === name);
-    if (!flow) throw new Error(`The form does not offer the flow "${name}".`);
-    flowChoice.pick(flow.id);
-    expect(flowChoice.flow?.name).toBe(name);
-  },
-);
-
-Given(
-  'in that form the human picked/picks the repository in {string}',
-  async (world: TFlowWorld, folder: string) => {
-    its(world).stores.addWork.pickRepository(folder);
-    await its(world).settles();
-  },
-);
-
-/** Every flow that is offered, in its order. */
-Then('that form offers these flows:', (world: TFlowWorld, table: DataTable) => {
-  const { options } = its(world).stores.addWork.flowChoice;
-  const offered = options.map(({ name, isDefault, isPicked }) => ({
-    flow: name,
-    'followed by itself': yesOrNo(isDefault),
-    picked: yesOrNo(isPicked),
-  }));
-  expect(offered).toEqual(table.hashes());
-});
-
-Then(
-  'that form says that no flow is for {string}, and not when the work starts',
-  (world: TFlowWorld, name: string) => {
-    const { lacksFlow, whenItStarts } = its(world).stores.addWork;
-    expect([lacksFlow, whenItStarts]).toEqual([name, '']);
-  },
-);
-
-Then('that form does not say that a flow is missing', (world: TFlowWorld) => {
-  expect(its(world).stores.addWork.lacksFlow).toBeNull();
-});
-
 Then('the work in that form goes to {string}', (world: TFlowWorld, folder: string) => {
   expect(its(world).stores.addWork.repositoryChoice.repository?.id).toBe(folder);
 });
@@ -196,26 +142,4 @@ Then('it can be started from that form', (world: TFlowWorld) => {
 
 Then('it cannot be started from that form', (world: TFlowWorld) => {
   expect(its(world).stores.addWork.canStart).toBe(false);
-});
-
-Then(
-  'the Add work form of that app cannot be opened: {string}',
-  (world: TFlowWorld, why: string) => {
-    const { addWork } = its(world).stores;
-    expect([addWork.canOpen, addWork.comesFirst]).toEqual([false, why]);
-    addWork.open();
-    expect(addWork.isOpen).toBe(false);
-  },
-);
-
-// The Flows view
-
-/** Of every flow there is, in its order. An empty cell: nothing of the kind is said. */
-Then('the Flows view of that app says this:', (world: TFlowWorld, table: DataTable) => {
-  const said = its(world).stores.flowsView.cards.map(({ drawing, unknown }) => ({
-    flow: drawing.name,
-    'whom it is for': drawing.onlyFor ?? '',
-    'what T-Flow does not know': unknown ?? '',
-  }));
-  expect(said).toEqual(table.hashes());
 });

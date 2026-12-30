@@ -28,8 +28,6 @@ The API tests are the specification of how T-Flow works. Read them in this order
 | `test/api/worktree-anew.e2e.ts` | Work whose worktree was deleted: what its agent hears once it has another, and that no other work is harmed |
 | `test/api/settings-from-others.e2e.ts` | What the settings file cannot put in force alone: no permission checks, and puppets |
 | `test/api/flows.e2e.ts` | The flows file: stages, steps, who does each, what makes a file invalid, and having no flows yet |
-| `test/api/flow-repositories.e2e.ts` | Flows that are for some repositories alone: where they can be followed, and what is the default there |
-| `test/api/flow-repositories-later.e2e.ts` | Work goes on with its flow when that is for another repository from then on |
 | `test/api/add-flow.e2e.ts` | Adding a flow by describing it: Claude writes it, the human looks, and only then is it in the file |
 | `test/api/add-work.e2e.ts` | Adding work, with a branch and a worktree |
 | `test/api/links.e2e.ts` | The links T-Flow knows, work that starts from one, its title, and what an agent links |
@@ -54,8 +52,7 @@ The UI tests say what the developer sees and does, in the words of the approved 
 (`design/mockup`). Start with `board`, `timeline` and `gates`. `no-flows` and `add-flow` are two the
 design does not show: the app before the first flow, and the form that adds one. `repositories` and
 `come-back` are two more: the board with the work of several repositories, and the question about one
-that may be yours, come back. `flow-repositories` shows flows that are for some repositories alone.
-`first-seconds` holds back one answer of the server's at a time, and says
+that may be yours, come back. `first-seconds` holds back one answer of the server's at a time, and says
 what is off until it is there. Each UI test also fails when the app needs something that its own
 Content-Security-Policy forbids.
 
