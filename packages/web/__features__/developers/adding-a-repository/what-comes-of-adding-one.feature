@@ -43,8 +43,8 @@ Feature: The app takes T-Flow's answer to a repository that the human adds
       Then that app does not ask for a folder any more
       And the work in that form goes to "ledger"
 
-    Scenario: That no flow is for the repository is not told there
-      Given T-Flow will say with that answer "No flow is for this repository yet: add one on the Flows page of the app.", which it counts as lacking
+    Scenario: That there are no flows yet is not told there: the app says so itself
+      Given T-Flow will say with that answer "No flows yet: add one on the Flows page of the app.", which it counts as lacking
       When the human adds the folder "/code/ledger" in that app
       Then that app does not ask for a folder any more
       And the work in that form goes to "ledger"

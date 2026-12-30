@@ -133,3 +133,29 @@ Feature: T-Flow does not start on a flow that it could not run
         | who      | of the flow             | of the gate               |
         | the gate |                         | , changes_return_to: ship |
         | the flow | changes_return_to: ship |                           |
+
+  Rule: A flow is for every repository, and cannot be kept to some
+
+    Scenario: Flows that name repositories: T-Flow names each of them, so that the human knows what to delete
+      Given the flows file says:
+        """
+        flows:
+          quick-fix:
+            name: Quick fix
+            repositories: [switchyard]
+            stages: [{ name: Fix, steps: [{ by: human, name: Fix it }] }]
+          chore:
+            name: Chore
+            stages: [{ name: Do, steps: [{ by: human, name: Do it }] }]
+          close-the-month:
+            name: Close the month
+            repositories: [quietloop/ledger]
+            stages: [{ name: Close, steps: [{ by: human, name: Close it }] }]
+        """
+      When the human starts T-Flow
+      Then T-Flow does not start, and says:
+        """
+        ~/.t-flow/flows.yaml is not valid.
+          flows.quick-fix: Unrecognized key: "repositories"
+          flows.close-the-month: Unrecognized key: "repositories"
+        """

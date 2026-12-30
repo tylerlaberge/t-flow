@@ -7,11 +7,10 @@ const STANDINGS: readonly RepositoryStanding[] = ['ready', 'not-trusted', 'not-t
 
 const issueOf = (repository: string) => `https://github.com/${repository}/issues/12`;
 
-/** A flow as a scenario writes it. `for` is the folder of the one repository it is for, or `all`. */
+/** A flow as a scenario writes it. */
 export interface OfferedFlow {
   flow: string;
   takes: string;
-  for: string;
   default: string;
 }
 
@@ -57,7 +56,6 @@ export class FormByItself {
       return {
         ...flowOf(name, { Work: [['agent', 'Do the work']] }, 'Work'),
         input: takes,
-        repositories: sketch.for === 'all' ? null : [sketch.for],
         default: sketch.default === 'yes',
       };
     });

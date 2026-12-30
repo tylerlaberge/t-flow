@@ -36,20 +36,6 @@ const StageSchema = z.strictObject({
     .min(1, 'a stage needs at least one step'),
 });
 
-/**
- * A repository as a flow names it: `quietloop/switchyard`, or `switchyard` alone. The second may hold
- * anything but a slash, since a repository without a remote is called what its folder is. The first is
- * taken for no path, and no part of an address: `~/switchyard`, `git@github.com:quietloop/switchyard.git`.
- */
-const REPOSITORY_NAME = /^(?:(?!(?:\.{1,2}|~)\/)[^/:]+\/(?![^/]*\.git$)[^/]+|[^/]+)$/i;
-
-const RepositoryName = z
-  .string({ error: 'must be a name, in quotes if it is a number' })
-  .regex(
-    REPOSITORY_NAME,
-    'must be a name and no address: quietloop/switchyard, or switchyard alone',
-  );
-
 const FlowSchema = z
   .strictObject({
     name: z.string({ error: 'a flow needs a name' }).trim().min(1, 'a flow needs a name'),
@@ -57,10 +43,6 @@ const FlowSchema = z
     default: z.boolean({ error: 'must be true or false' }).optional(),
     input: z.enum(['link', 'description'], { error: 'must be link or description' }).optional(),
     model: ModelName.optional(),
-    repositories: z
-      .array(RepositoryName, { error: 'must be a list, though of one: [switchyard]' })
-      .min(1, 'must name at least one repository, or leave it out: the flow is then for every one')
-      .optional(),
     changes_return_to: z.string().min(1).optional(),
     stages: z
       .array(StageSchema, { error: 'a flow needs at least one stage' })

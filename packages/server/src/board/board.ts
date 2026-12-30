@@ -44,12 +44,9 @@ export class Board {
    * It gets a branch and a worktree of its own there, follows the flow as it is now, and starts on
    * its first step.
    */
-  async add(
-    asked: AddWork,
-    { id: repository, record, tools }: RepositoryOnBoard,
-  ): Promise<WorkRecord> {
+  async add(asked: AddWork, { id: repository, tools }: RepositoryOnBoard): Promise<WorkRecord> {
     const { moves, flows, uploads, attachments, newWork } = this.parts;
-    const flow = flows.pick(asked.flow, record.name);
+    const flow = flows.pick(asked.flow);
     this.mustBeWhatTheFlowTakes(flow, asked);
     const files = asked.attachments ?? [];
     uploads.mustAllWait(files);

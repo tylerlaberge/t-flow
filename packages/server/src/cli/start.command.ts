@@ -132,7 +132,7 @@ export class StartCommand {
     for (const line of opened?.told ?? []) terminal.say(line);
     if (warning) terminal.say(warning);
     if (opened?.repository.standing === 'not-trusted') terminal.say(NOT_TRUSTED_YET);
-    for (const line of flows.missingFor(opened?.repository.record.name ?? null)) terminal.say(line);
+    for (const line of flows.lacking()) terminal.say(line);
     terminal.say(`T-Flow is listening at ${server.url}`);
     terminal.say(openAt(key.addressOn(server.url, opened?.repository.id ?? null)));
     if (open) await this.openInBrowser(server.addressForOneBrowser());

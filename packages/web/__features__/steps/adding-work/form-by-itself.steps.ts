@@ -11,15 +11,10 @@ Given('these repositories on the board:', (world: TFlowWorld, table: DataTable) 
   }
 });
 
-Given(
-  'the form offers these flows, each for one repository or for all:',
-  (world: TFlowWorld, table: DataTable) => {
-    const flows = table
-      .hashes()
-      .map((row) => ({ flow: '', takes: '', for: '', default: '', ...row }));
-    world.its(FormByItself).offers(flows);
-  },
-);
+Given('the form offers these flows, by what each takes:', (world: TFlowWorld, table: DataTable) => {
+  const flows = table.hashes().map((row) => ({ flow: '', takes: '', default: '', ...row }));
+  world.its(FormByItself).offers(flows);
+});
 
 Given('the server finds the repository of the issue nowhere on the board', (world: TFlowWorld) => {
   world.its(FormByItself).isFound = false;

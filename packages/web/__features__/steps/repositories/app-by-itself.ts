@@ -1,6 +1,5 @@
 import type { KnownAs, KnownRepository, RepositoryStanding } from '@t-flow/contract';
 import { AppStores } from '../../../src/app/app-stores';
-import { flowOf } from '../../fakes/flows';
 import { type Answers, FakeServices } from '../../fakes/services';
 import { workAt } from '../../fakes/works';
 import { World } from '../../fakes/world';
@@ -56,15 +55,6 @@ export class AppByItself {
   /** An agent has the work, as far as the server knows. */
   hasWork(title: string, repository: string): void {
     this.there.works.push({ ...workAt({ title, at: 'Implement' }), repository });
-  }
-
-  /** These, and none of those that there usually are. */
-  hasFlows(flows: { name: string; repositories: string[] | null; isDefault: boolean }[]): void {
-    this.there.flows.flows = flows.map(({ name, repositories, isDefault }) => ({
-      ...flowOf(name, { Work: [['agent', 'Do the work']] }, 'Work'),
-      repositories,
-      default: isDefault,
-    }));
   }
 
   isMaybe(copy: string, other: string, unfinished: number): void {

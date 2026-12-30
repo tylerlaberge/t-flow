@@ -16,7 +16,6 @@ export function flowOf(
     default: false,
     input: 'description',
     model: null,
-    repositories: null,
     stages: Object.entries(stages).map(([stageName, steps]) => ({
       id: idOf(stageName),
       name: stageName,

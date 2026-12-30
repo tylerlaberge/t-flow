@@ -40,10 +40,11 @@ Feature: What Claude writes is a flow that T-Flow can run, or no draft at all
       And what Claude was asked last contains '<problem>'
 
       Examples:
-        | answer                                                | problem                   |
-        | text that is not YAML                                 | not valid YAML            |
-        | a flow that sends changes to a stage it does not have | no stage "nowhere"        |
-        | two flows                                             | write one flow, and not 2 |
+        | answer                                                | problem                          |
+        | text that is not YAML                                 | not valid YAML                   |
+        | a flow that sends changes to a stage it does not have | no stage "nowhere"               |
+        | a flow that names repositories                        | Unrecognized key: "repositories" |
+        | two flows                                             | write one flow, and not 2        |
 
     Scenario: Claude is asked three times at most, and then the human is told what was wrong last
       Given Claude will answer with text that is not YAML

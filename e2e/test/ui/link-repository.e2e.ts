@@ -193,27 +193,6 @@ test.describe('a link of a repository on the board that takes no work now', () =
     );
     await expect(app.addWork.start).toBeDisabled();
   });
-
-  test.describe('on the flow you picked', () => {
-    test.use({ flows: 'link-for-one.yaml', defaultFlowTakes: 'description' });
-
-    test('says that the flow is not for it, and keeps the flow and the link', async ({
-      app,
-      ledger: _,
-    }) => {
-      await app.openBoardIn('switchyard');
-      await app.addWorkButton.click();
-
-      await app.addWork.link.fill(OF_LEDGER);
-
-      await expect(app.addWork.linkIsElsewhere).toContainText(
-        '#12 is in quietloop/ledger, and the flow Issue is not for that repository.',
-      );
-      await expect(app.addWork.pickedRepository).toHaveText('Pick a repository');
-      await expect(app.addWork.link).toHaveValue(OF_LEDGER);
-      await expect(app.addWork.start).toBeDisabled();
-    });
-  });
 });
 
 test.describe('a link that says nothing of a repository', () => {

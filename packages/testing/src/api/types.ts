@@ -29,8 +29,6 @@ export interface Flow {
   input: 'link' | 'description';
   /** The model its work runs with, as the file writes it: `haiku`. `null`: the flow names none. */
   model: string | null;
-  /** The repositories it is for, as the file names them: `switchyard`. `null`: every one. */
-  repositories: string[] | null;
   stages: Stage[];
 }
 
