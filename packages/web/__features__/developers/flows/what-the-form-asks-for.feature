@@ -14,6 +14,7 @@ Feature: The Add work form asks for what the flow takes, and nothing else
 
     Scenario: A flow that takes a link asks for the link, ready to be typed in
       Given the human is on the board
+      And the board draws the default flow "From an issue", of "1 stage · 1 gate"
       When the human presses "Add work"
       Then the flow "From an issue" is picked in the form
       And the form has the box "Link", and none to describe the work in

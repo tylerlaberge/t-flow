@@ -99,6 +99,25 @@ export class BoardRow {
     });
   }
 
+  /** On how many lines the words of the row stand that can be seen: words side by side are on one. */
+  linesOfWords(): Promise<number> {
+    return this.row.evaluate((row) => {
+      const lines: { top: number; bottom: number }[] = [];
+      const words = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(words.currentNode);
+        for (const { top, bottom, width } of range.getClientRects()) {
+          if (width === 0) continue;
+          const middle = (top + bottom) / 2;
+          const line = lines.find((one) => one.top < middle && middle < one.bottom);
+          if (!line) lines.push({ top, bottom });
+        }
+      }
+      return lines.length;
+    });
+  }
+
   /** The color that name is drawn in. */
   colorOfRepository(): Promise<string> {
     return this.repository.evaluate((name) => getComputedStyle(name).color);
