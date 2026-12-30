@@ -38,3 +38,10 @@ Feature: The human picks the flow that new work follows
     And the form has "Pick a repository" for the repository
     When the human deletes the flows file
     Then the form contains the words "No flows yet. Add one on the Flows page."
+
+  Scenario: With no flow left, it says nothing any more of when the work starts
+    Given the human is in the Add work form
+    And the form says of the start "0 of 4 agents are running. This starts now."
+    When the human deletes the flows file
+    Then the form contains the words "No flows yet. Add one on the Flows page."
+    And the form says nothing of the start

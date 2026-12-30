@@ -61,6 +61,12 @@ Feature: The app offers the same flows in every repository
       When the human picks the repository "quietloop/ledger"
       Then the flow "Chore" is still picked
 
+    Scenario: The default is marked as that all the same, when the human picks another flow and repository
+      Given the human is in the Add work form, with T-Flow opened in "switchyard"
+      And the human picked the flow "Chore"
+      When the human picks the repository "quietloop/ledger"
+      Then the form marks the flow "From an issue" as the default, and no other
+
     Scenario: One that the human picked, when a link takes the work to another repository
       Given the human is in the Add work form, with T-Flow opened in "switchyard"
       And the human picked the flow "From a ticket"
