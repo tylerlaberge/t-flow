@@ -219,14 +219,13 @@ you are about to run. T-Flow knows the copy you trusted by its place and by a ma
 
 A flow is the stages a piece of work goes through, and the gates where it waits for you. You start
 with none, and T-Flow brings none: you add the first before you add any work. Your flows are yours,
-and there in every repository you start T-Flow in, unless you say that one is for some alone.
+and all of them are there in every repository you start T-Flow in.
 
 **Add a flow** by describing it, on the board or on the Flows page: what the work is, what the agent
 does, and where you want to approve. Two examples are there to start from. Claude writes the flow,
 and you see it drawn, with what the agent is told at each step. Say what to change as often as you
 like: nothing is saved until you press Add flow. Claude writes with the model your agents run with,
-is told the name of the repository you are in and reads nothing else of it, and counts against the
-same usage.
+is told nothing of the repository you are in, and counts against the same usage.
 
 **Your flows are in `~/.t-flow/flows.yaml`.** A flow you add goes after the last one there, and nothing
 else in the file changes. To change or remove a flow, edit the file, or write one there yourself:
@@ -239,7 +238,6 @@ flows:
     default: true
     input: link                    # what you give it when you add work: link | description
     # model: opus                  # the model its agents run with. Left out: the default
-    # repositories: [switchyard]   # those it is for. Left out: every one
     changes_return_to: plan        # where a request for changes sends the work
     stages:
       - id: plan
@@ -268,16 +266,6 @@ description.
 A flow may have any number of stages, and a stage any number of steps, in any order of agent and
 human. The flow marked `default: true`, or else the first, is the one new work follows unless you
 pick another.
-
-**A flow can be for some repositories alone**, as when only one of them is released the way it says.
-Name them in its `repositories`, or say so when you describe the flow. It is then offered for work
-in those and nowhere else. A repository goes by the name it has on GitHub, `quietloop/switchyard`,
-or by the last part of it, `switchyard`. One without a remote goes by the name of its folder. Where
-the default flow is not for a repository, work there follows the first flow in the file that is. The
-Flows page shows all your flows, which repositories each is for, and whether T-Flow knows them.
-
-This decides what you are offered, and protects nothing. A repository is called what its remote
-says, and whoever made it wrote that.
 
 **Bring your own skills and agents.** T-Flow comes with none. An agent has those you have in Claude
 Code, yours and the repository's, so a step's guidance can name one: a skill for writing the tests

@@ -44,9 +44,8 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/t-flow" <start | status | stop | settings>
 4. **Tell the human, briefly:**
    - the address, without the key, which has opened in their browser;
    - that the stages, the gates and what each agent is told are flows, in `~/.t-flow/flows.yaml`,
-     theirs to edit. Each is for every repository, or for those that it names. If the start printed
-     that there are **no flows yet**, or that **no flow is for this repository** yet: that they add
-     one in the app, by describing it, before they add any work here;
+     theirs to edit, and the same in every repository. If the start printed that there are **no
+     flows yet**: that they add one in the app, by describing it, before they add any work;
    - that agents are limited and configured in `~/.t-flow/settings.yaml`;
    - if the start printed that it **does not read** the flows or the settings in the repository's
      `.t-flow` folder: just that, and where theirs are. Do not copy, change or delete any of these
