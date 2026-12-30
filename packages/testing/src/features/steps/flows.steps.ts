@@ -61,6 +61,30 @@ Given(
   },
 );
 
+/**
+ * Every name is long: the stages are "Performance verification 1" and so on, their steps "Run the load profile
+ * 1" and "Approve the load profile 1".
+ */
+Given(
+  "the flow {string} of {int} stages, each with a step of the agent's and then a gate",
+  (world: TFlowWorld, name: string, count: number) => {
+    const steps = Array.from({ length: count }, (_, at) => at + 1).flatMap((at) => {
+      const stage = `Performance verification ${at}`;
+      return [
+        {
+          stage,
+          step: `Run the load profile ${at}`,
+          by: 'agent',
+          guidance: 'Run it.',
+          returnsTo: '',
+        },
+        { stage, step: `Approve the load profile ${at}`, by: 'human', guidance: '', returnsTo: '' },
+      ];
+    });
+    world.its(SketchedFlows).startWith({ name, lines: {}, steps });
+  },
+);
+
 // The developer edits the file while T-Flow runs.
 
 When('the human saves the flows file like this:', async (world: TFlowWorld, written: DocString) => {

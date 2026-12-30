@@ -4,7 +4,8 @@ import { HandoffPanel } from './handoff-panel.js';
 import { SessionPane } from './session-pane.js';
 import { Timeline } from './timeline.js';
 
-export type WorkTab = 'Handoff' | 'Attachments' | 'Details' | 'History';
+/** "Session" is a tab in a narrow window alone. In a wider one the session stands beside the tabs. */
+export type WorkTab = 'Session' | 'Handoff' | 'Attachments' | 'Details' | 'History';
 
 /**
  * One piece of work, opened. The board folds into a rail on the left. The rest is the work: its
@@ -110,6 +111,11 @@ export class WorkPage {
   }
 
   /** The tab that is open now. */
+  get openTab(): Locator {
+    return this.about.getByRole('tab', { selected: true });
+  }
+
+  /** What the open tab beside the session shows. */
   get panel(): Locator {
     return this.about.getByRole('tabpanel');
   }

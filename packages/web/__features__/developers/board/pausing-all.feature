@@ -65,8 +65,8 @@ Feature: The human pauses every agent at once, and resumes them
       Then the top bar has the button "Pause all"
       And the top bar has the button "Resume all"
 
-    Scenario: Both fit in the top bar at the narrowest width that the app is made for
-      Given a window that is 1000 wide and 800 high
+    Scenario Outline: Both fit in the top bar of a window that is <wide> wide
+      Given a window that is <wide> wide and 800 high
       And an agent at work on "Rate-limit the events API per API key"
       And that agent is paused
       And an agent at work on "CSV export for the delivery log"
@@ -77,3 +77,8 @@ Feature: The human pauses every agent at once, and resumes them
         | Resume all |
         | Add work   |
       And the page does not scroll sideways
+
+      Examples:
+        | wide |
+        | 1000 |
+        | 390  |
