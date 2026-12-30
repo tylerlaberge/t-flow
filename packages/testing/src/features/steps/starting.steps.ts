@@ -6,6 +6,11 @@ Given('there is room for {int} agent(s) at once', (world: TFlowWorld, agentLimit
   world.startsWith({ agentLimit });
 });
 
+/** In `.t-flow/worktrees` of the repository. Otherwise they are outside of it, in the folder of the scenario. */
+Given('the settings leave the worktrees where T-Flow puts them by itself', (world: TFlowWorld) => {
+  world.startsWith({ usualWorktrees: true });
+});
+
 /** It is stopped as the human stops it, and started again in the same repository. */
 Given('T-Flow restarts/restarted', async (world: TFlowWorld) => {
   const { server } = await world.tFlow();
