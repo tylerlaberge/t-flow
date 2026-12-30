@@ -507,7 +507,7 @@ is about: [how one is written](packages/testing/README.md).
 npm install
 npx playwright install chromium
 npm run check                     # lint, typecheck, build, all tests and features
-npm run e2e:live -w @t-flow/e2e   # the same server with a real agent: a few cents
+npm run e2e:live                  # the same server with a real agent: a few cents
 ```
 
 | Path                | What it holds                                                                |

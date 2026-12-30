@@ -34,6 +34,18 @@ npm run features -w @t-flow/server -- cycles   # those with "cycles" in their pa
 
 `npm test` runs the unit tests from before the features, and `npm run e2e` the end-to-end ones.
 
+**A feature called `….live.feature` runs a real Claude agent.** It proves what a puppet cannot: that Claude
+understands what it is told, and that its tools reach T-Flow. It takes minutes and spends some of the plan of
+whoever is signed in on the machine, so nothing runs it but this:
+
+```sh
+npm run e2e:live                                    # with the live tests from before the features
+npm run features:live -w @t-flow/server -- model    # those features alone, with "model" in their path
+```
+
+They are in `packages/server/__features__/agents/real-agent`. Their flows are `fixtures/flows/live.yaml`, which
+ask for something small and exact, and `T_FLOW_LIVE_MODEL` names another model than the cheap one.
+
 ## Writing a feature
 
 ```gherkin

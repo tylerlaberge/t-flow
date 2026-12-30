@@ -32,7 +32,7 @@ When('the human interrupts the agent', async (world: TFlowWorld) => {
   await world.request.send(api.interrupt(world.work.id));
 });
 
-When('the human retries the work', async (world: TFlowWorld) => {
+When('the human retries/retried the work', async (world: TFlowWorld) => {
   const { api } = await world.tFlow();
   await world.request.send(api.retry(world.work.id));
 });
