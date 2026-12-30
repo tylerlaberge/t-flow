@@ -20,7 +20,7 @@ Then('the work is done, in cycle {int}', async (world: TFlowWorld, cycle: number
 });
 
 Then(
-  'the work still waits at the gate {string}, in cycle {int}',
+  'the work (still )waits at the gate {string}, in cycle {int}',
   async (world: TFlowWorld, step: string, cycle: number) => {
     expect(await world.workNow()).toMatchObject({ state: 'waiting', step, cycle });
   },

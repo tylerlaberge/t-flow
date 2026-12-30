@@ -18,6 +18,31 @@ Given(
   },
 );
 
+/** It has started, and does not end by itself. */
+Given('that agent is running the command {string}', async (world: TFlowWorld, title: string) => {
+  const { agents } = await world.tFlow();
+  await agents.of(world.work).starts({ tool: 'Bash', title });
+});
+
+/** Numbered, so that each can be found: "Line 1 of 60." */
+Given('that agent said {int} lines', async (world: TFlowWorld, count: number) => {
+  const { agents } = await world.tFlow();
+  await agents.of(world.work).saysLines(count);
+});
+
+Given('that agent fails with {string}', async (world: TFlowWorld, error: string) => {
+  const { agents } = await world.tFlow();
+  await agents.of(world.work).fails(error);
+});
+
+Given(
+  'the agent of {string} said {string}',
+  async (world: TFlowWorld, title: string, text: string) => {
+    const { agents } = await world.tFlow();
+    await agents.of({ id: world.work.called(title) }).says(text);
+  },
+);
+
 Given('that agent is paused', async (world: TFlowWorld) => {
   const { api } = await world.tFlow();
   expect(await api.pause(world.work.id)).toMatchObject({ state: 'paused' });
