@@ -396,7 +396,7 @@ export interface KnownRepository {
 /** What became of putting a repository on the board. */
 export interface OpenedRepository {
   repository: KnownRepository | null;
-  /** What the human should be told: what was moved or copied, and what is not read. */
+  /** What the human should be told: what is not read, and what work there still waits for. */
   told: string[];
 }
 

@@ -373,7 +373,7 @@ misspelled.
 |  | server/developers/home-folder/who-may-read-it | What a link of the human's leads to is theirs to look after |
 | what is kept in the home folder > counts a link that leads nowhere: something of that name is there | server/maintainers/home-folder/files-of-the-human | A link that leads nowhere counts: something of that name is there |
 | a home folder that a server uses at this moment > is made ready by a second start all the same, though files in it come and go | server/maintainers/home-folder/files-of-the-human | It makes the folder ready all the same, though files in it come and go |
-| a home folder that a server uses at this moment > is never taken to have no flows because of an error: those would be written over | server/maintainers/home-folder/files-of-the-human | An error does not count as none, which would have the flows written over |
+| a home folder that a server uses at this moment > is never taken to have no flows because of an error | server/maintainers/home-folder/files-of-the-human | An error does not count as none |
 
 ## packages/server/test/server/running-server.integration.ts
 

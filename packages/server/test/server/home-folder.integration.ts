@@ -144,9 +144,7 @@ describe('a home folder that a server uses at this moment', () => {
     expect(await modeOf(home.path)).toBe('700');
   });
 
-  test('is never taken to have no flows because of an error: those would be written over', async ({
-    disk,
-  }) => {
+  test('is never taken to have no flows because of an error', async ({ disk }) => {
     const home = HomeFolder.of({}, join(disk, 'dana'));
     await home.prepare();
     await writeFile(home.flowsFile, 'flows: {}\n');
