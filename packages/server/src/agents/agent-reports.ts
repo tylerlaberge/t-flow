@@ -61,6 +61,10 @@ export class AgentReports extends AgentListener {
     return this.parts.moves.make((move) => move.work(this.work).finishesTool(call));
   }
 
+  toolCutOff(call: string): Promise<void> {
+    return this.parts.moves.make((move) => move.work(this.work).cutsOffTool(call));
+  }
+
   planned(todos: Todo[]): Promise<void> {
     return this.parts.moves.make((move) => move.work(this.work).plans(todos));
   }

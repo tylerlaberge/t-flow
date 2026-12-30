@@ -1,4 +1,4 @@
-import type { Entry, Marker, Question } from '@t-flow/contract';
+import type { Entry, EntryOf, Marker, Question } from '@t-flow/contract';
 import type { Todo, ToolCallFinished, ToolCallStarted } from '../agents/agent-runtime.js';
 import { Refusal } from '../errors/refusal.js';
 import type { News } from '../moves/news.js';
@@ -74,8 +74,7 @@ export class StoredTranscript extends Transcript {
 
   /** A call that was cut off meanwhile stays cut off: its end came too late to count. */
   toolFinished(call: ToolCallFinished): void {
-    const running = this.entries.ofCall(this.work.id, call.call);
-    if (!running) throw new Refusal('not_found', `No tool call "${call.call}" was started.`);
+    const running = this.startedAs(call.call);
     if (running.state !== 'running') return;
     this.rewrite({
       ...running,
@@ -84,6 +83,11 @@ export class StoredTranscript extends Transcript {
       output: call.output,
       diff: call.diff,
     });
+  }
+
+  toolCutOff(call: string): void {
+    const running = this.startedAs(call);
+    if (running.state === 'running') this.rewrite({ ...running, state: 'interrupted' });
   }
 
   handoff(id: string, title: string): void {
@@ -100,14 +104,32 @@ export class StoredTranscript extends Transcript {
   }
 
   interruptRunningTools(): void {
-    for (const call of this.entries.runningTools(this.work.id)) {
-      this.rewrite({ ...call, state: 'interrupted' });
-    }
+    this.interrupt(this.entries.runningTools(this.work.id));
+  }
+
+  interruptOwnTools(): void {
+    this.interrupt(this.ownRunningTools);
   }
 
   runningTool(): string | null {
-    const call = this.entries.runningTools(this.work.id).at(-1);
+    const call = this.ownRunningTools.at(-1);
     return call ? `${call.tool} ${call.title}` : null;
+  }
+
+  /** Those that no subagent made. */
+  private get ownRunningTools(): EntryOf<'tool'>[] {
+    return this.entries.runningTools(this.work.id).filter(({ parent }) => parent === null);
+  }
+
+  /** The line of the call that the runtime knows by this id. */
+  private startedAs(call: string): EntryOf<'tool'> {
+    const line = this.entries.ofCall(this.work.id, call);
+    if (!line) throw new Refusal('not_found', `No tool call "${call}" was started.`);
+    return line;
+  }
+
+  private interrupt(calls: readonly EntryOf<'tool'>[]): void {
+    for (const call of calls) this.rewrite({ ...call, state: 'interrupted' });
   }
 
   private write(body: EntryBody, tags: EntryTags = {}, id = this.ids.next()): Entry {

@@ -171,6 +171,15 @@ When('that limit is/was taken to have reset', (world: TFlowWorld) => {
   bench(world).work.goOnAfterLimit(false);
 });
 
+/** As the server does it: the agent has to be free to read by then, and gets what waited. */
+When('the human has it read {string} now', (world: TFlowWorld, text: string) => {
+  const { work } = bench(world);
+  bench(world).looksFromHere();
+  work.makesWayForMail();
+  expect(work.canRead).toBe(true);
+  work.read({ id: 'message-1', text, attachments: [], files: [] });
+});
+
 // Where it can go on
 
 When('its worktree is/was found to be gone', (world: TFlowWorld) => {

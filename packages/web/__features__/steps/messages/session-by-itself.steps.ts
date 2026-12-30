@@ -3,7 +3,7 @@ import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { SessionByItself } from './session-by-itself';
 
-// A session that is open in no browser, so that its one tool call ends and its message still waits.
+// A session that is open in no browser, so that the tool call of its agent ends and its message still waits.
 
 Given('a session in which the tool call {string} runs', (world: TFlowWorld, call: string) => {
   world.its(SessionByItself).runs(call);
@@ -20,6 +20,34 @@ Given('the app has that session open', (world: TFlowWorld) => world.its(SessionB
 
 When('the app hears that the tool call has ended', (world: TFlowWorld) => {
   world.its(SessionByItself).callEnds();
+});
+
+When(
+  'the app hears that a subagent in the background started the tool call {string}',
+  (world: TFlowWorld, call: string) => {
+    world.its(SessionByItself).subagentCalls(call);
+  },
+);
+
+When('the app hears that the call of the subagent has ended', (world: TFlowWorld) => {
+  world.its(SessionByItself).subagentsCallEnds();
+});
+
+Given('the agent has read that message, which the app does not know yet', (world: TFlowWorld) => {
+  world.its(SessionByItself).isRead = true;
+});
+
+When('the human sends that message now', (world: TFlowWorld) =>
+  world.its(SessionByItself).sendsNow(),
+);
+
+Then('T-Flow has refused that once', (world: TFlowWorld) => {
+  expect(world.its(SessionByItself).refusals).toBe(1);
+});
+
+Then('no message is queued in that session once the app knows', (world: TFlowWorld) => {
+  world.its(SessionByItself).hearsThatItIsRead();
+  expect(world.its(SessionByItself).session.queued).toEqual([]);
 });
 
 /** The app says it beside each message that is queued. */

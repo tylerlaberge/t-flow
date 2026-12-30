@@ -5,6 +5,7 @@ import type {
   Session,
   SessionChange,
   Work,
+  WorkState,
 } from '@t-flow/contract';
 import { makeAutoObservable, observable } from 'mobx';
 import type { TFlowApi } from '../../services/api/t-flow-api';
@@ -15,6 +16,23 @@ import { MarkerWriter } from './marker-line';
 import { type SessionStatus, statusOf, type TailLine, tailOf } from './session-words';
 import { type TodoList, todoListOf } from './todo-list';
 import { Transcript, type TranscriptItem } from './transcript';
+
+/** The button that has an agent read its queued messages now. */
+export interface SendingNow {
+  label: string;
+  /** What it does, for whoever points at it. */
+  inWords: string;
+}
+
+const SENDS: SendingNow = { label: 'Send now', inWords: 'Have it read every message that waits.' };
+const STOPS_AND_SENDS: SendingNow = {
+  label: 'Stop and send now',
+  inWords:
+    'Stop what it is doing now, its subagents too. It goes on with every message that waits.',
+};
+
+/** The states in which there is an agent to read a message now. In any other it is set going first. */
+const AT_WORK: readonly WorkState[] = ['working', 'waiting', 'asking'];
 
 /**
  * The session of one piece of work: its transcript as it is written, the messages its agent
@@ -35,7 +53,7 @@ export class SessionStore {
 
   constructor(
     private readonly workId: string,
-    private readonly api: Pick<TFlowApi, 'session' | 'takeBack'>,
+    private readonly api: Pick<TFlowApi, 'session' | 'takeBack' | 'sendNow'>,
     private readonly link: Pick<LinkStore, 'whenLinked' | 'hear'>,
     private readonly read: () => WorkReading | null,
   ) {
@@ -169,8 +187,33 @@ export class SessionStore {
 
   /** When a queued message will be read. */
   get queuedGoesIn(): string {
-    const running = this.lines.some((entry) => entry.kind === 'tool' && entry.state === 'running');
-    return running ? 'goes in after this tool call' : 'goes in when the agent next reads';
+    return this.isInACall ? 'goes in after this tool call' : 'goes in when the agent next reads';
+  }
+
+  /**
+   * The button that has the agent read the queued messages now, and what it says of itself. `null`: no agent
+   * is at work to read them.
+   */
+  get sendingNow(): SendingNow | null {
+    const state = this.work?.state;
+    if (state === undefined || !AT_WORK.includes(state)) return null;
+    return this.isInACall ? STOPS_AND_SENDS : SENDS;
+  }
+
+  /** Whether the agent is in the middle of a call of its own. One of a subagent in the background is not. */
+  private get isInACall(): boolean {
+    return this.lines.some(
+      (entry) => entry.kind === 'tool' && entry.state === 'running' && entry.parent === null,
+    );
+  }
+
+  /** Every message that waits goes in with it. */
+  async sendNow(message: QueuedMessage): Promise<void> {
+    try {
+      await this.api.sendNow(this.workId, message.id);
+    } catch {
+      // The agent read it first, or is at work no more: the stream shows which.
+    }
   }
 
   async takeBack(message: QueuedMessage): Promise<void> {

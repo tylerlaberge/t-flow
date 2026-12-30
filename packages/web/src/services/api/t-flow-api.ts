@@ -169,6 +169,11 @@ export class TFlowApi {
     return this.http.delete(`/api/work/${id}/messages/${messageId}`);
   }
 
+  /** Has the agent read every queued message now, this one with them. The command that it runs is stopped. */
+  sendNow(id: string, messageId: string): Promise<MessageReceipt> {
+    return this.http.post(`/api/work/${id}/messages/${messageId}/send-now`);
+  }
+
   answer(id: string, answer: Answer): Promise<Work> {
     return this.http.post(`/api/work/${id}/answer`, answer);
   }

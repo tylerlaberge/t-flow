@@ -62,6 +62,21 @@ export class Exchange {
     this.record.command = this.transcript.runningTool();
   }
 
+  /** Nothing can come of this call any more. */
+  cutsOffTool(call: string): void {
+    this.transcript.toolCutOff(call);
+    this.record.command = this.transcript.runningTool();
+  }
+
+  /**
+   * The agent's turn is over, and every call of its own with it, one whose end T-Flow was never told too.
+   * Its subagents may go on.
+   */
+  endsItsTurn(): void {
+    this.transcript.interruptOwnTools();
+    this.record.command = null;
+  }
+
   /** The agent asks the human, or needs a permission, and waits. Gives the question as it is kept. */
   asks(draft: QuestionDraft): Question {
     this.standing.mustBe(
@@ -117,9 +132,9 @@ export class Exchange {
   }
 
   /**
-   * True when the agent can read a message now: it is asking, or it is between tool calls on
-   * its step or at a gate. Otherwise a message waits in the queue. So does the reply that an agent
-   * stopped for, while there is no place for it to go on in.
+   * True when the agent can read a message now: it is asking, or it is between tool calls of its own on
+   * its step or at a gate, whatever its subagents do in the background. Otherwise a message waits in the
+   * queue. So does the reply that an agent stopped for, while there is no place for it to go on in.
    */
   get canRead(): boolean {
     if (this.standing.is('asking')) {

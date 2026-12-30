@@ -35,6 +35,7 @@ export type WorkApi = Pick<
   | 'requestChanges'
   | 'session'
   | 'takeBack'
+  | 'sendNow'
   | 'say'
   | 'answer'
   | 'upload'

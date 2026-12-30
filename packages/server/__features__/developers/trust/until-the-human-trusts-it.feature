@@ -78,6 +78,7 @@ Feature: Until the human trusts a repository, they can only look at it
         | CSV export for the delivery log       | allow the call once           |
         | CSV export for the delivery log       | tell its agent "Go on."       |
         | CSV export for the delivery log       | take back a message           |
+        | CSV export for the delivery log       | send a queued message now     |
         | CSV export for the delivery log       | pause it                      |
         | CSV export for the delivery log       | resume it                     |
         | CSV export for the delivery log       | interrupt its agent           |

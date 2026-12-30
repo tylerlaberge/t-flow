@@ -41,6 +41,20 @@ Feature: What the human says while the worktree of an agent is gone is not lost
       And its agent goes on
       And the work is now working
 
+    Scenario: The command that the agent of the old worktree was in the middle of holds no message back
+      Given the human wrote "Why Redis?" to the agent, which read it
+      And its agent started the tool call "Bash pnpm vitest run"
+      And somebody deleted the worktree of the work
+      When the human writes "And who empties it?" to the agent
+      Then that message was read at once
+      And its agent has read these messages of the human:
+        | Why Redis?          |
+        | And who empties it? |
+      And the session has one line for that call, which says:
+        | call  | Bash pnpm vitest run |
+        | state | interrupted          |
+      And the work still waits at the gate "Approve the plan", in cycle 1
+
     Scenario: Two messages at the same moment have one made, and the agent hears both
       Given somebody deleted the worktree of the work
       When the human writes "Why Redis?" and "And why now?" to the agent at the same moment

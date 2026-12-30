@@ -96,6 +96,23 @@ Then(
   },
 );
 
+/** Every call there is, of the agent and of its subagents, in the order in which they began. `result`: if asked. */
+Then(
+  'the tool calls of the session stand like this:',
+  async (world: TFlowWorld, table: DataTable) => {
+    const [columns = []] = table.raw();
+    const asksForResult = columns.includes('result');
+    const calls = await world.its(SessionLines).only('tool');
+    expect(
+      calls.map(({ tool, title, state, result }) => ({
+        call: `${tool} ${title}`,
+        state,
+        ...(asksForResult && { result: result ?? '' }),
+      })),
+    ).toEqual(table.hashes());
+  },
+);
+
 /** Each call, and the call that it says it was made inside of. Empty: it was made by the agent itself. */
 Then('the session has these tool calls:', async (world: TFlowWorld, table: DataTable) => {
   const calls = await world.its(SessionLines).only('tool');

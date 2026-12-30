@@ -208,6 +208,11 @@ export class Work {
     this.exchange.finishesTool(call);
   }
 
+  /** Nothing can come any more of the call that its runtime knows by this id. */
+  cutsOffTool(call: string): void {
+    this.exchange.cutsOffTool(call);
+  }
+
   /** Gives the question as it is kept, with its id. */
   asks(question: QuestionDraft): Question {
     this.run.gotThrough();
@@ -216,6 +221,7 @@ export class Work {
 
   /** The agent ended its turn. On a step of its own that leaves the work waiting for a reply. */
   agentStopped(): void {
+    this.exchange.endsItsTurn();
     if (this.state !== 'working') return;
     this.run.gotThrough();
     this.exchange.awaitsReply(this.record.said ?? STOPPED_WITHOUT_A_WORD);
@@ -245,6 +251,11 @@ export class Work {
 
   get canRead(): boolean {
     return this.exchange.canRead;
+  }
+
+  /** The human will not wait for the call that its agent is in the middle of: it reads what they wrote now. */
+  makesWayForMail(): void {
+    this.run.makesWay();
   }
 
   read(message: MessageToRead): void {

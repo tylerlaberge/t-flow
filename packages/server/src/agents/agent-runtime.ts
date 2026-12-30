@@ -165,6 +165,11 @@ export abstract class AgentListener {
   abstract thought(seconds: number, text: string | null): Promise<void>;
   abstract toolStarted(call: ToolCallStarted): Promise<void>;
   abstract toolFinished(call: ToolCallFinished): Promise<void>;
+  /**
+   * The call with this id can get no result any more: whatever made it is over, the agent's turn or a
+   * subagent. A runtime need not tell it of calls that T-Flow itself cut short with `interrupt`.
+   */
+  abstract toolCutOff(call: string): Promise<void>;
   /** The agent rewrote its todo list. */
   abstract planned(todos: Todo[]): Promise<void>;
   /** The agent handed its step over, which ends its turn. */

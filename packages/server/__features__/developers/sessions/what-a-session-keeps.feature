@@ -125,3 +125,39 @@ Feature: The session of a piece of work keeps everything that its agent did and 
         | call                                  | made inside of                        |
         | Agent code-reviewer · Review the diff |                                       |
         | Read src/export/csv-stream.ts         | Agent code-reviewer · Review the diff |
+
+    Scenario: A call of a subagent in the background is not over with the turn of its agent, and says how it ended
+      Given work whose agent is on the step "Write the plan"
+      And its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm vitest run"
+      And its agent ended its turn without handing over
+      When the tool call "Bash pnpm vitest run" ends with the result "exit 0 · 47 passed"
+      Then the tool calls of the session stand like this:
+        | call                                  | state | result             |
+        | Agent code-reviewer · Review the diff | done  |                    |
+        | Bash pnpm vitest run                  | done  | exit 0 · 47 passed |
+
+    Scenario: A call that can get no result any more is cut off, and one that has ended stays as it was
+      Given work whose agent is on the step "Write the plan"
+      And its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm lint"
+      And the tool call "Bash pnpm lint" ended with the result "exit 0"
+      And that subagent started the tool call "Bash pnpm vitest run"
+      When Claude Code says that nothing will come of the tool call "Bash pnpm vitest run" any more
+      Then the tool calls of the session stand like this:
+        | call                                  | state       |
+        | Agent code-reviewer · Review the diff | done        |
+        | Bash pnpm lint                        | done        |
+        | Bash pnpm vitest run                  | interrupted |
+
+    Scenario: When the work is done its agent is let go, and a call that still ran is cut off with it
+      Given work that waits at the gate "Merge"
+      And the human wrote "Is the changelog right?" to the agent, which read it
+      And its agent started the subagent "Agent code-reviewer · Review the diff", which goes on in the background
+      And that subagent started the tool call "Bash pnpm vitest run"
+      When the human approves
+      Then the work is done, in cycle 1
+      And the tool calls of the session stand like this:
+        | call                                  | state       |
+        | Agent code-reviewer · Review the diff | done        |
+        | Bash pnpm vitest run                  | interrupted |

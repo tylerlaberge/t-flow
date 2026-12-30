@@ -292,6 +292,8 @@ export class ClaudeAgent extends AgentSession {
         return this.listener.toolStarted(report.call);
       case 'tool-finished':
         return this.listener.toolFinished(report.call);
+      case 'tool-cut-off':
+        return this.listener.toolCutOff(report.call);
       case 'planned':
         return this.listener.planned(report.todos);
       case 'spent':

@@ -12,12 +12,15 @@ export type PuppetActResult =
 /**
  * An agent with a test holding its strings. It does nothing by itself: each act is something
  * Claude would do unasked. Like Claude it acts only in its turn, which begins when T-Flow tells
- * it something and ends when it hands over, asks, stops or fails, or when T-Flow cuts it short.
+ * it something and ends when it hands over, asks, stops or fails, or when T-Flow cuts it short. Its
+ * subagents go on after its turn, until T-Flow cuts them short with it.
  */
 export class PuppetAgent extends AgentSession {
   readonly reference: string;
   private inTurn = false;
   private hasNamedItsModel = false;
+  /** Every tool call since T-Flow last cut it short, and whether a subagent made it. */
+  private readonly calls = new Map<string, { bySubagent: boolean }>();
 
   constructor(
     private readonly assignment: Pick<AgentAssignment, 'work' | 'introduction'>,
@@ -47,10 +50,12 @@ export class PuppetAgent extends AgentSession {
 
   async interrupt(): Promise<void> {
     this.inTurn = false;
+    this.calls.clear();
   }
 
   async stop(): Promise<void> {
     this.inTurn = false;
+    this.calls.clear();
     this.onStop();
   }
 
@@ -61,7 +66,7 @@ export class PuppetAgent extends AgentSession {
       await this.listener.wentOn();
       return {};
     }
-    if (!this.inTurn) {
+    if (!this.inTurn && !this.isOfASubagent(act)) {
       throw new Refusal('not_working', 'This agent is not working: it acts only in its turn.');
     }
     switch (act.act) {
@@ -73,6 +78,7 @@ export class PuppetAgent extends AgentSession {
         return {};
       case 'start-tool': {
         const call = this.ids.next();
+        this.calls.set(call, { bySubagent: act.parent !== undefined });
         await this.listener.toolStarted({
           call,
           tool: act.tool,
@@ -89,6 +95,9 @@ export class PuppetAgent extends AgentSession {
           diff: act.diff ?? null,
           failed: act.failed ?? false,
         });
+        return {};
+      case 'cut-off-tool':
+        await this.listener.toolCutOff(act.entry);
         return {};
       case 'todos':
         await this.listener.planned(act.items);
@@ -144,6 +153,9 @@ export class PuppetAgent extends AgentSession {
       case 'stop':
         await this.endingTheTurn(() => this.listener.stopped());
         return {};
+      case 'wait':
+        this.inTurn = false;
+        return {};
       case 'fail':
         await this.endingTheTurn(() => this.listener.failed(act.message));
         return {};
@@ -170,6 +182,13 @@ export class PuppetAgent extends AgentSession {
         return unknown;
       }
     }
+  }
+
+  /** Whether this is something that a subagent does, which needs no turn of its agent's. */
+  private isOfASubagent(act: PuppetAct): boolean {
+    if (act.act === 'start-tool') return act.parent !== undefined && this.calls.has(act.parent);
+    if (act.act !== 'finish-tool' && act.act !== 'cut-off-tool') return false;
+    return this.calls.get(act.entry)?.bySubagent === true;
   }
 
   private async beginTurn(): Promise<void> {

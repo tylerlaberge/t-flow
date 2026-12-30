@@ -26,6 +26,8 @@ export abstract class Transcript {
   abstract toolStarted(call: ToolCallStarted): void;
   /** Rewrites the line of a tool call with how it ended. */
   abstract toolFinished(call: ToolCallFinished): void;
+  /** Marks this tool call as cut off, unless it has ended. */
+  abstract toolCutOff(call: string): void;
   abstract handoff(id: string, title: string): void;
   /** Writes a question the agent asks, and gives the id of its line. */
   abstract question(question: Question): string;
@@ -33,6 +35,11 @@ export abstract class Transcript {
   abstract answered(entry: string, answer: string): void;
   /** Marks every tool call that is still running as cut off. */
   abstract interruptRunningTools(): void;
-  /** The tool call that is running now, in a line: `Bash pnpm test`. `null`: none is. */
+  /** Marks those of them as cut off that the agent made itself, and leaves its subagents' as they are. */
+  abstract interruptOwnTools(): void;
+  /**
+   * The call that the agent itself is in the middle of, in a line: `Bash pnpm test`. `null`: it is in none,
+   * whatever its subagents are doing. One that it waits for is a call of its own.
+   */
   abstract runningTool(): string | null;
 }

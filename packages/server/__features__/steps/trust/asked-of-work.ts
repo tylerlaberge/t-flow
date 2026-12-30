@@ -9,6 +9,7 @@ const REQUESTS: Record<string, (tFlow: StartedTFlow, id: string) => Promise<unkn
   'allow the call once': ({ api }, id) => api.answer(id, { option: 'Allow once' }),
   'tell its agent "Go on."': ({ api }, id) => api.say(id, 'Go on.'),
   'take back a message': ({ api }, id) => api.takeBack(id, { id: 'm1' }),
+  'send a queued message now': ({ api }, id) => api.sendNow(id, { id: 'm1' }),
   'pause it': ({ api }, id) => api.pause(id),
   'resume it': ({ api }, id) => api.resume(id),
   'interrupt its agent': ({ api }, id) => api.interrupt(id),

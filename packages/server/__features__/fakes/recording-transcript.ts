@@ -5,7 +5,7 @@ import { type MessageRead, Transcript } from '../../src/session/transcript.js';
 /** A transcript kept in memory, each line as a few words a test can read. */
 export class RecordingTranscript extends Transcript {
   readonly lines: string[] = [];
-  private readonly running = new Map<string, string>();
+  private readonly running = new Map<string, { line: string; isOwn: boolean }>();
 
   /** The words of every line of this kind: `told` for instructions, `marker` for markers. */
   of(kind: string): string[] {
@@ -39,12 +39,19 @@ export class RecordingTranscript extends Transcript {
   }
 
   toolStarted(call: ToolCallStarted): void {
-    this.running.set(call.call, `${call.tool} ${call.title}`);
+    this.running.set(call.call, {
+      line: `${call.tool} ${call.title}`,
+      isOwn: call.parent === null,
+    });
     this.lines.push(`tool: ${call.tool} ${call.title}`);
   }
 
   toolFinished(call: ToolCallFinished): void {
     this.running.delete(call.call);
+  }
+
+  toolCutOff(call: string): void {
+    this.running.delete(call);
   }
 
   handoff(_id: string, title: string): void {
@@ -64,7 +71,11 @@ export class RecordingTranscript extends Transcript {
     this.running.clear();
   }
 
+  interruptOwnTools(): void {
+    for (const [call, { isOwn }] of this.running) if (isOwn) this.running.delete(call);
+  }
+
   runningTool(): string | null {
-    return [...this.running.values()].at(-1) ?? null;
+    return [...this.running.values()].findLast(({ isOwn }) => isOwn)?.line ?? null;
   }
 }

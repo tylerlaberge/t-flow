@@ -1,6 +1,7 @@
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, type DocString, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import type { ToolCallFinished } from '../../../src/agents/agent-runtime.js';
 import { handOverTurn, recorded } from '../../fakes/recorded-messages.js';
 import { Claude } from './claude.js';
 import { calls, thinks } from './messages.js';
@@ -72,9 +73,15 @@ When(
 
 // What the session shows
 
+/** `cut off`: T-Flow was told that nothing can come of it any more. No call may be told both of. */
+function howItEnded(end: ToolCallFinished | undefined, isCutOff: boolean): string {
+  const ended = end === undefined ? [] : [end.result ?? 'no result'];
+  return [...ended, ...(isCutOff ? ['cut off'] : [])].join(', and ') || 'nothing yet';
+}
+
 /** Every call that the agent made, the oldest first, by the columns that the table has. */
 Then('the session shows these calls:', (world: TFlowWorld, table: DataTable) => {
-  const { started, finished } = world.its(Claude).heard;
+  const { started, finished, cutOff } = world.its(Claude).heard;
   const shown = started.map(({ call, tool, title, parent }) => {
     const end = finished.find((one) => one.call === call);
     const outer = started.find((one) => one.call === parent);
@@ -82,7 +89,7 @@ Then('the session shows these calls:', (world: TFlowWorld, table: DataTable) => 
       ['tool', tool],
       ['line', title],
       ['under', parent === null ? '' : (outer?.title ?? `${parent}, which is not shown`)],
-      ['ended with', end?.result ?? 'nothing yet'],
+      ['ended with', howItEnded(end, cutOff.includes(call))],
       ['failed', end?.failed ? 'yes' : 'no'],
     ]);
   });

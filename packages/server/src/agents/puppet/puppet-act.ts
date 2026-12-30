@@ -33,6 +33,8 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
     diff: z.string().optional(),
     failed: z.boolean().optional(),
   }),
+  /** Have a call come to nothing, since whatever made it is over. */
+  z.object({ act: z.literal('cut-off-tool'), entry: RunningCall }),
   z.object({
     act: z.literal('todos'),
     items: z.array(z.object({ text: z.string(), state: z.enum(['done', 'current', 'pending']) })),
@@ -66,7 +68,9 @@ export const PuppetActSchema = z.discriminatedUnion('act', [
   /** Really run a command, in a shell like the one Claude has. */
   z.object({ act: z.literal('shell'), command: Words }),
   z.object({ act: z.literal('stop') }),
-  /** Work again unasked, after a stop: the one act of an agent that is not in its turn. */
+  /** End its turn while a subagent goes on in the background. T-Flow is told nothing of that. */
+  z.object({ act: z.literal('wait') }),
+  /** Work again unasked, after a stop. */
   z.object({ act: z.literal('go-on') }),
   z.object({ act: z.literal('fail'), message: Words }),
   /** Find that its session is gone, and begin a new one with its work told from the start. */

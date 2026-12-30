@@ -198,6 +198,14 @@ export class ApiClient {
     return this.delete(`/api/work/${id}/messages/${message.id}`);
   }
 
+  /** Has the agent read a queued message now, whatever it is in the middle of. */
+  sendNow(
+    id: string,
+    message: Pick<QueuedMessage, 'id'>,
+  ): Promise<{ id: string; state: 'delivered' | 'queued' }> {
+    return this.post(`/api/work/${id}/messages/${message.id}/send-now`);
+  }
+
   /** Answers the agent's open question: one of its options by label, or free text. */
   answer(id: string, answer: { option: string } | { text: string }): Promise<Work> {
     return this.post(`/api/work/${id}/answer`, answer);

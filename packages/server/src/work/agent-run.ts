@@ -139,6 +139,19 @@ export class AgentRun {
   }
 
   /**
+   * Stops the call that the agent is in the middle of, so that it can read. One that is in none can already,
+   * and nothing of its subagents is stopped then. Nor is there anything to stop where no agent is at work.
+   */
+  makesWay(): void {
+    this.standing.mustBe(
+      ['working', 'waiting', 'asking'],
+      'not_running',
+      'No agent is at work here to read the message now. It reads it when it is set going.',
+    );
+    if (this.record.command !== null) this.cutOff();
+  }
+
+  /**
    * Claude refused the agent, as it would any other: a limit of the plan is reached. The agent
    * keeps its place and waits, unless it was only answering a message at a gate.
    */
@@ -249,10 +262,13 @@ export class AgentRun {
   /**
    * Picks the work up after the server stopped. An agent that was in the middle of a command
    * waits for the human: the command is not run again unasked. Any other agent goes on by
-   * itself, and one that had asked still waits for its answer. `hasPlace`: whether there is a place
-   * for an agent that works. With none, it goes on in its turn, with what it is to be told now.
+   * itself, also when a subagent of its own was in one, and one that had asked still waits for its
+   * answer. The transcript says which it was: an earlier server may have kept a subagent's as the
+   * agent's. `hasPlace`: whether there is a place for an agent that works. With none, it goes on in its
+   * turn, with what it is to be told now.
    */
   recover(hasPlace: boolean): void {
+    const command = this.transcript.runningTool();
     this.transcript.interruptRunningTools();
     // Work found interrupted by an earlier stop still waits, with the command it was cut off in.
     if (this.standing.is('interrupted')) return;
@@ -263,13 +279,12 @@ export class AgentRun {
       this.queue();
       return;
     }
-    const wasInACommand = this.record.command !== null;
-    if (!this.standing.is('working') || !wasInACommand) this.record.command = null;
+    this.record.command = this.standing.is('working') ? command : null;
     // A message at a gate that its agent could not hear is all that is left to do there.
     if (this.standing.is('waiting')) this.tellBriefing();
     if (!this.standing.is('working', 'asking')) return;
     this.transcript.marker('server-restarted');
-    if (this.standing.is('working') && wasInACommand) {
+    if (this.record.command !== null) {
       this.standing.become('interrupted');
       return;
     }
@@ -284,8 +299,13 @@ export class AgentRun {
     this.queue();
   }
 
-  /** Ends the agent: its work is finished, or taken off the board. */
+  /**
+   * Ends the agent: its work is finished or taken off the board, or it is one of a worktree that is gone. It
+   * can tell of nothing any more, so whatever it and its subagents were in the middle of is cut off here.
+   */
   dismiss(): void {
+    this.transcript.interruptRunningTools();
+    this.record.command = null;
     this.followUps.add({ kind: 'dismiss', work: this.record.id });
   }
 

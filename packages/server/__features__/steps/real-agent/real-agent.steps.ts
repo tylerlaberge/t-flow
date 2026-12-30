@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import type { EntryOf } from '@t-flow/testing/api/types';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then, When } from 'quickpickle';
@@ -96,6 +97,15 @@ Then(
 );
 
 Then(
+  'there is no file {string} in its worktree, which that command writes at its end',
+  async (world: TFlowWorld, path: string) => {
+    const { worktree } = await world.workNow();
+    if (!worktree) throw new Error('The work has no worktree.');
+    expect(await readdir(worktree)).not.toContain(path);
+  },
+);
+
+Then(
   'the file {string} of its worktree has {string} in it',
   async (world: TFlowWorld, path: string, part: string) => {
     const { works } = await world.tFlow();
@@ -111,6 +121,17 @@ Then(
     const calls = entries.filter((entry): entry is EntryOf<'tool'> => entry.kind === 'tool');
     const finished = calls.filter((call) => call.state === 'done').map((call) => call.title);
     expect(finished).toContainEqual(expect.stringContaining(name));
+  },
+);
+
+Then(
+  'the session shows the command that has {string} in it as interrupted',
+  async (world: TFlowWorld, part: string) => {
+    const { api } = await world.tFlow();
+    const { entries } = await api.session(world.work.id);
+    const calls = entries.filter((entry): entry is EntryOf<'tool'> => entry.kind === 'tool');
+    const states = calls.filter(({ title }) => title.includes(part)).map(({ state }) => state);
+    expect(states).toEqual(['interrupted']);
   },
 );
 

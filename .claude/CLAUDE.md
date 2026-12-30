@@ -56,6 +56,14 @@ server: it runs no agent itself, so agents outlive it and are picked up again af
 runs in the background is at work, not stopped: Claude Code wakes it when that ends, and `Turns`
 tells such a turn from one T-Flow asked for. `WakeWatch` tells the human when it never wakes.
 
+**What a subagent does is not what its agent does.** Only a call of the agent's own, one that has no
+`parent`, holds back a message, is what the board says of the agent, and keeps it waiting for the human
+after a restart: `Transcript.runningTool`. A subagent in the background goes on after the turn, and its
+calls end when they end. `MessageReader` tells of each call that can get no result any more
+(`toolCutOff`), and `AgentRun` cuts off those of an agent that is stopped or let go, so that none is shown
+as running for good. Send now stops the agent's own call for a message that waits, and Claude Code then
+stops all that the agent has in the background too.
+
 **A reached limit of the plan holds every agent up, and is no failure.** One `PlanHold` stands, in
 the database, until the limit resets: `Places` gives out no place while it does, and `HoldWatch`
 ends it. A piece of work whose agent was refused is still `working`, with `planLimit` saying that

@@ -56,7 +56,10 @@ export interface WorkRecord {
   failure: string | null;
   /** The last thing its agent said on this step. */
   said: string | null;
-  /** The tool call that is running, or that was when the server stopped: `Bash pnpm test`. */
+  /**
+   * The tool call that its agent is in the middle of, or was when the server stopped: `Bash pnpm test`. One
+   * of a subagent in the background is not the agent's.
+   */
   command: string | null;
   /** True once the work was picked up again after the server stopped. */
   resumed: boolean;

@@ -8,6 +8,7 @@ import { MessageReader } from '../../../src/agents/claude/message-reader.js';
 import { ToolLines } from '../../../src/agents/claude/tool-lines.js';
 import { handOverTurn } from '../../fakes/recorded-messages.js';
 import { TickingClock } from '../../fakes/ticking-clock.js';
+import { turnEnds } from './messages.js';
 
 // The recorded turn of a real agent, and what T-Flow reads out of its messages before anything is done with it.
 
@@ -38,6 +39,15 @@ const turn = (world: TFlowWorld) => world.its(ReadTurn);
 Given('the messages with which Claude Code told of that turn', (world: TFlowWorld) => {
   turn(world).messages = handOverTurn();
 });
+
+/** They are those up to the command, and then the end of the turn: nothing came back of it. */
+Given(
+  'the turn failed with {string} while the command ran',
+  (world: TFlowWorld, printed: string) => {
+    const untilTheCommand = turn(world).messages.slice(0, 2);
+    turn(world).messages = [...untilTheCommand, turnEnds([], { error: printed })];
+  },
+);
 
 /** What the last message says of the model that ran, in the words that Claude Code has for it. */
 Given(
@@ -76,7 +86,7 @@ function howItEnded({ failure, limit, answered }: Extract<AgentReport, { kind: '
 }
 
 /** What a report says, in words. What a turn spent is for steps of its own. */
-function inWords(report: AgentReport): string[] {
+function inWords(report: AgentReport, _nth: number, all: AgentReport[]): string[] {
   switch (report.kind) {
     case 'started':
       return ['the turn began', `the model ${report.model}`];
@@ -84,6 +94,11 @@ function inWords(report: AgentReport): string[] {
       return ['the agent made a call', `${report.call.tool} ${report.call.title}`];
     case 'tool-finished':
       return ['the call ended', report.call.result ?? ''];
+    case 'tool-cut-off': {
+      const made = all.find((one) => one.kind === 'tool-started' && one.call.call === report.call);
+      if (made?.kind !== 'tool-started') throw new Error('A call was cut off that never began.');
+      return ['the call was cut off', `${made.call.tool} ${made.call.title}`];
+    }
     case 'thought':
       return ['the agent thought', report.text?.trim() ?? ''];
     case 'said':
