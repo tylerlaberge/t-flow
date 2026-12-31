@@ -69,17 +69,6 @@ export class WorkDriver {
     return current;
   }
 
-  /** Walks the work to its end, and returns each step at which it waited on the human, in order. */
-  async gatesUntilDone(work: Pick<Work, 'id'>): Promise<string[]> {
-    const gates: string[] = [];
-    let current = await this.api.work(work.id);
-    for (let moves = 0; moves < MOST_STEPS && current.state !== 'done'; moves += 1) {
-      if (current.state === 'waiting' && current.step) gates.push(current.step);
-      current = await this.move(current);
-    }
-    return gates;
-  }
-
   /** Walks the work to its end, and returns every step it was on, with its state there, in order. */
   async wayToDone(work: Pick<Work, 'id'>): Promise<Pick<Work, 'step' | 'state'>[]> {
     const way: Pick<Work, 'step' | 'state'>[] = [];

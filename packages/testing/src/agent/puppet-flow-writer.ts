@@ -17,11 +17,6 @@ export class PuppetFlowWriter {
     return this.api.post('/puppet/flow-writer/answers', { text });
   }
 
-  /** Writes each of these, one answer after the other. */
-  async writesEach(texts: string[]): Promise<void> {
-    for (const text of texts) await this.writes(text);
-  }
-
   /** Cannot be asked, in place of an answer: Claude is not signed in, or does not answer. */
   fails(why: string): Promise<void> {
     return this.api.post('/puppet/flow-writer/answers', { failure: why });

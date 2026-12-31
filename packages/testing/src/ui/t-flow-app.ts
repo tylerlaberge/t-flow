@@ -175,16 +175,6 @@ export class TFlowApp {
     return this.trustQuestion.getByRole('button', { name: 'Not now' });
   }
 
-  /** The answer that the repository is one of the board, come back in a new copy. */
-  get trustAsTheSame(): Locator {
-    return this.trustQuestion.getByRole('button', { name: 'Trust it, and go on with its work' });
-  }
-
-  /** The answer that it is a repository of its own. */
-  get trustAsAnother(): Locator {
-    return this.trustQuestion.getByRole('button', { name: 'Trust it as another repository' });
-  }
-
   /** The mark in the top bar while the question is left for later. It asks again. */
   get notTrustedYet(): Locator {
     return this.page.getByRole('banner').getByRole('button', { name: 'Not trusted yet' });

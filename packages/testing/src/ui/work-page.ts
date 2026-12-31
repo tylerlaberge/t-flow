@@ -84,16 +84,6 @@ export class WorkPage {
     return this.page.getByRole('menuitem', { name });
   }
 
-  /** The question asked before work is discarded. */
-  get confirmDiscard(): Locator {
-    return this.page.getByRole('alertdialog', { name: 'Stop and discard this work?' });
-  }
-
-  /** Shown in place of the work when the address names none. */
-  get notFound(): Locator {
-    return this.page.getByRole('heading', { name: 'No such work' });
-  }
-
   // The rail: the board, folded
 
   get rail(): Locator {

@@ -86,10 +86,6 @@ export class AddFlowDialog {
     return this.dialog.getByRole('button', { name: 'Add flow', exact: true });
   }
 
-  get startOver(): Locator {
-    return this.dialog.getByRole('button', { name: 'Start over' });
-  }
-
   // Leaving
 
   get cancel(): Locator {
