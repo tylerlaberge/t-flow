@@ -44,6 +44,15 @@ Given('the worktree in {string} is that of an agent', async (world: TFlowWorld, 
   works.keepWorktree(id, await its(world).path(folder));
 });
 
+/** It is where the worktrees of agents go, and no work of the board says that it is its own. */
+Given(
+  'a worktree of the repository in {string} that is left over in {string}',
+  async (world: TFlowWorld, repository: string, folder: string) => {
+    const place = await its(world).path(folder);
+    await its(world).git(repository, 'worktree', 'add', '--quiet', '-b', 'left-over', place);
+  },
+);
+
 const removes = async (world: TFlowWorld, repository: string, folders: string[]) => {
   for (const folder of folders) {
     const place = await its(world).path(folder);

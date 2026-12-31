@@ -12,6 +12,17 @@ Feature: Beside a piece of work is the list of all work, to go from one to the n
       | Rate-limit the events API       | Approve the plan |      |
       | CSV export for the delivery log | Write the plan   | yes  |
 
+  Scenario: What waits on the human stands out in it, and so does what went wrong
+    Given work "Rate-limit the events API" that waits at the gate "Approve the plan"
+    And work "Bump Node to 22" whose agent failed with "API error 529: overloaded."
+    And an agent at work on "CSV export for the delivery log"
+    When the human opens the page of "CSV export for the delivery log"
+    Then the list of all work says these in these colors:
+      | title                           | says                    | color                      |
+      | Rate-limit the events API       | Approve the plan        | the amber of the human     |
+      | Bump Node to 22                 | Failed · Write the plan | the red of what went wrong |
+      | CSV export for the delivery log | Write the plan          | the grey of all else       |
+
   Scenario: It leads to another piece of work
     Given an agent at work on "Rate-limit the events API"
     And an agent at work on "CSV export for the delivery log"

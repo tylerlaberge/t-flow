@@ -24,6 +24,16 @@ Feature: Work whose agent stopped with an error has failed, until the human retr
       | failed  | API error 529: overloaded. |
       | retried |                            |
 
+  Scenario: The command that its agent failed in is over: retried work does not wait for it
+    Given work whose agent is on the step "Write the plan"
+    And that agent is running the command "pnpm test"
+    And that agent fails with "API error 529: overloaded."
+    And the human retried the work
+    When the human writes "Mind the changelog." to the agent
+    Then the work is now working
+    And the work says nothing of the command "pnpm test"
+    And that message was read at once
+
   Scenario: Only failed work can be retried
     Given work whose agent is on the step "Write the plan"
     When the human retries the work

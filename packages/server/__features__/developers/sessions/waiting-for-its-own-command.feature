@@ -32,6 +32,13 @@ Feature: An agent may wait for a command of its own
         | it went on by itself |
         | it stopped           |
 
+    Scenario: T-Flow can stop one that Claude Code woke, as any other that is at work
+      Given it waits for "npm test"
+      And "npm test" ended
+      And Claude Code woke it
+      When T-Flow stops the Claude agent
+      Then Claude Code was asked 1 time to end a turn
+
   Rule: An agent that T-Flow stopped while it waited stays where it is until it is told something
 
     Scenario: When Claude Code wakes it all the same, its turn is ended again, and is no news

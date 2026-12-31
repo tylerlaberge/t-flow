@@ -1,6 +1,8 @@
 import type { Work, WorkState } from '@t-flow/contract';
 import { startOfDay } from '../../../src/stores/time/spans';
+import { TimeStore } from '../../../src/stores/time/time-store';
 import { Bands } from '../../../src/stores/works/bands';
+import { BandsStore } from '../../../src/stores/works/bands-store';
 import { minutesAgo, NOON, workAt } from '../../fakes/works';
 
 const STATES: readonly WorkState[] = ['working', 'waiting', 'asking', 'failed', 'queued', 'paused'];
@@ -37,6 +39,12 @@ export class SortedWork {
 
   sort(): void {
     this.bands = new Bands(this.works, startOfDay(NOON));
+  }
+
+  /** As the app does when it is opened at noon, by its own time. No second has passed since. */
+  sortAtOnce(): void {
+    const time = new TimeStore({ now: () => NOON, every: () => () => {} });
+    this.bands = new BandsStore({ all: this.works }, time).bands;
   }
 
   /** The titles in a section, by the name that it has on the board, from the top. */

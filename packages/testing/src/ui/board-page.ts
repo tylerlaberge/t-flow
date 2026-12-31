@@ -186,11 +186,6 @@ export class BoardPage {
     return this.section('Done today').getByRole('button', { name: /Done today/ });
   }
 
-  /** What the board says when it is opened in no repository, and T-Flow knows of none. */
-  get noRepositoryHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'No repository yet.' });
-  }
-
   // A developer who has opened T-Flow in no repository yet
 
   /** The button of that board that opens the Add a repository form. */
@@ -210,18 +205,6 @@ export class BoardPage {
   }
 
   // The first run, before any work
-
-  get emptyHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'The line is clear.' });
-  }
-
-  get emptyAddWork(): Locator {
-    return this.page.getByRole('main').getByRole('button', { name: 'Add work' });
-  }
-
-  get seeYourFlows(): Locator {
-    return this.page.getByRole('link', { name: 'See your flows' });
-  }
 
   /** The default flow, drawn on the empty board. */
   get defaultFlow(): Locator {

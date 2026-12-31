@@ -69,11 +69,6 @@ export class HandoffPanel {
     return this.decision.getByRole('button', { name: 'Request changes' });
   }
 
-  /** The second press of a request for changes, which names where the work goes back to. */
-  get sendBack(): Locator {
-    return this.decision.getByRole('button', { name: /^Send back to / });
-  }
-
   get cancel(): Locator {
     return this.decision.getByRole('button', { name: 'Cancel' });
   }

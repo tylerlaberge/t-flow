@@ -27,6 +27,12 @@ Feature: A repository that is not trusted yet can wait, while there is another
         | quietloop/switchyard | ready         |
         | quietloop/ledger     | not trusted   |
 
+    Scenario: "Not trusted yet" is in the top bar once it does not ask any more, and not before
+      Given the question says "Agents will work in quietloop/ledger"
+      And the top bar has no button "Not trusted yet"
+      When the human leaves the question of trust for later
+      Then the top bar has the button "Not trusted yet"
+
     Scenario: "Not trusted yet" in the top bar asks again
       Given the human left the question of trust for later
       When the human presses "Not trusted yet"

@@ -31,7 +31,7 @@ export function flowOf(
   };
 }
 
-/** The owner's five-stage flow, as in the end-to-end tests. */
+/** The owner's five-stage flow, as in `packages/testing/fixtures/flows/owner.yaml`. */
 export const githubIssue = flowOf(
   'GitHub issue',
   {

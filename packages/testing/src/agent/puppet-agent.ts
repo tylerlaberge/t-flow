@@ -113,11 +113,6 @@ export class PuppetAgent {
     await running.finishes(outcome);
   }
 
-  /** Makes several tool calls, one after the other. */
-  async runsEach(calls: ToolCall[]): Promise<void> {
-    for (const call of calls) await this.runs(call);
-  }
-
   /** Replaces its todo list. */
   plans(items: Todo[]): Promise<void> {
     return this.act({ act: 'todos', items });

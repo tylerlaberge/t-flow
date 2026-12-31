@@ -46,3 +46,9 @@ Feature: The board sorts work by whose turn it is
     And the work that was done earlier is, from the top:
       | Yesterday |
     And "In flight" lists nothing
+
+  Scenario: The board knows what today is from the first moment, before its clock has moved
+    Given work "Just done" that was finished 1 minute before noon
+    When the app is opened at noon, and the board sorts it at once
+    Then "Done today" lists, from the top:
+      | Just done |

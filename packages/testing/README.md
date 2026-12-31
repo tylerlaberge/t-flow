@@ -32,15 +32,13 @@ npm run features                               # all of them; npm run check runs
 npm run features -w @t-flow/server -- cycles   # those with "cycles" in their path; or -w @t-flow/web
 ```
 
-`npm test` runs the unit tests from before the features, and `npm run e2e` the end-to-end ones.
-
 **A feature called `….live.feature` runs a real Claude agent.** It proves what a puppet cannot: that Claude
 understands what it is told, and that its tools reach T-Flow. It takes minutes and spends some of the plan of
 whoever is signed in on the machine, so nothing runs it but this:
 
 ```sh
-npm run e2e:live                                    # with the live tests from before the features
-npm run features:live -w @t-flow/server -- model    # those features alone, with "model" in their path
+npm run features:live             # all of them
+npm run features:live -- model    # those with "model" in their path
 ```
 
 They are in `packages/server/__features__/agents/real-agent`. Their flows are `fixtures/flows/live.yaml`, which
@@ -151,13 +149,3 @@ developer would. Nothing is shared between two of them but the browser's process
 
 The server and the app use this package and do not name it as a dependency. If they did, the first run of
 the plugin would install Playwright and QuickPickle for whoever uses T-Flow.
-
-## The tests from before the features
-
-They stay beside the features until they are deleted, all at once. Until then `parity/` has a table for
-each area: which scenario covers each of them. `npm run parity` fails when a table names a test or a
-scenario that is not there, and when a test is in no table. A test that no scenario covers is in the table
-with the reason: `| the test's name |  | Not covered: the reason |`.
-
-A test's file may lead here: `e2e/testers` and the `test/fakes` of a package hold one line for each file
-that the old tests import and that is here or in `__features__/fakes` now.

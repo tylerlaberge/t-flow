@@ -23,7 +23,7 @@ const run = promisify(execFile);
 const fixtures = fileURLToPath(new URL('../../fixtures/', import.meta.url));
 const slowCheck = fileURLToPath(new URL('./slow-check.sh', import.meta.url));
 
-/** What runs as an agent: a puppet a test drives, or Claude itself (the live tests only). */
+/** What runs as an agent: a puppet a test drives, or Claude itself (the live features only). */
 export type AgentRuntime = 'puppet' | 'claude';
 
 /**
@@ -103,7 +103,7 @@ export class TempProject implements Place {
 
   static async create(options: ProjectOptions): Promise<TempProject> {
     // The real path, as git prints it: on macOS the temporary folder is behind a link.
-    const root = await realpath(await mkdtemp(join(tmpdir(), 't-flow-e2e-')));
+    const root = await realpath(await mkdtemp(join(tmpdir(), 't-flow-feature-')));
     const homeNamed = join(root, 'home', '.t-flow');
     const project = new TempProject({ root, options, homeNamed }, 'switchyard');
     await project.makeRepository();

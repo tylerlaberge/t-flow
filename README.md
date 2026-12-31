@@ -438,8 +438,8 @@ is about: [how one is written](packages/testing/README.md).
 ```sh
 npm install
 npx playwright install chromium
-npm run check                     # lint, typecheck, build, all tests and features
-npm run e2e:live                  # the same server with a real agent: a few cents
+npm run check                     # lint, typecheck, build, and the features
+npm run features:live             # those with a real agent: a few cents
 ```
 
 | Path                | What it holds                                                                |
@@ -448,7 +448,6 @@ npm run e2e:live                  # the same server with a real agent: a few cen
 | `packages/server`   | The server: flows, work, agents, SQLite, the API, and the `t-flow` command   |
 | `packages/web`      | The app: a React page built from the approved design                         |
 | `packages/testing`  | What the features share, and how one is written. They say what T-Flow does   |
-| `e2e`               | End-to-end tests from before the features                                    |
 | `skills`            | What the plugin gives Claude Code: the `flow-state` skill                    |
 | `design`            | The approved design: a clickable mockup, and the tools that screenshot it    |
 | `docs`              | The demo at the top of this page                                             |

@@ -2,6 +2,7 @@ import { expect, type Locator } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import type { BoardRow } from '@t-flow/testing/ui/board-page';
 import { type DataTable, Then, When } from 'quickpickle';
+import { colorCalled } from './colors';
 
 // What a row of the board says of its work, and the buttons at its end.
 
@@ -48,19 +49,10 @@ Then(
   },
 );
 
-/** The colors of the design. */
-const COLORS = new Map([
-  ['the cyan of the agents', 'rgb(61, 224, 255)'],
-  ['the amber of the human', 'rgb(255, 194, 61)'],
-  ['the red of what went wrong', 'rgb(255, 93, 120)'],
-]);
-
 Then('the rows have an edge in these colors:', async (world: TFlowWorld, table: DataTable) => {
   const board = await boardOf(world);
   for (const { title = '', color = '' } of table.hashes()) {
-    const drawnAs = COLORS.get(color);
-    if (drawnAs === undefined) throw new Error(`The design has no color "${color}".`);
-    await expect(board.row(title).row).toHaveCSS('border-left-color', drawnAs);
+    await expect(board.row(title).row).toHaveCSS('border-left-color', colorCalled(color));
   }
 });
 

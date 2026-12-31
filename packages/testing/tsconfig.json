@@ -6,9 +6,7 @@
     "types": ["node", "vite/client"],
     "declaration": false,
     "declarationMap": false,
-    "sourceMap": false,
-    // Node runs what is in "parity" as it is, and finds a file only by its whole name.
-    "allowImportingTsExtensions": true
+    "sourceMap": false
   },
-  "include": ["src", "parity"]
+  "include": ["src"]
 }

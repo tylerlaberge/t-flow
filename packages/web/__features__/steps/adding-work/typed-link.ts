@@ -23,15 +23,17 @@ export class TypedLink {
     () => null,
   );
   private readonly asked: Asked[] = [];
-  private readonly waiting = new Set<() => void>();
+  /** A wait each, also when the same call is put off twice: one that is not called off counts. */
+  private readonly waiting = new Set<{ call: () => void }>();
 
   get askedAbout(): string[] {
     return this.asked.map(({ url }) => url);
   }
 
   pause(): void {
-    for (const call of this.waiting) call();
+    const over = [...this.waiting];
     this.waiting.clear();
+    for (const { call } of over) call();
   }
 
   async isAnswered(url: string): Promise<void> {
@@ -58,8 +60,9 @@ export class TypedLink {
   }
 
   private wait(call: () => void): () => void {
-    this.waiting.add(call);
-    return () => void this.waiting.delete(call);
+    const wait = { call };
+    this.waiting.add(wait);
+    return () => void this.waiting.delete(wait);
   }
 }
 

@@ -114,12 +114,3 @@ export const NOT_YAML = 'flows: [';
 
 /** Two flows, where one was asked for. */
 export const TWO_FLOWS = `${BUG_FIX}${SPIKE.replace('flows:\n', '')}`;
-
-/** A flow with words around it, as a model writes when it is being helpful. */
-export const WITH_WORDS_AROUND_IT = `Here is the flow you described:
-
-\`\`\`yaml
-${BUG_FIX}\`\`\`
-
-Tell me if a step should be yours.
-`;

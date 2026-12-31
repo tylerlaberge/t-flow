@@ -43,6 +43,10 @@ Given(
   },
 );
 
+Given('the environment does not let puppets in', (world: TFlowWorld) => {
+  world.startsWith({ puppetsLetIn: false });
+});
+
 // The file
 
 Given('there is no settings file', async (world: TFlowWorld) => {
