@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/session.css">
 <link rel="stylesheet" href="css/handoff.css">
 <link rel="stylesheet" href="css/attachments.css">
+<link rel="stylesheet" href="css/narrow.css">
 </head>
 <body data-state="default" data-view="work">
 <div class="tf-app">
@@ -36,10 +37,10 @@
     <span class="tf-caps tf-cap__label">Agents</span>
     <span class="tf-cap__pips" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></span>
     <span class="tf-cap__num">4/4</span>
-    <span class="tf-mono" style="font-size:12px">+1 queued</span>
+    <span class="tf-mono" style="font-size:12px">+1 <span class="tf-topbar__aside">queued</span></span>
   </span>
   <div class="tf-attn-wrap">
-    <button class="tf-attn" type="button" aria-haspopup="true" aria-expanded="false" data-toggle="attn-pop"><i class="tf-attn__mark" aria-hidden="true"></i><span class="tf-attn__num">4</span> need you</button>
+    <button class="tf-attn" type="button" aria-haspopup="true" aria-expanded="false" data-toggle="attn-pop"><i class="tf-attn__mark" aria-hidden="true"></i><span class="tf-attn__num">4</span> <span class="tf-topbar__word">need you</span></button>
     <div class="tf-pop tf-attn-pop" id="attn-pop" hidden>
       <div class="tf-pop__head"><span class="tf-caps">Waiting on you · oldest first</span><span><span class="tf-kbd">N</span> next</span></div>
       <a class="tf-attn-pop__item" href="work.html?w=398"><i class="tf-node tf-node--human is-waiting"></i><span><span class="tf-attn-pop__what">Review the tests</span><br><span class="tf-attn-pop__where">#398 Retry webhook deliveries with exponential backoff…</span></span><span class="tf-clock">14:07</span></a>
@@ -48,7 +49,7 @@
       <a class="tf-attn-pop__item" href="work.html?w=440"><i class="tf-node tf-node--agent is-asking"></i><span><span class="tf-attn-pop__what">Answer a question</span><br><span class="tf-attn-pop__where">#440 Move signing secrets to envelope encryption</span></span><span class="tf-clock">02:26</span></a>
     </div>
   </div>
-  <a class="tf-btn tf-btn--chrome" href="index.html#add"><i class="tf-icon tf-icon--plus"></i>Add work <span class="tf-kbd" style="background:rgb(11 15 21 / .14);border-color:rgb(11 15 21 / .3);color:inherit">A</span></a>
+  <a class="tf-btn tf-btn--chrome" href="index.html#add"><i class="tf-icon tf-icon--plus"></i><span class="tf-topbar__word">Add work</span> <span class="tf-kbd" style="background:rgb(11 15 21 / .14);border-color:rgb(11 15 21 / .3);color:inherit">A</span></a>
 </header>
 <div class="tf-app__banner"></div>
 
@@ -111,7 +112,7 @@
 <div class="tf-work__main" data-work="431" data-title="Implement · Dead-letter queue: filter by endpoint… — T-Flow">
   <header class="tf-whead">
     <div class="tf-whead__top">
-      <span class="tf-whead__turn"><span class="tf-turn tf-turn--agent">Agent</span></span>
+      <span class="tf-whead__turn"><span class="tf-turn tf-turn--agent">Agent</span><span class="tf-whead__step" title="Develop · Implement">Develop · Implement</span></span>
       <h1 class="tf-whead__title" title="Dead-letter queue: filter by endpoint and replay selected">Dead-letter queue: filter by endpoint and replay selected</h1>
       <div class="tf-whead__actions">
         <button class="tf-btn tf-btn--sm" type="button"><i class="tf-icon tf-icon--pause tf-icon--sm"></i>Pause</button>
@@ -295,6 +296,7 @@
     <section class="tf-pane" data-tabs aria-label="About this work">
       <header class="tf-pane__head">
         <div class="tf-tabs" role="tablist">
+          <button class="tf-tab" role="tab" type="button" data-tab="session" aria-selected="false">Session</button>
           <button class="tf-tab" role="tab" type="button" data-tab="handoff" aria-selected="false">Handoff</button>
           <button class="tf-tab" role="tab" type="button" data-tab="attachments" aria-selected="false">Attachments <span class="tf-count">6</span></button>
           <button class="tf-tab" role="tab" type="button" data-tab="details" aria-selected="true">Details</button>
@@ -487,7 +489,7 @@
 <div class="tf-work__main" data-work="412" data-title="◆ Approve the plan · Rate-limit the events API… — T-Flow" hidden>
   <header class="tf-whead">
     <div class="tf-whead__top">
-      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span></span>
+      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span><span class="tf-whead__step" title="Plan · Approve the plan">Plan · Approve the plan</span></span>
       <h1 class="tf-whead__title">Rate-limit the events API per API key</h1>
       <div class="tf-whead__actions">
         <button class="tf-btn tf-btn--sm tf-btn--icon" type="button" aria-label="More: open the worktree, stop and discard"><i class="tf-icon tf-icon--more"></i></button>
@@ -571,6 +573,7 @@
     <section class="tf-pane" data-tabs aria-label="About this work">
       <header class="tf-pane__head">
         <div class="tf-tabs" role="tablist">
+          <button class="tf-tab" role="tab" type="button" data-tab="session" aria-selected="false">Session</button>
           <button class="tf-tab is-you" role="tab" type="button" data-tab="handoff" aria-selected="true"><i class="tf-attn__mark" style="width:7px;height:7px" aria-hidden="true"></i>Handoff</button>
           <button class="tf-tab" role="tab" type="button" data-tab="attachments" aria-selected="false">Attachments</button>
           <button class="tf-tab" role="tab" type="button" data-tab="details" aria-selected="false">Details</button>
@@ -678,7 +681,7 @@
 <div class="tf-work__main" data-work="398" data-title="◆ Review the tests · Retry webhook deliveries… — T-Flow" hidden>
   <header class="tf-whead">
     <div class="tf-whead__top">
-      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span></span>
+      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span><span class="tf-whead__step" title="TDD · Review the tests">TDD · Review the tests</span></span>
       <h1 class="tf-whead__title">Retry webhook deliveries with exponential backoff and jitter</h1>
       <div class="tf-whead__actions">
         <button class="tf-btn tf-btn--sm tf-btn--icon" type="button" aria-label="More: open the worktree, stop and discard"><i class="tf-icon tf-icon--more"></i></button>
@@ -762,6 +765,7 @@
     <section class="tf-pane" data-tabs aria-label="About this work">
       <header class="tf-pane__head">
         <div class="tf-tabs" role="tablist">
+          <button class="tf-tab" role="tab" type="button" data-tab="session" aria-selected="false">Session</button>
           <button class="tf-tab is-you" role="tab" type="button" data-tab="handoff" aria-selected="true"><i class="tf-attn__mark" style="width:7px;height:7px" aria-hidden="true"></i>Handoff</button>
           <button class="tf-tab" role="tab" type="button" data-tab="attachments" aria-selected="false">Attachments <span class="tf-count">1</span></button>
           <button class="tf-tab" role="tab" type="button" data-tab="details" aria-selected="false">Details</button>
@@ -853,7 +857,7 @@
 <div class="tf-work__main" data-work="440" data-title="? The agent asks · Move signing secrets… — T-Flow" hidden>
   <header class="tf-whead">
     <div class="tf-whead__top">
-      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span></span>
+      <span class="tf-whead__turn"><span class="tf-turn tf-turn--you">Your turn</span><span class="tf-whead__step" title="Security review · Fix the findings">Security review · Fix the findings</span></span>
       <h1 class="tf-whead__title">Move signing secrets to envelope encryption</h1>
       <div class="tf-whead__actions">
         <button class="tf-btn tf-btn--sm" type="button"><i class="tf-icon tf-icon--pause tf-icon--sm"></i>Pause</button>
@@ -976,6 +980,7 @@
     <section class="tf-pane" data-tabs aria-label="About this work">
       <header class="tf-pane__head">
         <div class="tf-tabs" role="tablist">
+          <button class="tf-tab" role="tab" type="button" data-tab="session" aria-selected="false">Session</button>
           <button class="tf-tab" role="tab" type="button" data-tab="handoff" aria-selected="false">Handoff</button>
           <button class="tf-tab" role="tab" type="button" data-tab="attachments" aria-selected="false">Attachments <span class="tf-count">3</span></button>
           <button class="tf-tab" role="tab" type="button" data-tab="details" aria-selected="true">Details</button>

@@ -16,6 +16,7 @@ import { HereStore } from '../stores/repositories/here-store';
 import { RepositoriesStore } from '../stores/repositories/repositories-store';
 import { RouterStore } from '../stores/router/router-store';
 import { AllAgentsStore } from '../stores/shell/all-agents-store';
+import { RoomStore } from '../stores/shell/room-store';
 import { ShellStore } from '../stores/shell/shell-store';
 import { ShortcutsStore } from '../stores/shell/shortcuts-store';
 import { TimeStore } from '../stores/time/time-store';
@@ -32,6 +33,7 @@ import type { AppServices } from './app-services';
  */
 export class AppStores {
   readonly time: TimeStore;
+  readonly room: RoomStore;
   readonly link: LinkStore;
   readonly router: RouterStore;
   readonly repositories: RepositoriesStore;
@@ -62,6 +64,7 @@ export class AppStores {
   constructor(private readonly services: AppServices) {
     const { api, clock, tab, notifier, memory, keyboard, clipboard } = services;
     this.time = new TimeStore(clock);
+    this.room = new RoomStore(services.window);
     this.link = new LinkStore(services, this.time);
     this.repositories = new RepositoriesStore(api, this.link);
     // Before the router, which then reads an address that says only which view it is.
@@ -118,6 +121,7 @@ export class AppStores {
   private get lasting(): { mount(): void; dispose(): void }[] {
     return [
       this.time,
+      this.room,
       this.router,
       // Whoever asks about a repository has to know them first.
       this.repositories,

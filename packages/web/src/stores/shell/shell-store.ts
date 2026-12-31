@@ -18,8 +18,8 @@ const DISMISSED = 't-flow.restored-dismissed';
 export interface AgentsMeter {
   /** `4/4` */
   reading: string;
-  /** `+1 queued`, when anything is. */
-  queued: string | null;
+  /** `+1 queued`, in the parts of which a narrow window shows the first. `null`: nothing is. */
+  queued: { count: string; word: string } | null;
   /** One pip per place, lit for each agent running. */
   pips: boolean[];
   /** The same in a sentence, for a pointer resting on it. */
@@ -91,7 +91,7 @@ export class ShellStore {
       queued === 1 ? '1 piece of work is queued.' : `${queued} pieces of work are queued.`;
     return {
       reading: `${running}/${limit}`,
-      queued: queued > 0 ? `+${queued} queued` : null,
+      queued: queued > 0 ? { count: `+${queued}`, word: 'queued' } : null,
       pips: Array.from({ length: limit }, (_, place) => place < running),
       inWords: `${running} of ${limit} agents are running.${queued > 0 ? ` ${queuedWords}` : ''}`,
     };

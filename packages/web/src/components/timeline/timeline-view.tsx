@@ -9,13 +9,16 @@ interface TimelineViewProps {
   headingLevel: StageHeadingLevel;
   /** True when words beside it already say everything it shows. */
   decorative?: boolean;
+  /** Told when a finished step is pressed, before the browser goes to where that began. */
+  onJump?: () => void;
 }
 
 /**
  * A timeline: a column per stage, a node per step. The list is named for where the work
  * stands, and each node for its step, since a shape cannot be heard.
  */
-export function TimelineView({ timeline, size, headingLevel, decorative }: TimelineViewProps) {
+export function TimelineView(props: TimelineViewProps) {
+  const { timeline, size, headingLevel, decorative, onJump } = props;
   const isLarge = size === 'large';
   const sizeClass = isLarge ? 'tf-timeline--lg' : timeline.isDense ? 'tf-timeline--dense' : '';
   return (
@@ -32,6 +35,7 @@ export function TimelineView({ timeline, size, headingLevel, decorative }: Timel
             stage={stage}
             isLarge={isLarge}
             headingLevel={headingLevel}
+            onJump={onJump}
           />
         ))}
       </ol>

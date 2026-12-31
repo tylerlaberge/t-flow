@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { type ChangeEvent, type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
+import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useId, useRef } from 'react';
 import { Icon } from '../../../components/icon/icon';
 import { useWork } from '../work-context';
 
@@ -10,22 +10,18 @@ import { useWork } from '../work-context';
 export const Composer = observer(function Composer() {
   const { composer } = useWork();
   const inputId = useId();
-  const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const text = composer.text;
-
-  // The box grows with what is written in it, up to the height its style allows.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `text` is what changed, not what is read.
-  useLayoutEffect(() => {
-    if (!input.current) return;
-    input.current.style.height = 'auto';
-    input.current.style.height = `${input.current.scrollHeight}px`;
-  }, [text]);
 
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     void composer.send();
+  };
+
+  const leave = (event: FocusEvent<HTMLTextAreaElement>) => {
+    // With another window in front the cursor is still here, and blinks again when this one is back.
+    if (document.activeElement !== event.currentTarget) composer.leave();
   };
 
   const attach = (event: ChangeEvent<HTMLInputElement>) => {
@@ -57,17 +53,25 @@ export const Composer = observer(function Composer() {
             ))}
           </ul>
         )}
-        <textarea
-          className="tf-composer__input"
-          id={inputId}
-          ref={input}
-          rows={1}
-          placeholder={composer.placeholder}
-          disabled={composer.isDisabled}
-          value={text}
-          onChange={(event) => composer.write(event.target.value)}
-          onKeyDown={sendOnEnter}
-        />
+        {/* The box is as high as its text, which this holds a second time, unseen, in the same lines. */}
+        <div
+          className="tf-composer__fit"
+          data-text={text || composer.placeholder}
+          data-is-empty={text === '' || undefined}
+        >
+          <textarea
+            className="tf-composer__input"
+            id={inputId}
+            rows={1}
+            placeholder={composer.placeholder}
+            disabled={composer.isDisabled}
+            value={text}
+            onChange={(event) => composer.write(event.target.value)}
+            onKeyDown={sendOnEnter}
+            onFocus={composer.enter}
+            onBlur={leave}
+          />
+        </div>
         {composer.refusal && <p className="tf-composer__refusal">{composer.refusal}</p>}
         <div className="tf-composer__bar">
           <button

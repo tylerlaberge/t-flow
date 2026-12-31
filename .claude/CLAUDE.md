@@ -211,6 +211,14 @@ never the other.
 **The app is drawn from the approved design.** Components draw what stores say, stores decide and
 use services, and services wrap the API, the stream of events and the browser. Nothing polls.
 
+**It can be used in a window of any size, down to 390 by 480.** Every control can be reached, nothing scrolls
+sideways, and no words lie over others: `every-view-at-every-size.feature` and the features beside it go
+through every view and dialog, so a new one is added there. What only looks different in a small window is for
+`narrow.css`, whose head has the limits. What is another thing to do or to read is for `RoomStore`: under 960
+wide the Session is the first of the tabs of a piece of work, and `SidePaneStore.front` says which of the two
+panes is in view. The other is only hidden, so that it keeps what is written in it and where it is scrolled to.
+Whatever changes size keeps the human where they were: `ReadingPlace` knows that by the text, not by pixels.
+
 **Three folders are called `t-flow`.** The `HomeFolder` holds everything, for the owner alone (0700,
 files 0600). `StateFolder` is `t-flow` in the git folder that every worktree of a repository shares,
 which no commit can bring: it holds the mark. `TFlowFolder` is `.t-flow` in a checkout, and holds the
@@ -242,7 +250,7 @@ packages/web        the app
   src/services      the API, the stream of events, the browser
   src/stores        one store per view or part of one, and the pure classes they decide with
   src/views         the board, a piece of work, flows, the three forms that add, the frame around them
-  src/styles/mockup the design's CSS, byte for byte as in design/mockup/css
+  src/styles/mockup the design's CSS, byte for byte as in design/mockup/css; `narrow.css` is for small windows
 packages/*/__features__   the features about that package, and their steps: developers, agents, maintainers
 packages/testing    what the features share, and nothing of the product
   src/features      the world, the steps that both packages use, and the settings of the runner
@@ -306,7 +314,8 @@ claude plugin validate .
 11. **In the app, components use stores and stores use services.** A component never calls a
     service. A store never touches the DOM, `fetch` or the router, and every decision a screen
     makes is a computed value on a store. Find things in tests as a person does, by role and name.
-12. **The design's CSS is not edited in the app.** What the app adds goes in `styles/app`.
+12. **The design's CSS is not edited in the app.** It is changed in `design/mockup/css`, with the mockup that
+    shows it, and copied from there. What the app adds goes in `styles/app`.
 13. **No file loosens a check on agents by itself.** A setting that would goes through
     `settings/start-consent.ts`, and needs a word that no file can hold: a flag typed at the start,
     or the environment.

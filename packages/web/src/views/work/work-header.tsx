@@ -1,25 +1,36 @@
 import { observer } from 'mobx-react-lite';
+import { useRef } from 'react';
+import { useStores } from '../../app/app-context';
 import { Icon } from '../../components/icon/icon';
 import { LinkList } from '../../components/links/link-list';
 import { UsageMeter } from '../../components/meter/usage-meter';
 import { TimelineView } from '../../components/timeline/timeline-view';
 import { TurnTag } from '../../components/turn/turn-tag';
 import { MoreMenu } from './more-menu';
+import { useMarks } from './use-marks';
 import { useWork } from './work-context';
 
 /** The header of a piece of work: whose turn it is, what it is, where it lives, and its timeline. */
 export const WorkHeader = observer(function WorkHeader() {
+  const { room } = useStores();
   const store = useWork();
   const { work, reading, header, timeline, composer } = store;
+  const element = useRef<HTMLDivElement>(null);
+  useMarks(element, room.namesSteps ? timeline : null);
   if (!work || !reading || !header) return null;
   const { turn } = header;
   const { first, more } = reading.links;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a form's frame; this is the header of the work.
-    <div className="tf-whead" role="group" aria-label="This work">
+    <div className="tf-whead" ref={element} role="group" aria-label="This work">
       <div className="tf-whead__top">
         <span className="tf-whead__turn">
           <TurnTag label={turn.label} tone={turn.tone} />
+          {room.namesStepInHand && !reading.isDone && (
+            <span className="tf-whead__step" title={reading.stageAndStep}>
+              {reading.stageAndStep}
+            </span>
+          )}
         </span>
         <h1 className="tf-whead__title" title={work.title}>
           {work.title}
@@ -101,7 +112,14 @@ export const WorkHeader = observer(function WorkHeader() {
           {store.hold.inWords}. Nothing can be done to this work until that changes.
         </p>
       )}
-      {timeline && <TimelineView timeline={timeline} size="large" headingLevel={2} />}
+      {timeline && (
+        <TimelineView
+          timeline={timeline}
+          size="large"
+          headingLevel={2}
+          onJump={store.pane.showSession}
+        />
+      )}
     </div>
   );
 });

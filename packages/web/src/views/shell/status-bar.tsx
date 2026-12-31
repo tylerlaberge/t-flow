@@ -14,7 +14,7 @@ export const StatusBar = observer(function StatusBar() {
     <footer className="tf-status">
       <span className={link.isLost ? 'tf-status__item is-lost' : 'tf-status__item'}>
         <i className={link.isLost ? 'tf-link-dot is-lost' : 'tf-link-dot'} />
-        <b>{link.word}</b> {link.host}
+        <b>{link.word}</b> <span className="tf-status__host">{link.host}</span>
         {link.isLost && link.lastHeard && ` · last heard ${link.lastHeard}`}
       </span>
       {permissions && (

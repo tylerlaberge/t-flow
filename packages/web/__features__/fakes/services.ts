@@ -3,6 +3,7 @@ import { AppServices } from '../../src/app/app-services';
 import { Http } from '../../src/services/api/http';
 import { TFlowApi } from '../../src/services/api/t-flow-api';
 import { AddressBar } from '../../src/services/browser/address-bar';
+import { AppWindow, type WindowSize } from '../../src/services/browser/app-window';
 import { BrowserTab } from '../../src/services/browser/browser-tab';
 import { Clipboard } from '../../src/services/browser/clipboard';
 import { Keyboard, type KeyPress } from '../../src/services/browser/keyboard';
@@ -87,6 +88,17 @@ export class FakeAddressBar extends AddressBar {
   }
 
   override onChange(): () => void {
+    return () => undefined;
+  }
+}
+
+/** A window as wide as the one the app was drawn for, which nobody resizes. */
+class FakeWindow extends AppWindow {
+  override get size(): WindowSize {
+    return { width: 1440, height: 900 };
+  }
+
+  override onResize(): () => void {
     return () => undefined;
   }
 }
@@ -180,6 +192,7 @@ export class FakeServices extends AppServices {
   override readonly api: TFlowApi;
   override readonly events = new FakeStream();
   override readonly address: FakeAddressBar;
+  override readonly window = new FakeWindow();
   override readonly tab = new FakeTab();
   override readonly notifier = new FakeNotifier();
   override readonly clipboard = new FakeClipboard();

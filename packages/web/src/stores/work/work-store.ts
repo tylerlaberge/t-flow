@@ -9,6 +9,7 @@ import type { Hold, RepositoriesStore } from '../repositories/repositories-store
 import type { RouterStore } from '../router/router-store';
 import { ComposerStore } from '../session/composer-store';
 import { SessionStore } from '../session/session-store';
+import type { RoomStore } from '../shell/room-store';
 import type { TimeStore } from '../time/time-store';
 import type { Timeline } from '../timeline/timeline';
 import { WorkTimeline } from '../timeline/work-timeline';
@@ -54,6 +55,7 @@ export interface WorkStores {
   router: Pick<RouterStore, 'workTab' | 'pickTab' | 'go'>;
   attention: Pick<AttentionStore, 'nextAfter'>;
   time: Pick<TimeStore, 'now'>;
+  room: Pick<RoomStore, 'hasOnePane'>;
   models: ModelNames;
   repositories: Pick<RepositoriesStore, 'find' | 'holdOn'>;
 }
@@ -89,7 +91,7 @@ export class WorkStore {
     this.past = new PastStore(id, api, this.link, read);
     this.files = new AttachmentsStore(id, api, this.link, read);
     this.discard = new DiscardStore(id, api, stores.router);
-    this.pane = new SidePaneStore(stores.router, this, read);
+    this.pane = new SidePaneStore(stores.router, stores.room, this, read);
     this.rail = new Rail(stores.bands, id);
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -102,9 +104,9 @@ export class WorkStore {
     for (const part of this.parts) part.dispose();
   }
 
-  /** The parts that read from the server for as long as the work is open. */
+  /** The parts that do work for as long as the work is open. */
   private get parts(): { mount(): void; dispose(): void }[] {
-    return [this.session, this.past, this.files];
+    return [this.session, this.past, this.files, this.pane];
   }
 
   // The work

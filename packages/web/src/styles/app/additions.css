@@ -208,6 +208,13 @@
   color: var(--tf-fg-1);
   line-height: 1.5;
 }
+/* What an agent or a repository is called may have no spaces to break at. */
+.tf-confirm,
+.tf-trust > * {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tf-confirm b {
   color: var(--tf-fg-0);
   font-weight: 600;
@@ -377,6 +384,26 @@
 }
 .tf-queued {
   list-style: none;
+}
+/* The box is as high as what is written in it, up to the height that the design gives it. A second copy of
+   the text, unseen, stands in the same place and is broken into the same lines. */
+.tf-composer__fit {
+  display: grid;
+}
+.tf-composer__fit::after {
+  content: attr(data-text) " ";
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  visibility: hidden;
+  min-height: 40px;
+  max-height: 180px;
+  padding: 10px 12px 4px;
+  font: 400 var(--tf-text-lg) / 1.5 var(--tf-font-sans);
+}
+.tf-composer__fit::after,
+.tf-composer__fit > .tf-composer__input {
+  grid-area: 1 / 1;
 }
 .tf-composer__files {
   display: flex;

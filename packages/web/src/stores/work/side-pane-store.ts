@@ -1,6 +1,8 @@
-import { makeAutoObservable } from 'mobx';
-import { WORK_TABS, type WorkTab } from '../router/route';
+import { makeAutoObservable, reaction } from 'mobx';
+import { SIDE_TABS, type SideTab, WORK_TABS, type WorkTab } from '../router/route';
 import type { RouterStore } from '../router/router-store';
+import type { ComposerStore } from '../session/composer-store';
+import type { RoomStore } from '../shell/room-store';
 import type { WorkReading } from '../works/work-reading';
 import type { AttachmentsStore } from './attachments-store';
 import type { GateStore } from './gate-store';
@@ -8,20 +10,21 @@ import { type HandoffView, noticeOf } from './handoff-view';
 import type { PastStore } from './past-store';
 
 const TAB_LABELS: Record<WorkTab, string> = {
+  session: 'Session',
   handoff: 'Handoff',
   attachments: 'Attachments',
   details: 'Details',
   history: 'History',
 };
 
-/** A tab of the side pane, as its button shows it. */
+/** A tab of a piece of work, as its button shows it. */
 export interface TabButton {
   id: WorkTab;
   label: string;
   /** A count beside the label, when there is something to count. */
   count: number | null;
   isSelected: boolean;
-  /** True for the Handoff tab while a gate is open: it is drawn in amber. */
+  /** True for the tab where something waits on the human: it is drawn in amber. */
   isYours: boolean;
 }
 
@@ -29,56 +32,106 @@ interface PaneParts {
   gate: Pick<GateStore, 'said' | 'isOpen'>;
   past: Pick<PastStore, 'findHandoff' | 'lastHandoff'>;
   files: Pick<AttachmentsStore, 'pick'>;
+  composer: Pick<ComposerStore, 'isInHand' | 'hasDraft'>;
 }
 
 /**
  * The side pane of a piece of work: which of its four tabs shows, and what the Handoff tab
  * shows. The tab is the one the address names, or else the one that fits where the work stands.
+ *
+ * Where the window has room for one pane, the session is a tab before those four, and what is open is
+ * the only one to be seen. The other pane stays as it is behind it, so nothing in either is lost.
  */
 export class SidePaneStore {
   /** A handoff of the past the human opened from the history or the session. */
   private pinnedHandoff: string | null = null;
+  /** The tab that the human had picked before they picked the session: it is back once both have room. */
+  private pickedBefore: SideTab | null = null;
+  /** True while the session keeps the room for what the human writes there, though another tab would have it. */
+  private isKeptForWriting = false;
+  private stops: (() => void)[] = [];
 
   constructor(
     private readonly router: Pick<RouterStore, 'workTab' | 'pickTab'>,
+    private readonly room: Pick<RoomStore, 'hasOnePane'>,
     private readonly parts: PaneParts,
     private readonly read: () => WorkReading | null,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  /** The tab the address names, or else the one that fits: Handoff at a gate, Details otherwise. */
+  /** Two things would put another pane before the human in the middle of a message to the agent. */
+  mount(): void {
+    const { composer } = this.parts;
+    this.stops = [
+      reaction(
+        () => this.room.hasOnePane,
+        (hasOnePane) => this.keepForWriting(hasOnePane && composer.isInHand),
+      ),
+      reaction(
+        () => this.isYourTurn,
+        // A tab that the human picked meanwhile stays, whatever they left in the box.
+        (isYourTurn) =>
+          isYourTurn && this.keepForWriting(composer.hasDraft && this.router.workTab === null),
+      ),
+    ];
+  }
+
+  dispose(): void {
+    for (const stop of this.stops) stop();
+    this.stops = [];
+  }
+
+  /** The tab that is open. */
   get tab(): WorkTab {
-    const fitting = this.read()?.work.state === 'waiting' ? 'handoff' : 'details';
-    return this.router.workTab ?? fitting;
+    if (!this.room.hasOnePane) return this.sideTab;
+    if (this.isKeptForWriting) return 'session';
+    return this.router.workTab ?? (this.isYourTurn ? 'handoff' : 'session');
+  }
+
+  /**
+   * The tab of the side pane, in view or behind the session: the one the address names, or else the one
+   * that fits, which is Handoff at a gate and Details otherwise.
+   */
+  get sideTab(): SideTab {
+    const fitting = this.isYourTurn ? 'handoff' : 'details';
+    const named = this.router.workTab;
+    return (named === 'session' ? this.pickedBefore : named) ?? fitting;
+  }
+
+  /** The one pane that is in view. `null`: there is room for both. */
+  get front(): 'session' | 'side' | null {
+    if (!this.room.hasOnePane) return null;
+    return this.tab === 'session' ? 'session' : 'side';
   }
 
   get tabs(): TabButton[] {
     const work = this.read()?.work;
     const files = work?.attachments ?? 0;
-    return WORK_TABS.map((id) => ({
+    return this.shownTabs.map((id) => ({
       id,
       label: TAB_LABELS[id],
       count: id === 'attachments' && files > 0 ? files : null,
       isSelected: id === this.tab,
-      isYours: id === 'handoff' && work?.state === 'waiting',
+      isYours:
+        (id === 'handoff' && this.isYourTurn) || (id === 'session' && work?.state === 'asking'),
     }));
   }
 
   /** The pane is wide when there is something to read, and narrow when it only informs. */
   get isForReading(): boolean {
-    return this.tab === 'handoff' || this.tab === 'attachments';
+    return this.sideTab === 'handoff' || this.sideTab === 'attachments';
   }
 
   /** Picks a tab, and keeps it in the address so a reload opens it again. */
   pickTab(tab: WorkTab): void {
     if (tab === 'handoff' && this.tab !== 'handoff') this.pinnedHandoff = null;
-    this.router.pickTab(tab);
+    this.open(tab);
   }
 
-  /** Picks a tab by its place, from 1: the number keys. */
+  /** Picks a tab of the side pane by its place, from 1: the number keys. */
   pickTabAt(place: number): boolean {
-    const tab = WORK_TABS[place - 1];
+    const tab = SIDE_TABS[place - 1];
     if (!tab) return false;
     this.pickTab(tab);
     return true;
@@ -86,15 +139,20 @@ export class SidePaneStore {
 
   /** Moves to the tab beside the open one, coming round at the ends: the arrow keys. */
   stepTab(by: 1 | -1): void {
-    const at = WORK_TABS.indexOf(this.tab);
-    const next = WORK_TABS[(at + by + WORK_TABS.length) % WORK_TABS.length];
+    const tabs = this.shownTabs;
+    const next = tabs[(tabs.indexOf(this.tab) + by + tabs.length) % tabs.length];
     if (next) this.pickTab(next);
+  }
+
+  /** Puts the session in view, for something that leads into it. */
+  showSession(): void {
+    if (this.room.hasOnePane) this.pickTab('session');
   }
 
   /** Opens a handoff in the Handoff tab: from the history, or from its card in the session. */
   showHandoff(handoffId: string): void {
     this.pinnedHandoff = handoffId;
-    this.router.pickTab('handoff');
+    this.open('handoff');
   }
 
   /** Back from a handoff of the past to what the tab shows by itself. */
@@ -122,5 +180,25 @@ export class SidePaneStore {
     if (open && reading.hasHandoffToJudge) return { kind: 'gate', handoff: open };
     if (reading.isHumansOwnStep) return { kind: 'own-step' };
     return { kind: 'nothing', notice: noticeOf(reading), last: past.lastHandoff };
+  }
+
+  /** True while the work stands at a step of the human's. */
+  private get isYourTurn(): boolean {
+    return this.read()?.work.state === 'waiting';
+  }
+
+  private get shownTabs(): readonly WorkTab[] {
+    return this.room.hasOnePane ? WORK_TABS : SIDE_TABS;
+  }
+
+  private open(tab: WorkTab): void {
+    const named = this.router.workTab;
+    if (tab === 'session' && named !== 'session') this.pickedBefore = named;
+    this.isKeptForWriting = false;
+    this.router.pickTab(tab);
+  }
+
+  private keepForWriting(isKept: boolean): void {
+    this.isKeptForWriting = isKept;
   }
 }

@@ -17,6 +17,8 @@ export class ComposerStore {
   /** Files uploaded and waiting to go with the next message. */
   files: Upload[] = [];
   isSending = false;
+  /** True while the cursor is in the box. */
+  private hasCursor = false;
   /** Why the last message was refused, in the server's words. */
   refusal: string | null = null;
 
@@ -42,6 +44,16 @@ export class ComposerStore {
   /** Finished work has no composer: there is no agent left to write to. */
   get isShown(): boolean {
     return this.state !== null && this.state !== 'done';
+  }
+
+  /** True while the human is in the box, whether anything is written in it yet or not. */
+  get isInHand(): boolean {
+    return this.isShown && this.hasCursor;
+  }
+
+  /** True while something is written that the agent was not sent. */
+  get hasDraft(): boolean {
+    return this.isShown && this.text.trim() !== '';
   }
 
   get isDisabled(): boolean {
@@ -101,6 +113,16 @@ export class ComposerStore {
 
   write(text: string): void {
     this.text = text;
+  }
+
+  /** Told by the view as the cursor comes into the box. */
+  enter(): void {
+    this.hasCursor = true;
+  }
+
+  /** Told by the view as the cursor leaves the box. */
+  leave(): void {
+    this.hasCursor = false;
   }
 
   async attach(files: File[]): Promise<void> {
