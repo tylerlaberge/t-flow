@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Given, Then, When } from 'quickpickle';
+import { colorCalled } from '../board/colors';
 
 // The list of all work beside the one that is open: the board, folded.
 
@@ -27,6 +28,18 @@ Then('the list of all work is, from the top:', async (world: TFlowWorld, table: 
     else await expect(item).not.toHaveAttribute('aria-current');
   }
 });
+
+/** What stands under each title is in that color. */
+Then(
+  'the list of all work says these in these colors:',
+  async (world: TFlowWorld, table: DataTable) => {
+    const { work } = await world.app();
+    for (const { title = '', says = '', color = '' } of table.hashes()) {
+      const words = work.railItem(title).getByText(says, { exact: true });
+      await expect(words).toHaveCSS('color', colorCalled(color));
+    }
+  },
+);
 
 When(
   'the human picks {string} in the list of all work',

@@ -34,6 +34,12 @@ Feature: The app can be used from the keyboard
       When the human presses the keys "g b", one after the other
       Then the board is open, and says "The line is clear."
 
+    Scenario: The key after the two is one of its own again
+      Given work "Rate-limit the events API" that waits at the gate "Approve the plan"
+      And the human is on the board
+      When the human presses the keys "g f n", one after the other
+      Then the heading of the page is "Rate-limit the events API"
+
   Rule: J and K move along the rows of the board, down and up
 
     Background:

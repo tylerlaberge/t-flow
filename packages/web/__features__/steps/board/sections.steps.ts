@@ -41,6 +41,10 @@ When('the board sorts it at noon', (world: TFlowWorld) => {
   world.its(SortedWork).sort();
 });
 
+When('the app is opened at noon, and the board sorts it at once', (world: TFlowWorld) => {
+  world.its(SortedWork).sortAtOnce();
+});
+
 Then('{string} lists, from the top:', (world: TFlowWorld, section: string, table: DataTable) => {
   expect(world.its(SortedWork).titlesIn(section)).toEqual(table.raw().flat());
 });
