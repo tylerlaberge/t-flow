@@ -7,6 +7,8 @@ export class TranscriptPlace {
   /** Scrolls the session so that it begins with this. */
   async goThere(): Promise<void> {
     await this.said.evaluate(belowTheTop, true);
+    // The page hears of it with the next frame, long before a person could do anything else.
+    await this.said.evaluate(() => new Promise((heard) => requestAnimationFrame(heard)));
   }
 
   /** Whether the first thing to be read in the session is this, or a line of it. */
