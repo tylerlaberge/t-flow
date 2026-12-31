@@ -26,7 +26,7 @@ export const WorkHeader = observer(function WorkHeader() {
       <div className="tf-whead__top">
         <span className="tf-whead__turn">
           <TurnTag label={turn.label} tone={turn.tone} />
-          {room.namesStepInHand && !reading.isDone && (
+          {!reading.isDone && (
             <span className="tf-whead__step" title={reading.stageAndStep}>
               {reading.stageAndStep}
             </span>

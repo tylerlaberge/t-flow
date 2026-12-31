@@ -216,7 +216,8 @@ sideways, and no words lie over others: `every-view-at-every-size.feature` and t
 through every view and dialog, so a new one is added there. What only looks different in a small window is for
 `narrow.css`, whose head has the limits. What is another thing to do or to read is for `RoomStore`: under 960
 wide the Session is the first of the tabs of a piece of work, and `SidePaneStore.front` says which of the two
-panes is in view. The other is only hidden, so that it keeps what is written in it and where it is scrolled to.
+panes is in view. The other is only hidden, so that it keeps what is written in it and where it is scrolled to,
+and no key may answer or approve what is in it: `SidePaneStore.hides`.
 Whatever changes size keeps the human where they were: `ReadingPlace` knows that by the text, not by pixels.
 
 **Three folders are called `t-flow`.** The `HomeFolder` holds everything, for the owner alone (0700,

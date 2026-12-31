@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Then } from 'quickpickle';
+import { expectWhollyInView } from './in-view';
 
 // Whether the timeline over a piece of work has the names of its steps under their marks.
 
@@ -12,7 +13,7 @@ async function timelineOf(world: TFlowWorld) {
 }
 
 Then(
-  'the timeline has the name of each of its {int} steps written out',
+  'the timeline has a name under each of its {int} marks',
   async (world: TFlowWorld, count: number) => {
     const { nodes, names } = await timelineOf(world);
     await expect(nodes).toHaveCount(count);
@@ -21,6 +22,50 @@ Then(
       await expect(name).toBeInViewport({ ratio: 1 });
       await expect(name).toHaveText(/\S/);
     }
+  },
+);
+
+/** All of these words are in view: neither what they stand in nor the window cuts any of them off. */
+Then(
+  'the title over it can be read as far as {string}',
+  async (world: TFlowWorld, words: string) => {
+    const { title } = (await world.app()).work;
+    await expect(title).toContainText(words);
+    const cutOff = (heading: Element, start: string) => {
+      const text = heading.firstChild;
+      if (!text?.textContent?.startsWith(start)) return ['the title does not begin so'];
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, start.length);
+      const [read, seen] = [range.getBoundingClientRect(), heading.getBoundingClientRect()];
+      return read.right <= seen.right && read.bottom <= seen.bottom + 1 ? [] : [start];
+    };
+    await expect.poll(() => title.evaluate(cutOff, words)).toEqual([]);
+  },
+);
+
+/** The step in hand, as the head of the page names it. */
+async function stepInTheHead(world: TFlowWorld, step: string) {
+  const { page, work } = await world.app();
+  await expect(work.title).toBeVisible();
+  const head = page.getByRole('main').getByRole('group', { name: 'This work' });
+  return head.getByText(step, { exact: true });
+}
+
+Then(
+  'the head of the page names the step {string}, with none of it cut off',
+  async (world: TFlowWorld, step: string) => {
+    const named = await stepInTheHead(world, step);
+    await expectWhollyInView(named);
+    const cutOff = () => named.evaluate((name) => name.scrollWidth - name.clientWidth);
+    await expect.poll(cutOff).toBe(0);
+  },
+);
+
+Then(
+  'the head of the page does not name the step {string}',
+  async (world: TFlowWorld, step: string) => {
+    await expect(await stepInTheHead(world, step)).toBeHidden();
   },
 );
 

@@ -40,11 +40,6 @@ export class RoomStore {
     return this.size.width >= NAMES_FROM.width && this.size.height >= NAMES_FROM.height;
   }
 
-  /** True where nothing else on the page is sure to name the step in hand, so that the header does. */
-  get namesStepInHand(): boolean {
-    return this.size.width < NAMES_FROM.width;
-  }
-
   private measure(): void {
     this.size = this.window.size;
   }

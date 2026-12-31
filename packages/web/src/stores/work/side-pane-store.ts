@@ -52,7 +52,7 @@ export class SidePaneStore {
   private stops: (() => void)[] = [];
 
   constructor(
-    private readonly router: Pick<RouterStore, 'workTab' | 'pickTab'>,
+    private readonly router: Pick<RouterStore, 'workTab' | 'pickTab' | 'visits'>,
     private readonly room: Pick<RoomStore, 'hasOnePane'>,
     private readonly parts: PaneParts,
     private readonly read: () => WorkReading | null,
@@ -60,7 +60,10 @@ export class SidePaneStore {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  /** Two things would put another pane before the human in the middle of a message to the agent. */
+  /**
+   * Two things would put another pane before the human in the middle of a message to the agent: a window that
+   * is made narrow, and a step that comes to be theirs. It stays, until they pick a tab or a link to the work.
+   */
   mount(): void {
     const { composer } = this.parts;
     this.stops = [
@@ -70,9 +73,18 @@ export class SidePaneStore {
       ),
       reaction(
         () => this.isYourTurn,
-        // A tab that the human picked meanwhile stays, whatever they left in the box.
+        // Another tab that is in view stays, whatever the human left in the box behind it.
         (isYourTurn) =>
-          isYourTurn && this.keepForWriting(composer.hasDraft && this.router.workTab === null),
+          isYourTurn && this.keepForWriting(composer.hasDraft && this.hadSessionInFront),
+      ),
+      reaction(
+        () => this.router.visits,
+        () => this.keepForWriting(false),
+      ),
+      reaction(
+        () => !this.room.hasOnePane && this.router.workTab === 'session',
+        (isNamed) => isNamed && this.forgetSession(),
+        { fireImmediately: true },
       ),
     ];
   }
@@ -103,6 +115,11 @@ export class SidePaneStore {
   get front(): 'session' | 'side' | null {
     if (!this.room.hasOnePane) return null;
     return this.tab === 'session' ? 'session' : 'side';
+  }
+
+  /** True while there is room for one pane, and this tab is not the one that has it. */
+  hides(tab: WorkTab): boolean {
+    return this.room.hasOnePane && this.tab !== tab;
   }
 
   get tabs(): TabButton[] {
@@ -187,6 +204,11 @@ export class SidePaneStore {
     return this.read()?.work.state === 'waiting';
   }
 
+  /** True where the session was the pane in view until the step came to be the human's. */
+  private get hadSessionInFront(): boolean {
+    return this.isKeptForWriting || (this.router.workTab ?? 'session') === 'session';
+  }
+
   private get shownTabs(): readonly WorkTab[] {
     return this.room.hasOnePane ? WORK_TABS : SIDE_TABS;
   }
@@ -196,6 +218,15 @@ export class SidePaneStore {
     if (tab === 'session' && named !== 'session') this.pickedBefore = named;
     this.isKeptForWriting = false;
     this.router.pickTab(tab);
+  }
+
+  /**
+   * Beside the tabs the session is no tab, so the address names it no longer: else it would come forward over
+   * what the human does in one of them, as soon as the window is narrow again.
+   */
+  private forgetSession(): void {
+    this.router.pickTab(this.pickedBefore);
+    this.pickedBefore = null;
   }
 
   private keepForWriting(isKept: boolean): void {

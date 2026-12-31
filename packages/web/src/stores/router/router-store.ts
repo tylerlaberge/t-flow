@@ -5,6 +5,8 @@ import { addressOf, type Route, routeOf, type WorkTab } from './route';
 /** Which view the app shows, read from the browser's address and kept in step with it. */
 export class RouterStore {
   route: Route;
+  /** How often the app was sent somewhere, which may be where it was already. */
+  visits = 0;
   private stop: (() => void) | null = null;
 
   constructor(
@@ -35,6 +37,7 @@ export class RouterStore {
 
   /** Goes to an address of the app, as a click on a link does. */
   go(address: string): void {
+    this.visits += 1;
     if (address === this.address.read()) return;
     this.address.push(address);
     this.readAddress();
@@ -44,8 +47,8 @@ export class RouterStore {
     this.go(addressOf(route));
   }
 
-  /** Keeps a picked tab in the address, so a reload opens it again. */
-  pickTab(tab: WorkTab): void {
+  /** Keeps a picked tab in the address, so a reload opens it again. `null`: none is picked any more. */
+  pickTab(tab: WorkTab | null): void {
     if (this.route.view !== 'work') return;
     this.address.replace(addressOf({ ...this.route, tab }));
     this.readAddress();

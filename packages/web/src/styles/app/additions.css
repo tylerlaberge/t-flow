@@ -389,6 +389,15 @@
    the text, unseen, stands in the same place and is broken into the same lines. */
 .tf-composer__fit {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 32px;
+}
+.tf-composer__box > .tf-composer__fit {
+  flex: 0 1 auto;
+}
+.tf-composer__fit > .tf-composer__input {
+  min-height: 0;
+  height: 100%;
 }
 .tf-composer__fit::after {
   content: attr(data-text) " ";

@@ -52,7 +52,7 @@ export interface WorkStores {
   works: Pick<WorksStore, 'find' | 'loaded'>;
   bands: Pick<BandsStore, 'needsYou' | 'inFlight' | 'onHold' | 'doneToday'>;
   link: Pick<LinkStore, 'canAct' | 'whenLinked' | 'hear'>;
-  router: Pick<RouterStore, 'workTab' | 'pickTab' | 'go'>;
+  router: Pick<RouterStore, 'workTab' | 'pickTab' | 'visits' | 'go'>;
   attention: Pick<AttentionStore, 'nextAfter'>;
   time: Pick<TimeStore, 'now'>;
   room: Pick<RoomStore, 'hasOnePane'>;

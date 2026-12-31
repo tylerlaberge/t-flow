@@ -5,7 +5,7 @@ import { type DataTable, Given, Then } from 'quickpickle';
 import { expect as expectThat } from 'vitest';
 import { decisionButton } from '../gates/decision-buttons';
 import { EverySize } from './every-size';
-import { isCovered } from './in-view';
+import { isWhollyInView } from './in-view';
 import { outOfReach, scrollsSideways } from './reach';
 import { wordsBeyond, wordsOverWords } from './words';
 
@@ -42,7 +42,7 @@ for (const [name, partOf] of Object.entries(PARTS)) {
   });
 }
 
-/** Neither the page, its main part, the session, the open tab nor a dialog. */
+/** Neither the page, its main part, the session, the open tab, a dialog, a menu nor the list of what waits. */
 Then(
   'at each size neither the page nor what is open on it scrolls sideways',
   async (world: TFlowWorld) => {
@@ -68,15 +68,6 @@ Then(
 );
 
 // The decision under the handoff, and the summary over it
-
-/** All of it is in the window, with nothing over it, and nobody scrolled for it. */
-async function isWhollyInView(part: Locator): Promise<boolean> {
-  if (!(await part.isVisible()) || (await part.evaluate(isCovered))) return false;
-  return part.evaluate((one) => {
-    const { left, top, right, bottom } = one.getBoundingClientRect();
-    return left >= 0 && top >= 0 && right <= innerWidth + 0.5 && bottom <= innerHeight + 0.5;
-  });
-}
 
 Then(
   'at each size the buttons {string} and {string} under the handoff are wholly in view',

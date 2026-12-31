@@ -61,7 +61,10 @@ export function wordsOverWords(): string[] {
   return [...pairs];
 }
 
-/** The words of a part of the page that can be seen beyond its left or its right side. Runs in the page. */
+/**
+ * The words of a part of the page that are beyond its left or its right side, whether one sees them there or
+ * the part cuts them off. What stands in it may cut off its own. Runs in the page.
+ */
 export function wordsBeyond(part: Element): string[] {
   const { left, right } = part.getBoundingClientRect();
   const beyond: string[] = [];
@@ -72,12 +75,10 @@ export function wordsBeyond(part: Element): string[] {
     const line = range.getBoundingClientRect();
     let from = line.left;
     let to = line.right;
-    for (let at = texts.currentNode.parentElement; at; at = at.parentElement) {
-      if (getComputedStyle(at).overflowX !== 'visible') {
-        from = Math.max(from, at.getBoundingClientRect().left);
-        to = Math.min(to, at.getBoundingClientRect().right);
-      }
-      if (at === part) break;
+    for (let at = texts.currentNode.parentElement; at && at !== part; at = at.parentElement) {
+      if (getComputedStyle(at).overflowX === 'visible') continue;
+      from = Math.max(from, at.getBoundingClientRect().left);
+      to = Math.min(to, at.getBoundingClientRect().right);
     }
     if (to > from && (from < left - 1 || to > right + 1))
       beyond.push(`"${texts.currentNode.textContent?.trim().slice(0, 40)}"`);

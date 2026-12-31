@@ -87,8 +87,9 @@ export function outOfReach(part: Element): string[] {
 }
 
 /**
- * What of the page scrolls sideways: the page itself, its main part, the session, the open tab, or a dialog.
- * What stands in these may, such as code and tables. Runs in the page.
+ * What of the page scrolls sideways: the page itself, its main part, the session, the open tab, or what is open
+ * over it, which is a dialog, a menu or the list of what waits. What stands in these may, such as code and
+ * tables. Runs in the page.
  */
 export function scrollsSideways(): string[] {
   const parts: [string, string][] = [
@@ -97,6 +98,8 @@ export function scrollsSideways(): string[] {
     ['the session', '[role="log"]'],
     ['the open tab', '[role="tabpanel"]'],
     ['the dialog', '[role="dialog"], [role="alertdialog"]'],
+    ['the menu', '[role="menu"]'],
+    ['the list of what waits', 'section[aria-label="Waiting on you"]'],
   ];
   return parts
     .filter(([, selector]) =>

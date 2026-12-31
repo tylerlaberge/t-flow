@@ -16,6 +16,34 @@ Feature: In a narrow window no pane comes forward over what the human is looking
       And the tab "Details" is open
       And the open tab is to be seen, and nothing of the session
 
+    Scenario: The agent hands over after the window was made narrower around the message
+      Given a window that is 1280 wide and 800 high
+      And work whose agent is on the step "Write the plan"
+      And the human is on the page of the work
+      And the human picked the tab "Details"
+      And the human types "Keep it per API key." in the box
+      And the human made the window 800 wide
+      And the tab "Session" is open
+      When its agent hands over "Plan written"
+      Then the head of the page says "Your turn"
+      And the tab "Session" is open
+      And the cursor is in the box to write to the agent
+
+    Scenario: The human picks the work from the list of what waits
+      Given a window that is 800 wide and 800 high
+      And work whose agent is on the step "Write the plan"
+      And the human is on the page of the work
+      And the human types "Keep it per API key." in the box
+      And its agent handed over "Plan written"
+      And the head of the page says "Your turn"
+      And the tab "Session" is open
+      And the human pressed the pill in the top bar
+      When the human picks "Approve the plan" from the list of what waits
+      Then the tab "Handoff" is open
+      And the open tab is to be seen, and nothing of the session
+      When the human picks the tab "Session"
+      Then the box to write to the agent has "Keep it per API key." in it
+
     Scenario: It is sent after the agent handed over
       Given a window that is 800 wide and 800 high
       And work whose agent is on the step "Write the plan"
