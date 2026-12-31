@@ -62,6 +62,12 @@ Feature: A handoff opens a gate where the next step is the human's
       And the work still waits at the gate "Approve the plan", in cycle 1
       And the handoff to judge is "Write the plan: handed over"
 
+    Scenario: Nor does a second handoff pass the gate that the first one opened while it was on its way
+      Given work by itself, that waits at the gate "Judge it"
+      When a handoff arrives that its agent made before that gate opened
+      Then that handoff is refused with the code "not_working"
+      And the work by itself still waits at the gate "Judge it"
+
     Scenario: No agent hands over once the work is finished
       Given work whose agent is on the step "Write the plan"
       And each step of the work was handed over or approved, to the end

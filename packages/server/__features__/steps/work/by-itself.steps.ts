@@ -2,6 +2,7 @@ import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, type DocString, Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import type { Instruction, KeptQuestion } from '../../../src/agents/agent-runtime.js';
+import { Refusal } from '../../../src/errors/refusal.js';
 import type { FollowUp } from '../../../src/work/follow-ups.js';
 import { WorkByItself } from './work-by-itself.js';
 
@@ -16,6 +17,21 @@ class Untold {
 /** What an agent is told when it goes on without its session. It is no move of the work. */
 class Introduction {
   told: Instruction | null = null;
+}
+
+/** What became of a handoff that came too late. `null`: it was taken. */
+class Late {
+  refusal: Refusal | null = null;
+}
+
+function refusalOf(move: () => void): Refusal | null {
+  try {
+    move();
+    return null;
+  } catch (error) {
+    if (error instanceof Refusal) return error;
+    throw error;
+  }
 }
 
 const bench = (world: TFlowWorld) => world.its(WorkByItself);
@@ -98,6 +114,11 @@ When('its agent hands/handed over the step {string}', (world: TFlowWorld, step: 
   expect(work.place.step.name).toBe(step);
   bench(world).looksFromHere();
   work.handOver({ id: `handoff of ${step}`, title: 'Done' });
+});
+
+When('a handoff arrives that its agent made before that gate opened', (world: TFlowWorld) => {
+  const late = () => bench(world).work.handOver({ id: 'a late handoff', title: 'Done twice' });
+  world.its(Late).refusal = refusalOf(late);
 });
 
 When('its agent gives/gave it the title {string}', (world: TFlowWorld, title: string) => {
@@ -315,6 +336,15 @@ When('its agent has to go on without the session that it had', (world: TFlowWorl
 
 Then('its state is {string}', (world: TFlowWorld, state: string) => {
   expect(bench(world).work.state).toBe(state);
+});
+
+Then('that handoff is refused with the code {string}', (world: TFlowWorld, code: string) => {
+  expect(world.its(Late).refusal?.code).toBe(code);
+});
+
+Then('the work by itself still waits at the gate {string}', (world: TFlowWorld, gate: string) => {
+  const { state, place } = bench(world).work;
+  expect({ state, at: place.step.name }).toEqual({ state: 'waiting', at: gate });
 });
 
 Then('it says that it failed with {string}', (world: TFlowWorld, failure: string) => {

@@ -37,6 +37,18 @@ Feature: Where more agents were at work than there may be, they go on one after 
       | You were stopped because a Claude limit of the human’s plan was reached. |
       | Carry on with "Write the plan"                                           |
 
+  Scenario: Work that had a place beyond the limit once, and has one within it now, queues as any other
+    Given work "Bump Node to 22" that waits in the queue
+    And the human started the work now
+    And the human paused the work
+    And the human paused the work "Rate-limit the events API"
+    And the human resumed the work
+    And the work is now working
+    When the human left room for only 1 agent at once, and T-Flow restarted
+    Then the work "CSV export for the delivery log" is now working
+    And the work "Bump Node to 22" is number 1 in the queue
+    And 1 agent runs
+
   Rule: A question stays in front of the human, and what they say to it waits for a place
 
     Background:
