@@ -77,6 +77,15 @@ Feature: A repository on the board is one copy, wherever in it T-Flow is opened
         | id         | folder     | how it stands |
         | switchyard | switchyard | ready         |
 
+    Scenario: Nor from one that is left over, and that no work has any more
+      Given a repository in "switchyard" that the human trusts
+      And a worktree of the repository in "switchyard" that is left over in "switchyard/.t-flow/worktrees/tf-bump-node"
+      When T-Flow is opened in "switchyard/.t-flow/worktrees/tf-bump-node"
+      Then T-Flow has found "switchyard" of the board in "switchyard/.t-flow/worktrees/tf-bump-node"
+      And the board has these repositories, in this order:
+        | id         | folder     | how it stands |
+        | switchyard | switchyard | ready         |
+
     Scenario: Nor from a folder that only says that it is one of its checkouts
       Given a repository in "mine" that the human trusts
       And a folder "theirs" whose file ".git" leads to the git folder of "mine"
