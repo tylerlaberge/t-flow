@@ -137,6 +137,12 @@ Feature: Settings that would hand over the machine need the word of whoever star
       When the human types "t-flow start --no-open" where T_FLOW_PUPPET is "1"
       Then the command starts T-Flow, and complains of nothing
 
+    Scenario: Where Claude runs as agents, as for everybody, the environment need not say anything
+      Given the environment does not let puppets in
+      And the settings have Claude Code run as agents, which is signed in to nothing here
+      When the human types "t-flow start --no-open"
+      Then the command starts T-Flow, and complains of nothing
+
     Scenario Outline: Where Claude runs as agents there are none, though the environment lets them in: <what>
       Given the settings have Claude Code run as agents, which is signed in to nothing here
       When a caller with the key <does it>, as if there were puppets
