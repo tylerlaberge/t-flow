@@ -33,3 +33,16 @@ Feature: What the human answers while the work is held back is kept with it
     Then the work is now working
     And no question is open
     And its agent goes on
+
+  Scenario: The agent gets the answer once, and after another pause it is told to carry on
+    Given work whose agent is on the step "Write the plan"
+    And that agent asks "Per key or per project?", to be answered with "Per key" or "Per project"
+    And that agent is paused
+    And the human answered with the option "Per key"
+    And the human resumed the work
+    And the human paused the work
+    When the human resumes the work
+    Then the work is now working
+    And the last thing its agent was told contains each of these:
+      | The human paused you, and has now resumed you. |
+      | Carry on with "Write the plan"                 |
