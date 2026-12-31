@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
-import { Then, When } from 'quickpickle';
+import { Given, Then, When } from 'quickpickle';
 import { expect as expectThat } from 'vitest';
 import { EverySize } from './every-size';
 import { isWhollyInView } from './in-view';
@@ -9,6 +9,10 @@ import { isWhollyInView } from './in-view';
 
 const sessionOf = ({ page }: Awaited<ReturnType<TFlowWorld['app']>>) =>
   page.getByRole('region', { name: "The agent's session" });
+
+Given('the human put the cursor in the box to write to the agent', async (world: TFlowWorld) => {
+  await (await world.app()).work.session.composer.click();
+});
 
 /** `Line 1 of the message.`, and so on. */
 When(

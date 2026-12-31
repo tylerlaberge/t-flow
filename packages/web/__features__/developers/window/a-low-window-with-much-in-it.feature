@@ -35,12 +35,35 @@ Feature: In a window that is low, what is long gives way before anything is out 
 
   Rule: At a gate the summary has room to be read, however much stands over it
 
-    Scenario: Under a long title and six links with long names
-      Given a window of each of these widths, both 720 and 600 high:
-        | 390 | 600 | 719 |
-      And work whose agent is on the step "Write the plan"
+    Background:
+      Given work whose agent is on the step "Write the plan"
       And its agent handed over a long title, the pull requests 441 to 446 of quietloop/switchyard, each under a name of 55 characters, and a summary of 60 paragraphs, the last of them "The last line of the plan."
+
+    Scenario Outline: Under a long title and six links with long names, in windows <one> and <other> high
+      Given a window of each of these widths, both <one> and <other> high:
+        | 390 | 600 | 719 | 720 | 800 | 959 |
       When the human opens the page of the work
       Then at each size the mouse wheel brings "The last line of the plan." into view, the last line of the summary, with 5 lines or more to read at once
       And at each size the buttons "Request changes" and "Approve" under the handoff are wholly in view
       And at each size every control of the page can be reached
+
+      Examples:
+        | one | other |
+        | 800 | 760   |
+        | 720 | 680   |
+        | 640 | 600   |
+
+    Scenario Outline: The same while the human asks for changes, in windows <one> and <other> high
+      Given a window of each of these widths, both <one> and <other> high:
+        | 390 | 600 | 719 | 720 | 800 | 959 |
+      And the human is on the page of the work
+      When the human presses "Request changes" under the handoff
+      Then at each size the mouse wheel brings "The last line of the plan." into view, the last line of the summary, with 3 lines or more to read at once
+      And at each size every control of the page can be reached
+
+      Examples:
+        | one | other |
+        | 830 | 800   |
+        | 780 | 760   |
+        | 720 | 680   |
+        | 640 | 600   |

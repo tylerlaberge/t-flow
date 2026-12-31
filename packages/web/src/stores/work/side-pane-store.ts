@@ -29,7 +29,7 @@ export interface TabButton {
 }
 
 interface PaneParts {
-  gate: Pick<GateStore, 'said' | 'isOpen'>;
+  gate: Pick<GateStore, 'said' | 'isOpen' | 'mode' | 'note'>;
   past: Pick<PastStore, 'findHandoff' | 'lastHandoff'>;
   files: Pick<AttachmentsStore, 'pick'>;
   composer: Pick<ComposerStore, 'isInHand' | 'hasDraft'>;
@@ -65,7 +65,7 @@ export class SidePaneStore {
    * is made narrow, and a step that comes to be theirs. It stays, until they pick a tab or a link to the work.
    */
   mount(): void {
-    const { composer } = this.parts;
+    const { composer, gate } = this.parts;
     this.stops = [
       reaction(
         () => this.room.hasOnePane,
@@ -73,18 +73,15 @@ export class SidePaneStore {
       ),
       reaction(
         () => this.isYourTurn,
-        // Another tab that is in view stays, whatever the human left in the box behind it.
-        (isYourTurn) =>
-          isYourTurn && this.keepForWriting(composer.hasDraft && this.hadSessionInFront),
+        (isYourTurn) => isYourTurn && this.keepForWriting(this.isAboutToWrite),
       ),
       reaction(
         () => this.router.visits,
         () => this.keepForWriting(false),
       ),
       reaction(
-        () => !this.room.hasOnePane && this.router.workTab === 'session',
-        (isNamed) => isNamed && this.forgetSession(),
-        { fireImmediately: true },
+        () => `${gate.mode} ${gate.note}`,
+        () => !this.room.hasOnePane && this.router.workTab === 'session' && this.forgetSession(),
       ),
     ];
   }
@@ -204,9 +201,15 @@ export class SidePaneStore {
     return this.read()?.work.state === 'waiting';
   }
 
-  /** True where the session was the pane in view until the step came to be the human's. */
-  private get hadSessionInFront(): boolean {
-    return this.isKeptForWriting || (this.router.workTab ?? 'session') === 'session';
+  /**
+   * True where the session was the pane in view until the step came to be the human's, with something written in
+   * the box, or only the cursor in it where the session was kept for that. Another tab that is in view stays,
+   * whatever the human left in the box behind it.
+   */
+  private get isAboutToWrite(): boolean {
+    const { composer } = this.parts;
+    if (this.isKeptForWriting) return composer.hasDraft || composer.isInHand;
+    return composer.hasDraft && (this.router.workTab ?? 'session') === 'session';
   }
 
   private get shownTabs(): readonly WorkTab[] {
@@ -221,8 +224,8 @@ export class SidePaneStore {
   }
 
   /**
-   * Beside the tabs the session is no tab, so the address names it no longer: else it would come forward over
-   * what the human does in one of them, as soon as the window is narrow again.
+   * The session that was picked in a narrow window is in front again once the window is narrow again. Not over a
+   * decision that the human turned to meanwhile, in the tab beside it: the address names the session no longer.
    */
   private forgetSession(): void {
     this.router.pickTab(this.pickedBefore);

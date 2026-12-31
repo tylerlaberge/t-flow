@@ -29,6 +29,19 @@ Feature: In a narrow window no pane comes forward over what the human is looking
       And the tab "Session" is open
       And the cursor is in the box to write to the agent
 
+    Scenario: The agent hands over while the cursor is in a box that is still empty, in a window that was made narrower
+      Given a window that is 1280 wide and 800 high
+      And work whose agent is on the step "Write the plan"
+      And the human is on the page of the work
+      And the human picked the tab "History"
+      And the human put the cursor in the box to write to the agent
+      And the human made the window 800 wide
+      And the tab "Session" is open
+      When its agent hands over "Plan written"
+      Then the head of the page says "Your turn"
+      And the tab "Session" is open
+      And the cursor is in the box to write to the agent
+
     Scenario: The human picks the work from the list of what waits
       Given a window that is 800 wide and 800 high
       And work whose agent is on the step "Write the plan"

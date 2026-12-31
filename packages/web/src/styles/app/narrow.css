@@ -18,14 +18,17 @@
   }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 959px) {
   /* The head and the decision take more lines there, and the summary comes before the links. */
   .tf-handoff__links {
     --_rest: 420px;
   }
+  .tf-handoff:has(> .tf-decide[data-mode="changes"]) .tf-handoff__links {
+    --_rest: 500px;
+  }
 }
 
-@media (max-height: 599px), (max-width: 719px) and (max-height: 759px) {
+@media (max-height: 599px), (max-width: 959px) and (max-height: 759px) {
   /* The handoff scrolls as one here, so its links need no share of their own. */
   .tf-handoff__links {
     max-height: none;

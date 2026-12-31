@@ -55,6 +55,7 @@ Feature: The timeline of a piece of work names its steps where each name has roo
       And the title over it can be read as far as "Hold the events API to a limit"
       When the human makes the window 800 wide and 480 high
       Then the timeline has its 24 marks in view, and no names
+      And the head of the page names the step "Run the load profile 7", with none of it cut off
       And the title over it can be read as far as "Hold the events"
       When the human makes the window 1920 wide and 900 high
       Then the timeline has a name under each of its 24 marks

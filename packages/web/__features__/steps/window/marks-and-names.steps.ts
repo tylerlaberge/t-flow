@@ -44,12 +44,12 @@ Then(
   },
 );
 
-/** The step in hand, as the head of the page names it. */
+/** The step in hand, as the head of the page names it. The timeline in it has the name too, out of view. */
 async function stepInTheHead(world: TFlowWorld, step: string) {
   const { page, work } = await world.app();
   await expect(work.title).toBeVisible();
   const head = page.getByRole('main').getByRole('group', { name: 'This work' });
-  return head.getByText(step, { exact: true });
+  return head.getByText(step, { exact: true }).filter({ visible: true });
 }
 
 Then(
@@ -57,8 +57,10 @@ Then(
   async (world: TFlowWorld, step: string) => {
     const named = await stepInTheHead(world, step);
     await expectWhollyInView(named);
-    const cutOff = () => named.evaluate((name) => name.scrollWidth - name.clientWidth);
-    await expect.poll(cutOff).toBe(0);
+    const cutOff = (name: Element) =>
+      [name, ...name.querySelectorAll('*')].filter((part) => part.scrollWidth > part.clientWidth)
+        .length;
+    await expect.poll(() => named.evaluate(cutOff)).toBe(0);
   },
 );
 

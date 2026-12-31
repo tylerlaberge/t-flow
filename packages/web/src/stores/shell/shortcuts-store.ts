@@ -130,7 +130,7 @@ export class ShortcutsStore {
     }
     const work = this.work;
     if (!work || this.dialogIsOpen) return false;
-    // Nobody approves what they cannot see: the first press brings it into view.
+    // Where there is one pane, the first press brings a decision that is behind another tab into view.
     if (work.gate.isOpen && work.pane.hides('handoff')) {
       work.pane.pickTab('handoff');
       return true;
