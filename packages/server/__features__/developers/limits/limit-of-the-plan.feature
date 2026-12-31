@@ -33,6 +33,17 @@ Feature: A limit of the Claude plan holds agents up until it resets
       Then the work is now queued
       And the work says that this is happening now: "Starts when your 5-hour Claude limit resets."
 
+    Scenario: Nor does it when an agent that was not refused answers the human at a gate meanwhile
+      Given an agent at work on "Rate-limit the events API"
+      And an agent at work on "CSV export for the delivery log"
+      And the agent of "Rate-limit the events API" reached the 5-hour limit, which resets in 3 hours
+      And the agent of "CSV export for the delivery log" handed over "Plan written"
+      And the human wrote "Why CSV?" to the agent of "CSV export for the delivery log"
+      And the agent of "CSV export for the delivery log" said "Every spreadsheet opens it."
+      When the human adds work described as "Endpoint settings: validate the URL"
+      Then the work is now queued
+      And the work says that this is happening now: "Starts when your 5-hour Claude limit resets."
+
     Scenario: Once an agent that was refused does something, new work starts again
       Given an agent at work on "Rate-limit the events API"
       And that agent reached the 5-hour limit, which resets in 3 hours
