@@ -3,10 +3,6 @@ dist/
 .DS_Store
 *.tsbuildinfo
 
-# Playwright
-test-results/
-playwright-report/
-
 # The design's screenshots are retaken with design/tools/shoot.mjs.
 design/screenshots/
 

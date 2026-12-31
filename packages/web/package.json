@@ -11,7 +11,6 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p __features__",
-    "test": "vitest run --project tests",
     "features": "vitest run --project features"
   },
   "dependencies": {

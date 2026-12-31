@@ -45,13 +45,12 @@ function gherkin({ step }: Patience) {
 const STEPS = ['./__features__/steps/index.ts'];
 
 /**
- * How a package runs its tests as `config` says, and beside them the features of its `__features__`.
- * They are projects of Vitest: `tests` and `features`, so that a test never loads a step, and `live`, which is
- * there only where the environment has `T_FLOW_LIVE=1`.
+ * How a package runs the features of its `__features__`, with what `config` says of its code. They are two
+ * projects of Vitest: `features`, and `live`, which is there only where the environment has `T_FLOW_LIVE=1`.
  *
  * `__features__/steps/index.ts` is loaded before each feature: it sets the world, and imports every step.
  */
-export function withFeatures({ test, ...config }: ViteUserConfig): ViteUserConfig {
+export function withFeatures(config: Omit<ViteUserConfig, 'test'> = {}): ViteUserConfig {
   const live = {
     ...config,
     plugins: [gherkin(OF_A_REAL_AGENT)],
@@ -68,7 +67,6 @@ export function withFeatures({ test, ...config }: ViteUserConfig): ViteUserConfi
   return defineConfig({
     test: {
       projects: [
-        { ...config, test: { ...test, name: 'tests' } },
         {
           ...config,
           plugins: [gherkin(AS_USUAL)],

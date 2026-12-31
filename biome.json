@@ -34,17 +34,5 @@
       "quoteStyle": "single",
       "trailingCommas": "all"
     }
-  },
-  "overrides": [
-    {
-      "includes": ["**/testers/**", "**/test/**"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noEmptyPattern": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

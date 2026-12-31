@@ -8,8 +8,4 @@ export default withFeatures({
       '@t-flow/contract': fileURLToPath(new URL('../contract/src/index.ts', import.meta.url)),
     },
   },
-  test: {
-    include: ['test/**/*.unit.ts'],
-    environment: 'node',
-  },
 });
