@@ -21,7 +21,9 @@ export const AgentsMeter = observer(function AgentsMeter() {
         {meter.queued && (
           <>
             {' '}
-            <span className="tf-mono">{meter.queued}</span>
+            <span className="tf-mono">
+              {meter.queued.count} <span className="tf-topbar__aside">{meter.queued.word}</span>
+            </span>
           </>
         )}
       </span>

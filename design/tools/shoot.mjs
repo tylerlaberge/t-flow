@@ -14,7 +14,8 @@ const mockup = resolve(here, '../mockup');
 const out = resolve(here, '../screenshots');
 const { chromium } = await import(process.env.TFLOW_PLAYWRIGHT ?? 'playwright');
 
-const W = { xl: 1440, lg: 1280, md: 1000 };
+const W = { xl: 1440, lg: 1280, md: 1000, sm: 800, xs: 600, phone: 390 };
+const LOW = 480;
 // name, page (with query and hash), width, and optionally: height, clicks to make first, an element to scroll to
 const SHOTS = [
   { name: '01-board-1440', page: 'index.html', w: W.xl },
@@ -42,6 +43,20 @@ const SHOTS = [
   { name: '07-flows-1000', page: 'flows.html', w: W.md, h: 1100 },
   { name: '08-question-1440', page: 'work.html?w=440', w: W.xl },
   { name: '09-specimen-1440', page: 'specimen.html', w: W.xl, full: true },
+  { name: '10-small-board-800', page: 'index.html', w: W.sm },
+  { name: '10-small-board-600', page: 'index.html', w: W.xs },
+  { name: '10-small-board-390', page: 'index.html', w: W.phone, h: 800 },
+  { name: '10-small-board-attention-390', page: 'index.html#attn', w: W.phone, h: 800 },
+  { name: '10-small-session-800', page: 'work.html?w=431', w: W.sm },
+  { name: '10-small-session-390', page: 'work.html?w=431', w: W.phone, h: 800 },
+  { name: '10-small-session-low-1280', page: 'work.html?w=431', w: W.lg, h: LOW },
+  { name: '10-small-gate-800', page: 'work.html?w=412', w: W.sm },
+  { name: '10-small-gate-390', page: 'work.html?w=412', w: W.phone, h: 800 },
+  { name: '10-small-gate-low-1280', page: 'work.html?w=412', w: W.lg, h: LOW },
+  { name: '10-small-gate-low-390', page: 'work.html?w=412', w: W.phone, h: LOW },
+  { name: '10-small-question-390', page: 'work.html?w=440', w: W.phone, h: 800 },
+  { name: '10-small-add-work-390', page: 'index.html#add', w: W.phone, h: 800 },
+  { name: '10-small-flows-390', page: 'flows.html', w: W.phone, h: 800 },
 ];
 
 const wanted = process.argv.slice(2);

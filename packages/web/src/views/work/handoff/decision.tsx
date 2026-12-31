@@ -78,6 +78,7 @@ export const Decision = observer(function Decision() {
                   className="tf-btn tf-btn--outline-you"
                   type="button"
                   data-decide="changes"
+                  title={gate.hints.changes ?? undefined}
                   disabled={!gate.canAct}
                   onClick={gate.askForChanges}
                 >
@@ -89,6 +90,7 @@ export const Decision = observer(function Decision() {
                 className="tf-btn tf-btn--you"
                 type="button"
                 data-decide="approve"
+                title={gate.hints.approve}
                 disabled={!gate.canAct}
                 onClick={gate.approve}
               >

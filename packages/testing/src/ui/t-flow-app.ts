@@ -75,7 +75,7 @@ export class TFlowApp {
   /** Opens a piece of work by its address, as a bookmark or a notification would. */
   async openWork(
     work: Pick<Work, 'id'>,
-    tab?: 'handoff' | 'attachments' | 'details' | 'history',
+    tab?: 'session' | 'handoff' | 'attachments' | 'details' | 'history',
   ): Promise<void> {
     await this.page.goto(`${this.server.url}/work/${work.id}${tab ? `?tab=${tab}` : ''}`);
     await this.mounted();

@@ -1,13 +1,19 @@
 import { observer } from 'mobx-react-lite';
 import type { KeyboardEvent, ReactNode } from 'react';
-import type { WorkTab } from '../../stores/router/route';
+import type { SideTab, WorkTab } from '../../stores/router/route';
 import { AttachmentsTab } from './attachments/attachments-tab';
 import { DetailsTab } from './details/details-tab';
 import { HandoffTab } from './handoff/handoff-tab';
 import { HistoryTab } from './history/history-tab';
+import { SESSION_PANE_ID } from './session/session-pane';
 import { useWork } from './work-context';
 
-function panelOf(tab: WorkTab): ReactNode {
+const PANEL_ID = 'work-panel';
+
+/** What a tab opens: the session, or the panel that the other four share. */
+const opens = (tab: WorkTab) => (tab === 'session' ? SESSION_PANE_ID : PANEL_ID);
+
+function panelOf(tab: SideTab): ReactNode {
   switch (tab) {
     case 'handoff':
       return <HandoffTab />;
@@ -22,7 +28,10 @@ function panelOf(tab: WorkTab): ReactNode {
   }
 }
 
-/** The side pane of a piece of work: Handoff, Attachments, Details and History, one at a time. */
+/**
+ * The side pane of a piece of work: Handoff, Attachments, Details and History, one at a time. Its tabs have
+ * the session among them where only one of the two is in view.
+ */
 export const SidePane = observer(function SidePane() {
   const { pane } = useWork();
 
@@ -45,7 +54,7 @@ export const SidePane = observer(function SidePane() {
               role="tab"
               id={`tab-${tab.id}`}
               aria-selected={tab.isSelected}
-              aria-controls="work-panel"
+              aria-controls={opens(tab.id)}
               tabIndex={tab.isSelected ? 0 : -1}
               ref={(button) => {
                 // The focus follows the selection when the arrow keys move it.
@@ -70,10 +79,10 @@ export const SidePane = observer(function SidePane() {
       <div
         className="tf-pane__panel"
         role="tabpanel"
-        id="work-panel"
-        aria-labelledby={`tab-${pane.tab}`}
+        id={PANEL_ID}
+        aria-labelledby={`tab-${pane.sideTab}`}
       >
-        {panelOf(pane.tab)}
+        {panelOf(pane.sideTab)}
       </div>
     </section>
   );

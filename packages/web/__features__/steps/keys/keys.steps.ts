@@ -52,7 +52,13 @@ Then('the first link of the page is in focus, with a ring around it', async (wor
   await expect(first).not.toHaveCSS('box-shadow', 'none');
 });
 
-const TABS: readonly WorkTab[] = ['Handoff', 'Attachments', 'Details', 'History'];
+const TABS: readonly WorkTab[] = ['Session', 'Handoff', 'Attachments', 'Details', 'History'];
+
+async function pressOnTab(world: TFlowWorld, name: string, key: string): Promise<void> {
+  const tab = await tabCalled(world, name);
+  await expect(tab).toBeVisible();
+  await tab.press(key);
+}
 
 async function tabCalled(world: TFlowWorld, name: string) {
   const tab = TABS.find((one) => one === name);
@@ -63,7 +69,14 @@ async function tabCalled(world: TFlowWorld, name: string) {
 When(
   'the human presses the arrow to the right on the tab {string}',
   async (world: TFlowWorld, name: string) => {
-    await (await tabCalled(world, name)).press('ArrowRight');
+    await pressOnTab(world, name, 'ArrowRight');
+  },
+);
+
+When(
+  'the human presses the arrow to the left on the tab {string}',
+  async (world: TFlowWorld, name: string) => {
+    await pressOnTab(world, name, 'ArrowLeft');
   },
 );
 

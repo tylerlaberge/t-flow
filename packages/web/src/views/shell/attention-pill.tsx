@@ -18,7 +18,8 @@ export const AttentionPill = observer(function AttentionPill() {
       >
         <i className="tf-attn__mark" aria-hidden="true" />
         {!attention.isClear && <span className="tf-attn__num">{attention.count}</span>}
-        {attention.isClear ? attention.pillWords : ` ${attention.pillWords}`}
+        {!attention.isClear && ' '}
+        <span className="tf-topbar__word">{attention.pillWords}</span>
       </button>
       {attention.listIsOpen && (
         <>

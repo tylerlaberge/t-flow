@@ -15,4 +15,6 @@
 @import "./mockup/handoff.css";
 @import "./mockup/attachments.css";
 @import "./mockup/flows.css";
+@import "./mockup/narrow.css";
 @import "./app/additions.css";
+@import "./app/narrow.css";

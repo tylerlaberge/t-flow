@@ -6,7 +6,13 @@ import { Given, Then, When } from 'quickpickle';
 // The page of a piece of work: getting to it, its head, and its tabs. "The work" is the one that was spoken
 // of last.
 
-const TABS = ['Handoff', 'Attachments', 'Details', 'History'] as const satisfies readonly WorkTab[];
+const TABS = [
+  'Session',
+  'Handoff',
+  'Attachments',
+  'Details',
+  'History',
+] as const satisfies readonly WorkTab[];
 
 /** The tab that a scenario names. */
 function tabCalled(name: string): (typeof TABS)[number] {
@@ -16,6 +22,7 @@ function tabCalled(name: string): (typeof TABS)[number] {
 }
 
 const ADDRESSES = {
+  Session: 'session',
   Handoff: 'handoff',
   Attachments: 'attachments',
   Details: 'details',
@@ -44,6 +51,7 @@ Given(
 
 Given('the human picked/picks the tab {string}', async (world: TFlowWorld, name: string) => {
   const tab = (await world.app()).work.tab(tabCalled(name));
+  await expect(tab).toBeVisible();
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
 });
@@ -57,11 +65,10 @@ Given('the tab {string} is open', async (world: TFlowWorld, tab: string) => {
 
 Then('that tab is named in the address of the page', async (world: TFlowWorld) => {
   const { page, work } = await world.app();
-  const open = TABS.map(async (name) =>
-    (await work.tab(name).getAttribute('aria-selected')) === 'true' ? [ADDRESSES[name]] : [],
-  );
-  const [tab] = (await Promise.all(open)).flat();
-  expect(tab).toBeDefined();
+  await expect(work.openTab).toHaveCount(1);
+  // Its name may have a count after it: `Attachments 2`.
+  const [name = ''] = ((await work.openTab.textContent()) ?? '').trim().split(/[\s\d]/);
+  const tab = ADDRESSES[tabCalled(name)];
   await expect(page).toHaveURL(new RegExp(`[?&]tab=${tab}(&|$)`));
 });
 

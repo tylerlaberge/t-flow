@@ -11,7 +11,8 @@ import { WorkRail } from './work-rail';
 
 /**
  * One piece of work, opened. The board folds into a rail on the left. The rest is the work: its
- * header and large timeline, the agent's session, and a side pane with four tabs.
+ * header and large timeline, the agent's session, and a side pane with four tabs. Where there is room for
+ * one of these two, the other is behind it: both stay on the page, so that nothing in them is lost.
  */
 export const WorkView = observer(function WorkView() {
   const work = useStores().openWork;
@@ -27,7 +28,10 @@ export const WorkView = observer(function WorkView() {
           {work.work && (
             <>
               <WorkHeader />
-              <div className={work.pane.isForReading ? 'tf-panes is-reading' : 'tf-panes'}>
+              <div
+                className={work.pane.isForReading ? 'tf-panes is-reading' : 'tf-panes'}
+                data-front={work.pane.front ?? undefined}
+              >
                 <SessionPane />
                 <SidePane />
               </div>

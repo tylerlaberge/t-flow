@@ -32,6 +32,32 @@ Given(
   },
 );
 
+/** The title takes two lines or more, in a window that is narrow. */
+Given(
+  'its agent handed over a long title, the pull requests {int} to {int} of quietloop\\/switchyard, each under a name of {int} characters, and a summary of {int} paragraphs, the last of them {string}',
+  async (
+    world: TFlowWorld,
+    first: number,
+    last: number,
+    length: number,
+    count: number,
+    end: string,
+  ) => {
+    const { agents } = await world.tFlow();
+    const links = numbers(first, last).map((number) => ({
+      label: longName(number, length),
+      url: addressOf(number),
+    }));
+    const paragraphs = Array.from({ length: count - 1 }, () => 'A long line of the plan.');
+    await agents.of(world.work).handsOver({
+      title:
+        'Plan: hold the events API to a limit for each key and for each plan, and count the rest',
+      summary: [...paragraphs, end].join('\n\n'),
+      links,
+    });
+  },
+);
+
 /** So that no scenario asks anything of the real one. */
 Given('an empty page stands in for each page of github.com', async (world: TFlowWorld) => {
   const { page } = await world.app();

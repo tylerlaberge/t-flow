@@ -50,6 +50,7 @@ export const OwnStep = observer(function OwnStep() {
             <button
               className="tf-btn tf-btn--you"
               type="button"
+              title={gate.hints.approve}
               disabled={!gate.canAct}
               onClick={gate.approve}
             >

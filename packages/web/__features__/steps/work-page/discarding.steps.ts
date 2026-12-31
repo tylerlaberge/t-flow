@@ -10,6 +10,10 @@ Given('the human picked/picks {string} under "More"', async (world: TFlowWorld, 
   await work.menuItem(name).click();
 });
 
+When('the human opens the menu "More" of the work', async (world: TFlowWorld) => {
+  await (await world.app()).work.more.click();
+});
+
 const questionOf = async (world: TFlowWorld) => (await world.app()).page.getByRole('alertdialog');
 
 Then('the human is asked {string}', async (world: TFlowWorld, question: string) => {

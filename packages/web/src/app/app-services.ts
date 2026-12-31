@@ -1,6 +1,7 @@
 import { Http } from '../services/api/http';
 import { TFlowApi } from '../services/api/t-flow-api';
 import { AddressBar } from '../services/browser/address-bar';
+import { AppWindow } from '../services/browser/app-window';
 import { BrowserTab } from '../services/browser/browser-tab';
 import { Clipboard } from '../services/browser/clipboard';
 import { Keyboard } from '../services/browser/keyboard';
@@ -14,6 +15,7 @@ export class AppServices {
   readonly api = new TFlowApi(new Http());
   readonly events = new EventStream();
   readonly address = new AddressBar();
+  readonly window = new AppWindow();
   readonly tab = new BrowserTab();
   readonly notifier = new Notifier();
   readonly clipboard = new Clipboard();

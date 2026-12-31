@@ -11,6 +11,8 @@ import { type Outcome, placeOf, whatFollows } from './outcome';
 /** The decision's two faces: the two choices, or the note that a request for changes needs. */
 export type GateMode = 'open' | 'changes';
 
+const asSentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
 /**
  * The human's decision at a gate: approve, or request changes with a note. A step that is the
  * human's alone has one choice, to mark it done. It says where each choice leads before it is
@@ -95,6 +97,14 @@ export class GateStore {
   /** Where a request for changes leads, after the words Request changes. */
   get changesLead(): string | null {
     return this.returnStage ? `returns to ${this.returnStage}, as cycle ${this.nextCycle}.` : null;
+  }
+
+  /** The same two as sentences of their own, for a pointer resting on each button. */
+  get hints(): { approve: string; changes: string | null } {
+    return {
+      approve: asSentence(this.approveLeads),
+      changes: this.changesLead && asSentence(this.changesLead),
+    };
   }
 
   /** What asking for changes will do, split where the type changes weight. */

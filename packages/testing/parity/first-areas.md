@@ -51,7 +51,7 @@ misspelled.
 | Pause all > is not there while no agent has anything to do | web/developers/board/pausing-all | It is not there while no agent has anything to do |
 | Resume all > sets every paused agent going again | web/developers/board/pausing-all | Every agent goes on, and "Pause all" is back |
 | Resume all > stands beside Pause all while some are paused and some are not | web/developers/board/pausing-all | Both buttons are there while some agents are paused and some are not |
-| at the narrowest width the app is made for > both buttons fit in the top bar | web/developers/board/pausing-all | Both fit in the top bar at the narrowest width that the app is made for |
+| at the narrowest width the app is made for > both buttons fit in the top bar | web/developers/board/pausing-all | Both fit in the top bar of a window that is <wide> wide |
 
 ## packages/server/test/workspace/branch-name.unit.ts
 

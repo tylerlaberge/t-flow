@@ -7,6 +7,9 @@ import { QueuedMessages } from './queued-messages';
 import { TodoStrip } from './todo-strip';
 import { TranscriptView } from './transcript-view';
 
+/** What the element of the session is called, for the tab that opens it. */
+export const SESSION_PANE_ID = 'work-session';
+
 /**
  * The agent's session: its transcript as a Claude Code session shows it, and under it the todo
  * strip, the messages it has not read yet, and the composer.
@@ -15,7 +18,7 @@ export const SessionPane = observer(function SessionPane() {
   const { session, composer, reading } = useWork();
   const status = session.status;
   return (
-    <section className="tf-pane tf-session" aria-label="The agent's session">
+    <section className="tf-pane tf-session" id={SESSION_PANE_ID} aria-label="The agent's session">
       <header className="tf-pane__head">
         <span className="tf-caps tf-pane__title">
           <Icon name="agent" />

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/markdown.css">
 <link rel="stylesheet" href="css/addwork.css">
 <link rel="stylesheet" href="css/states.css">
+<link rel="stylesheet" href="css/narrow.css">
 </head>
 <body data-state="default">
 <div class="tf-app">
@@ -37,7 +38,7 @@
     <span class="tf-caps tf-cap__label">Agents</span>
     <span class="tf-cap__pips" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></span>
     <span class="tf-cap__num">4/4</span>
-    <span class="tf-mono" style="font-size:12px">+1 queued</span>
+    <span class="tf-mono" style="font-size:12px">+1 <span class="tf-topbar__aside">queued</span></span>
   </span>
   <span class="tf-cap" data-when="empty" title="No agent is running. 4 may run at once.">
     <span class="tf-caps tf-cap__label">Agents</span>
@@ -47,7 +48,7 @@
 
   <div class="tf-attn-wrap" data-unless="empty">
     <button class="tf-attn" type="button" aria-haspopup="true" aria-expanded="false" data-toggle="attn-pop">
-      <i class="tf-attn__mark" aria-hidden="true"></i><span class="tf-attn__num" data-unless="restored">4</span><span class="tf-attn__num" data-when="restored">5</span> need you
+      <i class="tf-attn__mark" aria-hidden="true"></i><span class="tf-attn__num" data-unless="restored">4</span><span class="tf-attn__num" data-when="restored">5</span> <span class="tf-topbar__word">need you</span>
     </button>
     <div class="tf-pop tf-attn-pop" id="attn-pop" hidden>
       <div class="tf-pop__head"><span class="tf-caps">Waiting on you · oldest first</span><span><span class="tf-kbd">N</span> next</span></div>
@@ -75,7 +76,7 @@
   </div>
   <button class="tf-attn is-clear" type="button" data-when="empty"><i class="tf-attn__mark" aria-hidden="true"></i>All clear</button>
 
-  <button class="tf-btn tf-btn--chrome" type="button" data-open="dialog-add"><i class="tf-icon tf-icon--plus"></i>Add work <span class="tf-kbd" style="background:rgb(11 15 21 / .14);border-color:rgb(11 15 21 / .3);color:inherit">A</span></button>
+  <button class="tf-btn tf-btn--chrome" type="button" data-open="dialog-add"><i class="tf-icon tf-icon--plus"></i><span class="tf-topbar__word">Add work</span> <span class="tf-kbd" style="background:rgb(11 15 21 / .14);border-color:rgb(11 15 21 / .3);color:inherit">A</span></button>
 </header>
 
 <!-- ═══ Banner slot: only when something is true of the whole app ═══ -->

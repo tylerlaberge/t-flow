@@ -20,9 +20,14 @@ export const TopBar = observer(function TopBar() {
         </span>
       )}
       {trust.isPutOff && (
-        <button className="tf-btn tf-btn--sm" type="button" onClick={trust.askAgain}>
+        <button
+          className="tf-btn tf-btn--sm"
+          type="button"
+          title="Not trusted yet"
+          onClick={trust.askAgain}
+        >
           <Icon name="lock" size="sm" />
-          Not trusted yet
+          <span className="tf-topbar__aside">Not trusted yet</span>
         </button>
       )}
       <nav className="tf-nav tf-tabs" aria-label="Views">
@@ -53,7 +58,8 @@ export const TopBar = observer(function TopBar() {
         onClick={addWork.open}
       >
         <Icon name="plus" />
-        Add work <span className="tf-kbd tf-kbd--on-plate">A</span>
+        <span className="tf-topbar__word">Add work</span>{' '}
+        <span className="tf-kbd tf-kbd--on-plate">A</span>
       </button>
     </header>
   );

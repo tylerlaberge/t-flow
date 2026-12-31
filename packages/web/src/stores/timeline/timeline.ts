@@ -31,6 +31,9 @@ export interface TimelineStage {
 /** From how many stages on a timeline is drawn smaller, to fit a row. */
 const DENSE_FROM = 7;
 
+/** The least width of a step, in pixels, under which its name runs into the one beside it. */
+const NAMED_FROM = 60;
+
 /**
  * A flow drawn as a rail of stages, each a run of steps. It is built from a flow alone, or from
  * a piece of work and its progress: never from what a stage is called or how many there are.
@@ -46,6 +49,12 @@ export class Timeline {
 
   get isDense(): boolean {
     return this.stages.length >= DENSE_FROM;
+  }
+
+  /** Whether every step can be named in a large timeline that is this many pixels wide. */
+  hasRoomForNames(width: number): boolean {
+    const steps = this.stages.reduce((count, stage) => count + stage.nodes.length, 0);
+    return width >= steps * NAMED_FROM;
   }
 
   /** The columns of a row's timeline: equal shares, and room for the current stage's whole name. */

@@ -10,12 +10,14 @@ interface TimelineStageViewProps {
   stage: TimelineStage;
   isLarge: boolean;
   headingLevel: StageHeadingLevel;
+  onJump?: (() => void) | undefined;
 }
 
 const classes = (...names: (string | false)[]) => names.filter(Boolean).join(' ');
 
 /** One stage of a timeline: its name over its steps. */
-export function TimelineStageView({ stage, isLarge, headingLevel }: TimelineStageViewProps) {
+export function TimelineStageView(props: TimelineStageViewProps) {
+  const { stage, isLarge, headingLevel, onJump } = props;
   const Heading = HEADINGS[headingLevel];
   return (
     <li className={classes('tf-stage', stage.isDone && 'is-done', stage.isCurrent && 'is-current')}>
@@ -24,7 +26,7 @@ export function TimelineStageView({ stage, isLarge, headingLevel }: TimelineStag
       </Heading>
       <ol className="tf-stage__steps">
         {stage.nodes.map((node) => (
-          <TimelineStep key={node.key} node={node} isLarge={isLarge} />
+          <TimelineStep key={node.key} node={node} isLarge={isLarge} onJump={onJump} />
         ))}
       </ol>
     </li>
@@ -32,7 +34,12 @@ export function TimelineStageView({ stage, isLarge, headingLevel }: TimelineStag
 }
 
 /** One step: its node, and on a large timeline its name and how long it took. */
-function TimelineStep({ node, isLarge }: { node: TimelineNode; isLarge: boolean }) {
+function TimelineStep(props: {
+  node: TimelineNode;
+  isLarge: boolean;
+  onJump?: (() => void) | undefined;
+}) {
+  const { node, isLarge, onJump } = props;
   const className = classes(
     'tf-step',
     node.inReturn && 'in-return',
@@ -40,12 +47,13 @@ function TimelineStep({ node, isLarge }: { node: TimelineNode; isLarge: boolean 
     node.endsReturn && 'is-return-end',
   );
   return (
-    <li className={className}>
+    // Where there is no room for the names under the marks, a pointer that rests on one is told it.
+    <li className={className} title={isLarge ? node.name : undefined}>
       <StepNode doer={node.doer} stateClass={node.stateClass} name={node.name} />
       {node.startsReturn && <i className="tf-return" aria-hidden="true" />}
       {isLarge &&
         (node.href ? (
-          <a className="tf-step__name" href={node.href}>
+          <a className="tf-step__name" href={node.href} onClick={onJump}>
             {node.stepName}
           </a>
         ) : (

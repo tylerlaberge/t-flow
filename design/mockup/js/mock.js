@@ -22,17 +22,33 @@
   }
 
   // ── Tabs: a [data-tabs] group, [data-tab] buttons, [data-panel] panels ───────────────────
-  const selectTab = (group, name) => {
-    for (const tab of $$('[data-tab]', group)) tab.setAttribute('aria-selected', String(tab.dataset.tab === name));
-    for (const panel of $$('[data-panel]', group)) panel.hidden = panel.dataset.panel !== name;
-    // The side pane is wide for reading (a handoff, attachments) and narrow otherwise.
+  // Under 960 wide there is room for one pane, and the Session is the first of the tabs beside it.
+  const onePane = matchMedia('(max-width: 959px)');
+  const drawTabs = (group) => {
+    const { side, front } = group.dataset;
     const panes = group.closest('.tf-panes');
-    if (panes) panes.classList.toggle('is-reading', ['handoff', 'attachments'].includes(name));
+    const picked = onePane.matches && front === 'session' ? 'session' : side;
+    for (const tab of $$('[data-tab]', group)) tab.setAttribute('aria-selected', String(tab.dataset.tab === picked));
+    for (const panel of $$('[data-panel]', group)) panel.hidden = panel.dataset.panel !== side;
+    if (!panes) return;
+    // The side pane is wide for reading (a handoff, attachments) and narrow otherwise.
+    panes.classList.toggle('is-reading', ['handoff', 'attachments'].includes(side));
+    if (onePane.matches) panes.dataset.front = front;
+    else delete panes.dataset.front;
+  };
+  const selectTab = (group, name) => {
+    if (name !== 'session') group.dataset.side = name;
+    group.dataset.front = name === 'session' ? 'session' : 'side';
+    drawTabs(group);
   };
   for (const group of $$('[data-tabs]')) {
     const wanted = params.get('tab');
-    const first = $$('[data-tab]', group).find((t) => t.dataset.tab === wanted) ?? $$('[data-tab][aria-selected="true"]', group)[0];
-    if (first) selectTab(group, first.dataset.tab);
+    const first = $$('[data-tab][aria-selected="true"]', group)[0];
+    group.dataset.side = first?.dataset.tab ?? '';
+    // What waits on the human is in front, or else the agent.
+    const inFront = $$('[data-tab]', group).some((t) => t.dataset.tab === wanted) ? wanted : first?.matches('.is-you') ? first.dataset.tab : 'session';
+    selectTab(group, inFront);
+    onePane.addEventListener('change', () => drawTabs(group));
     group.addEventListener('click', (event) => {
       const tab = event.target.closest('[data-tab]');
       if (tab && group.contains(tab)) selectTab(group, tab.dataset.tab);
@@ -46,7 +62,7 @@
   });
 
   // A row whose timeline cannot fit beside its text gives the timeline a line of its own.
-  // The app does the same: it is the one place the layout measures.
+  // The app does the same: this and the marks of a header are the two places where the layout measures.
   const fitRows = () => {
     for (const row of $$('.tf-row')) {
       row.classList.remove('tf-row--stacked');
@@ -57,6 +73,18 @@
   fitRows();
   addEventListener('resize', fitRows);
   document.fonts?.ready.then(fitRows);
+
+  // The timeline over a piece of work shows its marks alone where the names of its steps have no room.
+  const fitMarks = () => {
+    const isSmall = matchMedia('(max-width: 719px), (max-height: 599px)').matches;
+    for (const head of $$('.tf-whead')) {
+      const { paddingLeft, paddingRight } = getComputedStyle(head);
+      const width = head.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
+      head.classList.toggle('has-marks', isSmall || width < $$('.tf-step', head).length * 60);
+    }
+  };
+  fitMarks();
+  addEventListener('resize', fitMarks);
 
   // The session follows its newest line.
   for (const log of $$('[data-follow]')) log.scrollTop = log.scrollHeight;

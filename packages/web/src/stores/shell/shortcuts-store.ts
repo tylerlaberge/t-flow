@@ -128,8 +128,14 @@ export class ShortcutsStore {
       this.stores.addFlow.goOn();
       return true;
     }
-    if (this.dialogIsOpen) return false;
-    return this.work?.gate.commandEnter() ?? false;
+    const work = this.work;
+    if (!work || this.dialogIsOpen) return false;
+    // Where there is one pane, the first press brings a decision that is behind another tab into view.
+    if (work.gate.isOpen && work.pane.hides('handoff')) {
+      work.pane.pickTab('handoff');
+      return true;
+    }
+    return work.gate.commandEnter();
   }
 
   private plainKey(key: string): boolean {
@@ -157,14 +163,14 @@ export class ShortcutsStore {
     }
   }
 
-  /** A number answers the agent's open question, or else picks a tab of the open work. */
+  /** A number answers the agent's question while that can be seen, or else picks a tab of the open work. */
   private digit(key: string): boolean {
     const work = this.work;
     const place = Number(key);
     if (!work || !Number.isInteger(place) || place < 1) return false;
     const options = work.reading?.work.question?.options ?? [];
     const option = options[place - 1];
-    if (options.length > 0) {
+    if (options.length > 0 && !work.pane.hides('session')) {
       if (option) void work.answer(option.label);
       return option !== undefined;
     }

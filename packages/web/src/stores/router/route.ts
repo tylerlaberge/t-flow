@@ -1,5 +1,10 @@
-/** The tabs of the side pane of a piece of work, in the order they are drawn. */
-export const WORK_TABS = ['handoff', 'attachments', 'details', 'history'] as const;
+/** The tabs of the pane beside the session of a piece of work, in the order they are drawn. */
+export const SIDE_TABS = ['handoff', 'attachments', 'details', 'history'] as const;
+
+export type SideTab = (typeof SIDE_TABS)[number];
+
+/** All of its tabs, where the window has room for one pane: the session is then a tab as well. */
+export const WORK_TABS = ['session', ...SIDE_TABS] as const;
 
 export type WorkTab = (typeof WORK_TABS)[number];
 

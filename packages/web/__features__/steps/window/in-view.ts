@@ -11,6 +11,15 @@ export async function expectWhollyInView(part: Locator, where?: string): Promise
     .toBe(false);
 }
 
+/** All of it is in the window, with nothing over it, and nobody scrolled for it. */
+export async function isWhollyInView(part: Locator): Promise<boolean> {
+  if (!(await part.isVisible()) || (await part.evaluate(isCovered))) return false;
+  return part.evaluate((one) => {
+    const { left, top, right, bottom } = one.getBoundingClientRect();
+    return left >= 0 && top >= 0 && right <= innerWidth + 0.5 && bottom <= innerHeight + 0.5;
+  });
+}
+
 /**
  * Whether something else lies over the middle of it or of one of its edges. Its corners do not count, since
  * this design cuts some off. Runs in the page.
