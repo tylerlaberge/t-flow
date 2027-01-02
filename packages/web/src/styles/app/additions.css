@@ -44,24 +44,29 @@
   text-decoration-color: var(--tf-line-3);
   text-underline-offset: 3px;
 }
-/* With the model on it, this line can hold more than fits: it takes a second line, so that no name
-   on it is cut to a letter. */
-.tf-row__meta--wraps {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
 /* The whole row opens the work, and what is more to follow or to point at in it lies above that. */
+.tf-row .tf-flowmark,
 .tf-row .tf-links a,
 .tf-row__more,
 .tf-row--done .tf-row__now .tf-ref {
   position: relative;
   z-index: 1;
 }
-/* Where a finished piece of work is, and its links: there is no room for them by the title. */
-.tf-row--done .tf-row__now {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+/* Pressed, the flow opens the work too. */
+.tf-row .tf-flowmark {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Where a finished piece of work is, and its links, stand after its flow: there is no room for them by the title.
+   To keep them on one line the owner of the repository gives way. It is no wider than the repository's own name
+   until there is room: where the links go on on the next line all the same, it gives up nothing for them. */
+@media (min-width: 1200px) {
+  .tf-row--done .tf-row__now > .tf-row__repository {
+    flex: 1 1 0;
+    min-width: min-content;
+    max-width: max-content;
+  }
 }
 /* What a piece of work is linked to, side by side. */
 .tf-links {
@@ -927,16 +932,23 @@
   gap: 8px;
   align-items: start;
 }
-/* The repository a row's work is in. */
-.tf-row__repository {
-  max-width: 24ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* The repository a row's work is in: its own name, and before that as much of its owner as there is room for, which
+   is a letter and the dots at the least. It may have no owner. */
+.tf-row__repository-label {
+  display: grid;
+  grid-template-columns: minmax(2ch, max-content) min-content;
+  max-width: 21ch;
 }
-.tf-row__repository > span {
+.tf-row__repository-label:not(:has(> :nth-child(2))) {
+  grid-template-columns: min-content;
+}
+.tf-row__repository-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tf-row__repository-label > :last-child {
+  max-width: 19ch;
 }
 .tf-whead__hold {
   display: flex;

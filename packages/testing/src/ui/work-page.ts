@@ -37,6 +37,11 @@ export class WorkPage {
     return this.header.getByText(name, { exact: true });
   }
 
+  /** The name of the flow the work follows, with its icon. Pointed at, it says so: "Follows the flow Quick fix". */
+  get flow(): Locator {
+    return this.header.getByTitle(/^Follow(s|ed) the flow /);
+  }
+
   /** What the work is linked to: what it came from, then what its agent handed over. */
   get links(): Locator {
     return this.header.getByRole('list', { name: 'Links' }).getByRole('link');

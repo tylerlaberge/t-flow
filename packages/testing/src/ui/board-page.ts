@@ -75,6 +75,11 @@ export class BoardRow {
     return this.row.getByText(name, { exact: true });
   }
 
+  /** The name of the flow its work follows, with its icon. Pointed at, it says so: "Follows the flow Quick fix". */
+  get flow(): Locator {
+    return this.row.getByTitle(/^Follow(s|ed) the flow /);
+  }
+
   /** The name of the repository its work is in. */
   get repository(): Locator {
     return this.row.getByTitle(/^Works in /);
@@ -184,6 +189,11 @@ export class BoardPage {
   /** The line that opens the folded Done section. */
   get showDone(): Locator {
     return this.section('Done today').getByRole('button', { name: /Done today/ });
+  }
+
+  /** What lists the work that was finished before today as well. It is there when any was. */
+  get showEarlier(): Locator {
+    return this.section('Done today').getByRole('button', { name: 'show all', exact: true });
   }
 
   // A developer who has opened T-Flow in no repository yet
