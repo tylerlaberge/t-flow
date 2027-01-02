@@ -130,7 +130,7 @@ export class Workplaces {
     } catch (error) {
       if (error instanceof Refusal) return { kind: 'lost', why: `${gone(work)} ${error.message}` };
       if (!(error instanceof GitFailure)) throw error;
-      log.error(`The worktree of "${work.title}" could not be made anew.`, error);
+      log.error(`The worktree of "${work.title}" could not be made anew.`, error, work.id);
       return { kind: 'lost', why: `${gone(work)} It could not be made anew: ${error.message}` };
     }
   }

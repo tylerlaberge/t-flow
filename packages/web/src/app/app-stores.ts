@@ -7,6 +7,7 @@ import { AwayNoticesStore } from '../stores/attention/away-notices-store';
 import { TabSignalsStore } from '../stores/attention/tab-signals-store';
 import { BoardStore } from '../stores/board/board-store';
 import { FirstRunStore } from '../stores/board/first-run-store';
+import { ErrorsStore } from '../stores/errors/errors-store';
 import { FlowsStore } from '../stores/flows/flows-store';
 import { FlowsViewStore } from '../stores/flows/flows-view-store';
 import { LinkStore } from '../stores/link/link-store';
@@ -41,6 +42,7 @@ export class AppStores {
   readonly project: ProjectStore;
   readonly trust: TrustStore;
   readonly works: WorksStore;
+  readonly errors: ErrorsStore;
   readonly flows: FlowsStore;
   readonly models: ModelsStore;
   readonly bands: BandsStore;
@@ -73,6 +75,7 @@ export class AppStores {
     this.project = new ProjectStore(api, this);
     this.trust = new TrustStore(api, this);
     this.works = new WorksStore(api, this.link);
+    this.errors = new ErrorsStore(api, memory, clipboard, this);
     this.flows = new FlowsStore(api, this.link);
     this.models = new ModelsStore(api, this.link, this.here);
     this.bands = new BandsStore(this.works, this.time, this.repositories);
@@ -90,6 +93,7 @@ export class AppStores {
     this.shortcuts = new ShortcutsStore(keyboard, clock, {
       trust: this.trust,
       shell: this.shell,
+      errors: this.errors,
       router: this.router,
       attention: this.attention,
       addWork: this.addWork,
@@ -128,6 +132,7 @@ export class AppStores {
       this.here,
       this.project,
       this.works,
+      this.errors,
       this.flows,
       this.models,
       this.tabSignals,

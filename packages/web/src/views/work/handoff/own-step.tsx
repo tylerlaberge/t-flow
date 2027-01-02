@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite';
 import { Icon } from '../../../components/icon/icon';
 import { StepNode } from '../../../components/node/step-node';
 import { TurnTag } from '../../../components/turn/turn-tag';
+import { WhatWentWrong } from '../../../components/went-wrong/what-went-wrong';
 import { useWork } from '../work-context';
 
 /** A step that is the human's alone: the flow's guidance, and one thing to do. */
@@ -28,7 +29,7 @@ export const OwnStep = observer(function OwnStep() {
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a form's frame; this is the footer of the handoff. */}
       <footer className="tf-decide" role="group" aria-label="Your decision">
-        {gate.refusal && <p className="tf-decide__refusal">{gate.refusal}</p>}
+        <WhatWentWrong of={gate.wentWrong} />
         <div className="tf-decide__row">
           <p className="tf-decide__then">
             <b>Mark as done</b> {gate.approveLeads}

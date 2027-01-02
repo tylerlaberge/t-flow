@@ -51,6 +51,11 @@ export function timeOfDayExactly(at: number): string {
   return `${timeOfDay(at)}:${twoDigits(new Date(at).getSeconds())}`;
 }
 
+/** The day something happened, where that was before today: `Fri Jan 01 2027`. `today`: its first moment. */
+export function dayBefore(at: number, today: number): string | null {
+  return at < today ? new Date(at).toDateString() : null;
+}
+
 /** The first moment of the day a time falls on. */
 export function startOfDay(at: number): number {
   const date = new Date(at);

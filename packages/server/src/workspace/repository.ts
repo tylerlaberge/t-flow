@@ -10,6 +10,9 @@ import { onDisk } from './on-disk.js';
 export const NO_REPOSITORY =
   /not a git repository|must be run in a work tree|cannot change to '.*': (No such file|Not a directory)/;
 
+/** What git says, in any version, where nothing was ever committed on the branch that is checked out. */
+const NO_COMMITS = /your current branch '(.+)' does not have any commits yet/;
+
 /** A line git prints that must hold something: a path, a commit. */
 const PrintedLine = z.string().trim().min(1);
 
@@ -166,6 +169,20 @@ export class Repository implements RepositoryPlace {
   /** The commit that is checked out: where the branch of new work starts. */
   async headCommit(): Promise<string> {
     return PrintedLine.parse(await this.git.read('rev-parse', 'HEAD'));
+  }
+
+  /**
+   * The branch that is checked out, where nothing was ever committed on it. `null`: something was, or git
+   * cannot read what. `git rev-parse` fails at both alike, and only `git log` tells them apart.
+   */
+  async branchWithoutCommits(): Promise<string | null> {
+    const asked = await this.git.attempt('log', '--max-count=1', '--format=%H');
+    return NO_COMMITS.exec(asked.stderr)?.[1] ?? null;
+  }
+
+  /** Whether anything was ever committed in it, or fetched, on whichever branch. */
+  async hasCommits(): Promise<boolean> {
+    return (await this.git.read('for-each-ref', '--count=1', '--format=%(refname)')) !== '';
   }
 
   /** The branch that is checked out, or the commit's short name when no branch is. */

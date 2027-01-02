@@ -6,6 +6,8 @@ export class ApiRefusal extends Error {
     message: string,
     /** Each thing wrong with what was sent, when there are several. */
     readonly issues: string[] = [],
+    /** For an error that T-Flow did not foresee: what it said, and where in T-Flow it came from. */
+    readonly details: string | null = null,
   ) {
     super(message);
     this.name = 'ApiRefusal';

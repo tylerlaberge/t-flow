@@ -1,9 +1,9 @@
 import type { Work } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { AttentionStore } from '../attention/attention-store';
 import type { WaitingItem } from '../attention/waiting-item';
+import { WentWrong } from '../errors/went-wrong';
 import type { LinkStore } from '../link/link-store';
 import type { WorkReading } from '../works/work-reading';
 import { type Outcome, placeOf, whatFollows } from './outcome';
@@ -22,8 +22,8 @@ export class GateStore {
   mode: GateMode = 'open';
   note = '';
   isBusy = false;
-  /** Why the server refused the decision, in its words. */
-  refusal: string | null = null;
+  /** Why the decision was not taken. */
+  readonly wentWrong = new WentWrong();
   outcome: Outcome | null = null;
   /** Rises each time the note should take the focus. */
   noteCalls = 0;
@@ -182,15 +182,13 @@ export class GateStore {
       const work = await ask();
       this.decided({ kind, lead, rest: say(work), judged, at: placeOf(work) });
     } catch (error) {
-      this.refused(
-        error instanceof ApiRefusal ? error.message : 'The server could not be reached.',
-      );
+      this.failed(error);
     }
   }
 
   private begin(): void {
     this.isBusy = true;
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 
   private decided(outcome: Outcome): void {
@@ -200,8 +198,8 @@ export class GateStore {
     this.note = '';
   }
 
-  private refused(message: string): void {
+  private failed(error: unknown): void {
     this.isBusy = false;
-    this.refusal = message;
+    this.wentWrong.take(error);
   }
 }

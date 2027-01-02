@@ -59,7 +59,7 @@ export class Restoration {
       try {
         await this.takeUp([work], lost);
       } catch (error) {
-        this.log.error(`"${work.title}" could not be taken up.`, error);
+        this.log.error(`"${work.title}" could not be taken up.`, error, work.id);
       }
     }
   }

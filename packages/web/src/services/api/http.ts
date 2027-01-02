@@ -2,7 +2,7 @@ import type { ErrorCode } from '@t-flow/contract';
 import { ApiRefusal, ServerUnreachable } from './api-refusal';
 
 interface RefusalBody {
-  error: { code: string; message: string; issues?: string[] };
+  error: { code: string; message: string; issues?: string[]; details?: string };
 }
 
 function isRefusalBody(body: unknown): body is RefusalBody {
@@ -86,9 +86,9 @@ export class Http {
     if (!isRefusalBody(body)) {
       return new ApiRefusal(response.status, 'unknown', text || response.statusText);
     }
-    const { code, message, issues } = body.error;
+    const { code, message, issues, details } = body.error;
     if (code === ('no_key' satisfies ErrorCode)) this.noKey();
-    return new ApiRefusal(response.status, code, message, issues);
+    return new ApiRefusal(response.status, code, message, issues, details);
   }
 
   private parse(text: string): unknown {

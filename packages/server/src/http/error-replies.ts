@@ -1,6 +1,7 @@
 import type { ApiErrorBody, ErrorCode } from '@t-flow/contract';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import type { ErrorWords } from '../errors/error-words.js';
 import { Refusal } from '../errors/refusal.js';
 import type { Log } from '../system/log.js';
 
@@ -14,6 +15,7 @@ const STATUS: Record<ErrorCode, number> = {
   claude_unavailable: 502,
   unknown_upload: 400,
   branch_exists: 409,
+  no_commits: 409,
   note_required: 400,
   cannot_go_back: 409,
   not_waiting: 409,
@@ -41,35 +43,61 @@ const STATUS: Record<ErrorCode, number> = {
 /** An error of the web framework's own that blames the request: a body that is not JSON, say. */
 const RequestError = z.object({ statusCode: z.number().min(400).max(499), message: z.string() });
 
+/** Who is answered, and what they asked about. */
+export interface Asker {
+  /**
+   * What tells them of an error that T-Flow did not foresee. `null`: they are not told why, since they did
+   * not show T-Flow's key. An agent's shell may ask for a turn without it.
+   */
+  words: ErrorWords | null;
+  /** The id of the work that they asked about. `undefined`: it was about none. */
+  work: string | undefined;
+}
+
+/** Whoever asked in a way that leads to no route, so that nothing is known of them. */
+const STRANGER: Asker = { words: null, work: undefined };
+
 /** The one place an error becomes an answer: a refusal with its status, anything else a 500. */
 export class ErrorReplies {
   constructor(private readonly log: Log) {}
 
-  register(app: FastifyInstance): void {
-    app.setErrorHandler((error, _request, reply) => this.answer(error, reply));
+  register(app: FastifyInstance, askerOf: (request: FastifyRequest) => Asker): void {
+    app.setErrorHandler((error, request, reply) => this.answer(error, reply, askerOf(request)));
   }
 
-  answer(error: unknown, reply: FastifyReply): FastifyReply {
-    const refusal = this.refusalOf(error);
-    return reply.status(STATUS[refusal.code]).send(this.bodyOf(refusal));
+  answer(error: unknown, reply: FastifyReply, asker = STRANGER): FastifyReply {
+    const refusal = this.refusalOf(error, asker);
+    return reply.status(STATUS[refusal.code]).send(this.bodyOf(refusal, asker));
   }
 
   /** The answer to an address the API does not have. */
   notFound(address: string): { status: number; body: ApiErrorBody } {
     const refusal = new Refusal('not_found', `T-Flow's API has nothing at ${address}.`);
-    return { status: STATUS[refusal.code], body: this.bodyOf(refusal) };
+    return { status: STATUS[refusal.code], body: this.bodyOf(refusal, STRANGER) };
   }
 
-  private refusalOf(error: unknown): Refusal {
-    if (error instanceof Refusal) return error;
+  private refusalOf(error: unknown, { words, work }: Asker): Refusal {
+    if (error instanceof Refusal) {
+      const { code, message, issues, cause } = error;
+      if (cause === undefined || words === null) return error;
+      // It repeats what the error behind it says.
+      return new Refusal(code, words.sentence(message), issues, { cause });
+    }
     const blamesRequest = RequestError.safeParse(error);
     if (blamesRequest.success) return new Refusal('invalid_input', blamesRequest.data.message);
-    this.log.error('T-Flow failed to answer a request.', error);
-    return new Refusal('internal_error', 'T-Flow failed to do this. Its terminal says why.');
+    this.log.error('T-Flow failed to answer a request.', error, work);
+    const why = words?.cause(error);
+    const message = why
+      ? `T-Flow failed to do this: ${why}`
+      : 'T-Flow failed to do this. The app says why, under Errors.';
+    return new Refusal('internal_error', message, [], { cause: error });
   }
 
-  private bodyOf(refusal: Refusal): ApiErrorBody {
+  private bodyOf(refusal: Refusal, { words }: Asker): ApiErrorBody {
     const { code, message, issues } = refusal;
-    return { error: issues.length > 0 ? { code, message, issues } : { code, message } };
+    const details = words?.details(refusal.cause);
+    return {
+      error: { code, message, ...(issues.length > 0 && { issues }), ...(details && { details }) },
+    };
   }
 }

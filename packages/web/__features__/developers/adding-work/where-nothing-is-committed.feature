@@ -22,7 +22,8 @@ Feature: The Add work form says that the repository has no commits yet, and keep
     And the box "Describe the work" of the form says "Say hello"
     And the box "Anything to add for the agent (optional)" of the form says "In English."
     And the form lists these files:
-      | vitest-dlq.log |
+      | file           | size  |
+      | vitest-dlq.log | 121 B |
 
   Scenario: After a first commit the same form starts the work
     Given the human described the work as "Say hello"

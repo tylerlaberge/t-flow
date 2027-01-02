@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
 import { Modal } from '../../components/dialog/modal';
 import { Icon } from '../../components/icon/icon';
+import { WhatWentWrong } from '../../components/went-wrong/what-went-wrong';
 import { BroughtList } from './brought-list';
 
 /** What a click outside the question does where it cannot be left for later: nothing. */
@@ -44,11 +45,7 @@ export const TrustDialog = observer(function TrustDialog() {
           </div>
           {trust.mayBe && <MayBeKnown known={trust.mayBe} />}
           <BroughtList />
-          {trust.refusal && (
-            <p className="tf-add__refusal" role="alert">
-              {trust.refusal}
-            </p>
-          )}
+          <WhatWentWrong of={trust.wentWrong} />
         </div>
         <div className="tf-dialog__foot">
           {trust.canPutOff ? (

@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { useEffect, useId, useRef } from 'react';
 import { Icon } from '../../../components/icon/icon';
+import { WhatWentWrong } from '../../../components/went-wrong/what-went-wrong';
 import { useWork } from '../work-context';
 
 /**
@@ -41,7 +42,7 @@ export const Decision = observer(function Decision() {
           new cycle.
         </p>
       )}
-      {gate.refusal && <p className="tf-decide__refusal">{gate.refusal}</p>}
+      <WhatWentWrong of={gate.wentWrong} />
       <div className="tf-decide__row">
         {!asksForNote && (
           <p className="tf-decide__then" role="note">

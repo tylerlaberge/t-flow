@@ -117,6 +117,9 @@ And so on, through every stage of the flow. Along the way:
 - **Nothing is lost when T-Flow stops.** Everything is saved in `~/.t-flow`. After a stop or a
   power cut, the next start puts every piece of work back where it was. Work whose agent was in the
   middle of a command waits for you to resume it.
+- **When something goes wrong, the app says why**, where you asked for it. The bar along the bottom
+  counts T-Flow's own errors, such as `2 errors`. Click it to read them, newest first, and to copy
+  their details. T-Flow keeps them until it stops.
 
 ### Links
 
@@ -143,6 +146,8 @@ repository, where its branch and its worktree are made.
 
 - **Add a repository** by typing "enter flow state" in it, or with *Add a repository…* in the Add
   work form. T-Flow asks whether you [trust it](#trust) before anything runs there.
+- **It needs a first commit**, since an agent's branch starts from the commit that is checked out.
+  Until there is one, the Add work form says so and keeps what you typed.
 - **The Add work form picks the repository.** A GitHub or GitLab link picks the repository it
   belongs to, found by its git remotes. Other work goes to the repository you opened T-Flow in. You
   can always pick another. When the form cannot tell, as when a link's repository is not on the

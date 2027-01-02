@@ -1,3 +1,4 @@
+import type { ServerError } from '../errors/server-error.js';
 import type { Flows } from '../flows/flow.js';
 import type { Project } from '../project/project.js';
 import type { KnownRepository } from '../project/repository.js';
@@ -18,6 +19,8 @@ export type SessionChange =
  *   repository: with several on the board, the parts of a repository are `null`.
  * - `flows`: the flows file was saved.
  * - `repositories`: one was opened, was trusted, went away or came back. This is all of them.
+ * - `server-error`: something went wrong in T-Flow. It is not called `error`, which is what a browser calls
+ *   it when the stream itself breaks off.
  */
 export type ServerEvent = { id: string } & (
   | { type: 'work'; data: Work }
@@ -26,6 +29,7 @@ export type ServerEvent = { id: string } & (
   | { type: 'project'; data: Project }
   | { type: 'flows'; data: Flows }
   | { type: 'repositories'; data: { repositories: KnownRepository[] } }
+  | { type: 'server-error'; data: ServerError }
 );
 
 export type ServerEventType = ServerEvent['type'];

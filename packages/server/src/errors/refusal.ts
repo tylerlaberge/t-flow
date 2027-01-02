@@ -10,8 +10,10 @@ export class Refusal extends Error {
     message: string,
     /** Each thing wrong with the input, when there are several. */
     readonly issues: string[] = [],
+    /** `cause`: the error behind it, where T-Flow did not foresee that one. */
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'Refusal';
   }
 }

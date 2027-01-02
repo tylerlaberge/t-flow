@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'claude_unavailable'
   | 'unknown_upload'
   | 'branch_exists'
+  | 'no_commits'
   | 'note_required'
   | 'cannot_go_back'
   | 'not_waiting'
@@ -38,5 +39,10 @@ export interface ApiErrorBody {
     message: string;
     /** Each thing wrong with the input, when there are several. */
     issues?: string[];
+    /**
+     * For an error that T-Flow did not foresee: what it said, and where in T-Flow it came from. Only who shows
+     * T-Flow's key is told.
+     */
+    details?: string;
   };
 }

@@ -6,6 +6,7 @@ import type { AddRepositoryStore } from '../add-repository/add-repository-store'
 import type { AddWorkStore } from '../add-work/add-work-store';
 import type { AttentionStore } from '../attention/attention-store';
 import type { BoardStore } from '../board/board-store';
+import type { ErrorsStore } from '../errors/errors-store';
 import type { RouterStore } from '../router/router-store';
 import type { TrustStore } from '../trust/trust-store';
 import type { WorkStore } from '../work/work-store';
@@ -40,6 +41,7 @@ const GO_WAITS = 1500;
 interface ShortcutStores {
   trust: Pick<TrustStore, 'isAsked'>;
   shell: Pick<ShellStore, 'keysAreOpen' | 'openKeys' | 'closeKeys'>;
+  errors: Pick<ErrorsStore, 'isOpen' | 'close'>;
   router: Pick<RouterStore, 'route' | 'show'>;
   attention: Pick<AttentionStore, 'listIsOpen' | 'closeList' | 'openNext'>;
   addWork: Pick<AddWorkStore, 'isOpen' | 'open' | 'close' | 'start'>;
@@ -93,18 +95,20 @@ export class ShortcutsStore {
   }
 
   private get dialogIsOpen(): boolean {
-    const { shell, addWork, addRepository, addFlow } = this.stores;
-    if (shell.keysAreOpen || addWork.isOpen || addRepository.isOpen || addFlow.isOpen) return true;
+    const { shell, errors, addWork, addRepository, addFlow } = this.stores;
+    if (shell.keysAreOpen || errors.isOpen) return true;
+    if (addWork.isOpen || addRepository.isOpen || addFlow.isOpen) return true;
     return this.work?.discard.isAsking ?? false;
   }
 
   /** Escape shuts whatever is open, innermost first. With nothing open it interrupts the agent. */
   private escape(): boolean {
-    const { shell, addWork, addRepository, addFlow, attention } = this.stores;
+    const { shell, errors, addWork, addRepository, addFlow, attention } = this.stores;
     const work = this.work;
     if (work?.discard.isAsking) work.discard.keep();
     else if (work?.discard.menuIsOpen) work.discard.closeMenu();
     else if (shell.keysAreOpen) shell.closeKeys();
+    else if (errors.isOpen) errors.close();
     else if (addRepository.isOpen) addRepository.close();
     else if (addWork.isOpen) addWork.close();
     else if (addFlow.isOpen) addFlow.close();

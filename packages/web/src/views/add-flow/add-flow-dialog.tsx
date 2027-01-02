@@ -4,6 +4,7 @@ import { useStores } from '../../app/app-context';
 import { Modal } from '../../components/dialog/modal';
 import { Icon } from '../../components/icon/icon';
 import { StepNode } from '../../components/node/step-node';
+import { WhatWentWrong } from '../../components/went-wrong/what-went-wrong';
 import { DescribeFlow } from './describe-flow';
 import { DraftedFlow } from './drafted-flow';
 import { useFocusWithin } from './use-focus-within';
@@ -21,7 +22,7 @@ export const AddFlowDialog = observer(function AddFlowDialog() {
 
 const AddFlowForm = observer(function AddFlowForm() {
   const { addFlow } = useStores();
-  const { drawing, isWriting, problem } = addFlow;
+  const { drawing, isWriting, wentWrong } = addFlow;
   const form = useRef<HTMLFormElement>(null);
   useFocusWithin(form);
 
@@ -57,18 +58,7 @@ const AddFlowForm = observer(function AddFlowForm() {
       </header>
       <div className="tf-dialog__body">
         {drawing ? <DraftedFlow drawing={drawing} /> : <DescribeFlow />}
-        {problem && (
-          <div className="tf-add__refusal tf-addflow__problem" role="alert">
-            <p>{problem.message}</p>
-            {problem.issues.length > 0 && (
-              <ul>
-                {problem.issues.map((issue) => (
-                  <li key={issue}>{issue}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <WhatWentWrong of={wentWrong} />
       </div>
       <footer className="tf-dialog__foot">
         <p className="tf-dialog__foot-note" role="status">

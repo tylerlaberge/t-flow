@@ -374,7 +374,11 @@ export class ClaudeAgent extends AgentSession {
       await tell();
     } catch (error) {
       if (error instanceof Refusal) return;
-      this.machine.log.error('T-Flow could not take in what a Claude agent reported.', error);
+      this.machine.log.error(
+        'T-Flow could not take in what a Claude agent reported.',
+        error,
+        this.assignment.work,
+      );
     }
   }
 }
