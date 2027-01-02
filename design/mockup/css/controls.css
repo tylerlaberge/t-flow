@@ -85,6 +85,17 @@ a.tf-ref:hover, button.tf-ref:hover { color: var(--tf-fg-0); text-decoration: un
 .tf-ref--chip { height: 22px; padding: 0 8px; background: var(--tf-bg-2); border: 1px solid var(--tf-line-2); border-radius: var(--tf-radius-1); }
 a.tf-ref--chip:hover, button.tf-ref--chip:hover { text-decoration: none; border-color: var(--tf-line-3); background: var(--tf-bg-3); }
 
+/* ── Flow: which flow a piece of work follows, on a row and in the head of its page ──
+   One neutral plate everywhere. It has no color, since color says whose turn it is. It is filled where a link is
+   outlined, and in sentence case where a tag is in capitals. A name too long for one line goes on on the next. */
+.tf-flowmark {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; min-height: 18px; padding: 1px 7px 1px 5px;
+  font: 500 var(--tf-text-sm) / 16px var(--tf-font-sans); color: var(--tf-fg-0); white-space: normal; overflow-wrap: anywhere;
+  background: var(--tf-bg-4); border-radius: var(--tf-radius-1);
+}
+.tf-flowmark > .tf-icon { --tf-icon-size: 12px; color: var(--tf-chrome); }
+.tf-flowmark__name { min-width: 0; }
+
 .tf-stat { font: 500 var(--tf-text-xs) / 1 var(--tf-font-mono); white-space: nowrap; }
 .tf-stat__add { color: var(--tf-ok); }
 .tf-stat__del { color: var(--tf-fail); }

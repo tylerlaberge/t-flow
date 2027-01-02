@@ -44,24 +44,29 @@
   text-decoration-color: var(--tf-line-3);
   text-underline-offset: 3px;
 }
-/* With the model on it, this line can hold more than fits: it takes a second line, so that no name
-   on it is cut to a letter. */
-.tf-row__meta--wraps {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
 /* The whole row opens the work, and what is more to follow or to point at in it lies above that. */
+.tf-row .tf-flowmark,
 .tf-row .tf-links a,
 .tf-row__more,
 .tf-row--done .tf-row__now .tf-ref {
   position: relative;
   z-index: 1;
 }
-/* Where a finished piece of work is, and its links: there is no room for them by the title. */
-.tf-row--done .tf-row__now {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+/* Pressed, the flow opens the work too. */
+.tf-row .tf-flowmark {
+  cursor: pointer;
+}
+/* Where a finished piece of work is, and its links, stand after its flow: there is no room for them by the title.
+   The repository gives way first, and all of it that can: a fraction of a pixel less would have the links wrap.
+   Links that are still too long then go on on the next line. */
+@media (min-width: 1200px) {
+  .tf-row--done .tf-row__now > .tf-row__repository {
+    flex: 0 1000000 auto;
+    min-width: 8ch;
+  }
+  .tf-row--done .tf-row__now > .tf-links {
+    flex: 0 1 auto;
+  }
 }
 /* What a piece of work is linked to, side by side. */
 .tf-links {

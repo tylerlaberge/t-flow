@@ -49,6 +49,7 @@
 .tf-whead__actions { display: flex; gap: 6px; flex: none; }
 .tf-whead__refs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex: 1 0 100%; order: 3; min-width: 0; }
 .tf-whead__refs .tf-clock { font-size: var(--tf-text-xs); color: var(--tf-fg-2); }
+.tf-whead__refs .tf-flowmark { min-height: 22px; padding: 3px 9px 3px 7px; }
 .tf-whead__sep { width: 1px; height: 14px; background: var(--tf-line-2); margin: 0 2px; }
 
 /* ── Now: the step in hand, and the agent's own list for it ───────────────── */

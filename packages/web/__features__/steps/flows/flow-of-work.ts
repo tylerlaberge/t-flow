@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // What says which flow a piece of work follows: on a row of the board, and in the head of its page.
 
@@ -14,6 +14,14 @@ export async function saysWhenPointedAt(flow: Locator, words: string): Promise<v
 export async function press(flow: Locator): Promise<void> {
   await expect(flow).toBeVisible();
   await flow.click(A_MOMENT);
+}
+
+/** With the key held that opens a link in another tab: ⌘ on a Mac, Ctrl elsewhere. Answers that tab. */
+export async function pressForAnotherTab(flow: Locator): Promise<Page> {
+  await expect(flow).toBeVisible();
+  const opened = flow.page().context().waitForEvent('page', A_MOMENT);
+  await flow.click({ ...A_MOMENT, modifiers: ['ControlOrMeta'] });
+  return opened;
 }
 
 /** All that a screen reader has of it, in its order: what the icon stands for, and then the name. */

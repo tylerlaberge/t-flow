@@ -72,6 +72,10 @@ Feature: Every row of the board says which flow its work follows
       When the human presses the flow on the row "Bump Node to 22"
       Then the page of the work is open
 
+    Scenario: Pressed with ⌘ or Ctrl held it opens the work in another tab, as the title does
+      When the human presses the flow on the row "Bump Node to 22", with ⌘ or Ctrl held
+      Then the page of the work is open in another tab, and the board is still open in this one
+
   Rule: It is the flow that the work was started with, whatever becomes of that in the flows file
 
     Background:
@@ -153,6 +157,59 @@ Feature: Every row of the board says which flow its work follows
       And all of the row "Rate-limit the events API" is on one line
       And under "Done today", each of these rows shows its repository, and no words on it are drawn over what stands beside them:
         | Rate-limit the events API |
+
+      Examples:
+        | width |
+        | 1200  |
+        | 1280  |
+        | 1440  |
+
+    Scenario Outline: Links with long names are drawn over nothing in a window <width> wide
+      Given a window that is <width> wide and 900 high
+      And work whose agent is on the step "Run the code-review agent"
+      And its agent handed over "Reviewed", with these links:
+        | label                                       | link                                |
+        | How the events API is held to its limit     | https://docs.example.com/limits     |
+        | What each plan may ask of it in one hour    | https://docs.example.com/plans      |
+        | The load profile of the night of 12 January | https://docs.example.com/load/01-12 |
+        | The checklist for the release               | https://docs.example.com/release    |
+      And the rest of the work was done
+      And the human is on the board
+      When the human unfolds "Done today"
+      Then under "Done today", each of these rows shows its repository, and no words on it are drawn over what stands beside them:
+        | Rate-limit the events API per API key |
+
+      Examples:
+        | width |
+        | 1200  |
+        | 1440  |
+
+    Scenario Outline: In a window <width> wide too the name of a usual flow is whole
+      Given a window that is <width> wide and 900 high
+      And the work "Encrypt the signing secrets at rest" on the flow "Hardened change"
+      And the work was finished
+      And the human is on the board
+      When the human unfolds "Done today"
+      Then no part of the flow's name is cut off on the row "Encrypt the signing secrets at rest"
+
+      Examples:
+        | width |
+        | 390   |
+        | 720   |
+        | 800   |
+        | 959   |
+        | 1199  |
+
+    Scenario Outline: The smaller timeline keeps its marks apart, on a flow with a stage of three steps, in a window <width> wide
+      Given a window that is <width> wide and 900 high
+      And the work "Encrypt the signing secrets at rest" on the flow "Hardened change"
+      And the work was finished
+      And the work "Move signing secrets to envelope encryption" on the flow "Hardened change"
+      And the human is on the board
+      When the human unfolds "Done today"
+      Then no two of the 12 marks on the timeline of each of these rows lie over one another:
+        | Encrypt the signing secrets at rest         |
+        | Move signing secrets to envelope encryption |
 
       Examples:
         | width |
