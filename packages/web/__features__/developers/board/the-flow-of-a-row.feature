@@ -76,6 +76,14 @@ Feature: Every row of the board says which flow its work follows
       When the human presses the flow on the row "Bump Node to 22", with ⌘ or Ctrl held
       Then the page of the work is open in another tab, and the board is still open in this one
 
+    Scenario: Pressed with the middle button it opens the work in another tab, as the title does
+      When the human presses the flow on the row "Bump Node to 22" with the middle button
+      Then the page of the work is open in another tab, and the board is still open in this one
+
+    Scenario: A pointer that is dragged over it marks no words, as anywhere else on the row
+      When the human drags the pointer over the flow on the row "Bump Node to 22", and has not let go
+      Then no words of the board are marked
+
   Rule: It is the flow that the work was started with, whatever becomes of that in the flows file
 
     Background:
@@ -184,6 +192,28 @@ Feature: Every row of the board says which flow its work follows
         | 1200  |
         | 1440  |
 
+    Scenario Outline: However many links stand beside it, the repository's own name is whole in a window <width> wide
+      Given a window that is <width> wide and 900 high
+      And the work "Encrypt the signing secrets at rest" on the flow "Hardened change"
+      And the work came to the step "Implement"
+      And its agent handed over "Done", with these links:
+        | label              | link                                             |
+        | ticket             | https://acme.atlassian.net/browse/PAY-123        |
+        | pull request       | https://github.com/quietloop/switchyard/pull/391 |
+        | How keys are moved | https://docs.example.com/keys                    |
+      And the rest of the work was done
+      And the human is on the board
+      When the human unfolds "Done today"
+      Then on the row "Encrypt the signing secrets at rest" no part of "switchyard" is cut off in the name of the repository, "quietloop/switchyard"
+      And under "Done today", each of these rows shows its repository, and no words on it are drawn over what stands beside them:
+        | Encrypt the signing secrets at rest |
+
+      Examples:
+        | width |
+        | 1200  |
+        | 1280  |
+        | 1440  |
+
     Scenario Outline: In a window <width> wide too the name of a usual flow is whole
       Given a window that is <width> wide and 900 high
       And the work "Encrypt the signing secrets at rest" on the flow "Hardened change"
@@ -228,3 +258,15 @@ Feature: Every row of the board says which flow its work follows
         | Done today | Hold the events API to a limit | Twelve stages |
       And all 24 steps of that timeline are in view
       And the timeline of the row "Hold the events API to a limit" is under its title, its flow and its repository
+
+  Rule: The row of finished work stays as it was drawn
+
+    Scenario: On a flow so long that its timeline is under the rest, while the clock of other work goes on
+      Given the flow "Twelve stages" of 12 stages, each with a step of the agent's and then a gate
+      And the work "Hold the events API to a limit" on the flow "Twelve stages"
+      And the work was finished
+      And the work "Bump Node to 22" on the flow "Twelve stages"
+      And the human is on the board
+      And the human unfolds "Done today"
+      When the clock of the row "Bump Node to 22" goes on 2 times
+      Then nothing of the row "Hold the events API to a limit" was changed meanwhile

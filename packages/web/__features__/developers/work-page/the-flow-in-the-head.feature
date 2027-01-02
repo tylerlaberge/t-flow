@@ -60,6 +60,21 @@ Feature: The head of the page says which flow the work follows
       Then at each size the flow "Hardened change" in the head of the page is wholly in view
       And at each size no words lie over other words
 
+  Rule: It takes no room from the step in hand where there is some left
+
+    Scenario Outline: In a window <width> wide and only 480 high
+      Given a window that is <width> wide and 480 high
+      And the work "Bump Node to 22" on the flow "Hardened change"
+      And the work came to the step "Run the security-review agent"
+      When the human opens the page of the work
+      Then the head of the page names the step "Security review · Run the security-review agent", with none of it cut off
+
+      Examples:
+        | width |
+        | 1280  |
+        | 1440  |
+        | 1920  |
+
   Rule: A name that is too long for its place can still be read in full
 
     Background:

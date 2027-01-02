@@ -65,7 +65,7 @@ details[open] > summary .tf-section__toggle .tf-icon { transform: rotate(90deg);
 .tf-row__meta > * { flex: none; }
 .tf-row__meta .tf-icon { --tf-icon-size: 11px; vertical-align: -1px; }
 .tf-row__meta > .tf-flowmark { flex: 0 1 auto; }
-.tf-row__meta > .tf-flowmark > .tf-icon { --tf-icon-size: 12px; vertical-align: 0; }
+.tf-row__meta > .tf-flowmark > .tf-icon { --tf-icon-size: 12px; }
 
 .tf-row__step { display: flex; align-items: center; gap: 8px; min-width: 0; font: 500 var(--tf-text-md) / 18px var(--tf-font-sans); color: var(--tf-fg-0); }
 .tf-row__step > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -112,8 +112,6 @@ details[open] > summary .tf-section__toggle .tf-icon { transform: rotate(90deg);
 @media (min-width: 1200px) {
   .tf-row--done:not(.tf-row--stacked) { grid-template-columns: 24px minmax(230px, 1.2fr) minmax(250px, 1.1fr) minmax(330px, 1.95fr) 62px 122px; }
   .tf-row--done .tf-timeline { --tf-node: 12px; --tf-link: 6px; --tf-glyph: 8px; }
-  .tf-row--done .tf-row__now { flex-wrap: nowrap; }
-  .tf-row--done .tf-row__now > * { flex: none; }
   .tf-row--done .tf-flowmark { max-width: 24ch; }
 }
 @media (max-width: 1199px) {

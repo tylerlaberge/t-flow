@@ -24,6 +24,26 @@ export async function pressForAnotherTab(flow: Locator): Promise<Page> {
   return opened;
 }
 
+/** With the middle button, which opens a link in another tab. Answers that tab. */
+export async function pressInTheMiddle(flow: Locator): Promise<Page> {
+  await expect(flow).toBeVisible();
+  const opened = flow.page().context().waitForEvent('page', A_MOMENT);
+  await flow.click({ ...A_MOMENT, button: 'middle' });
+  return opened;
+}
+
+/** From one end of its name to the other, with the button held down and not let go. */
+export async function dragOver(flow: Locator): Promise<void> {
+  await flow.hover(A_MOMENT);
+  const box = await flow.boundingBox();
+  if (box === null) throw new Error('The flow is not drawn.');
+  const { mouse } = flow.page();
+  const middle = box.y + box.height / 2;
+  await mouse.move(box.x + 2, middle);
+  await mouse.down();
+  await mouse.move(box.x + box.width - 2, middle, { steps: 5 });
+}
+
 /** All that a screen reader has of it, in its order: what the icon stands for, and then the name. */
 export async function isReadAs(flow: Locator, icon: string, name: string): Promise<void> {
   await expect(flow).toBeVisible();
@@ -36,13 +56,29 @@ export async function isAllThere(flow: Locator): Promise<void> {
   expect(await flow.evaluate(cutOff)).toEqual([]);
 }
 
-/** The lines of its words that are cut off at a side, by itself or by what it is in. Runs in the page. */
-function cutOff(flow: Element): string[] {
+/** That these of its words are, whatever becomes of the others. */
+export async function areAllThere(named: Locator, words: string): Promise<void> {
+  await expect(named).toBeVisible();
+  await expect(named).toContainText(words);
+  expect(await named.evaluate(cutOff, words)).toEqual([]);
+}
+
+/**
+ * The lines of its words that are cut off at a side, by itself or by what it is in. Of all its words, or only of
+ * those that are asked for. Runs in the page.
+ */
+function cutOff(flow: Element, words?: string): string[] {
   const lines: string[] = [];
   const texts = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const range = document.createRange();
     range.selectNodeContents(texts.currentNode);
+    if (words !== undefined) {
+      const from = texts.currentNode.textContent?.indexOf(words) ?? -1;
+      if (from === -1) continue;
+      range.setStart(texts.currentNode, from);
+      range.setEnd(texts.currentNode, from + words.length);
+    }
     for (const line of range.getClientRects()) {
       for (let at = texts.currentNode.parentElement; at; at = at.parentElement) {
         const { overflowX, overflowY } = getComputedStyle(at);

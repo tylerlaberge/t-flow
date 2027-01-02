@@ -15,7 +15,7 @@ export const DoneRowView = observer(function DoneRowView({ row }: { row: BoardRo
   const titleId = useId();
   const article = useRef<HTMLElement>(null);
   const title = useCursorFocus(row.id);
-  useStacking(article);
+  useStacking(article, row.timeline.rowColumns);
 
   return (
     <article className="tf-row tf-row--done" aria-labelledby={titleId} ref={article}>

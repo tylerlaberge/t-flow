@@ -2,10 +2,13 @@ import { expect, type Page } from '@playwright/test';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { type DataTable, Then, When } from 'quickpickle';
 import {
+  areAllThere,
+  dragOver,
   isAllThere,
   isReadAs,
   press,
   pressForAnotherTab,
+  pressInTheMiddle,
   saysWhenPointedAt,
 } from '../flows/flow-of-work';
 import { colorCalled } from './colors';
@@ -92,6 +95,13 @@ When(
   },
 );
 
+When(
+  'the human presses the flow on the row {string} with the middle button',
+  async (world: TFlowWorld, title: string) => {
+    world.its(OtherTab).page = await pressInTheMiddle((await boardOf(world)).row(title).flow);
+  },
+);
+
 /** "The work" is the one that was spoken of last. */
 Then(
   'the page of the work is open in another tab, and the board is still open in this one',
@@ -104,7 +114,28 @@ Then(
   },
 );
 
+When(
+  'the human drags the pointer over the flow on the row {string}, and has not let go',
+  async (world: TFlowWorld, title: string) => {
+    await dragOver((await boardOf(world)).row(title).flow);
+  },
+);
+
+Then('no words of the board are marked', async (world: TFlowWorld) => {
+  const { page } = await world.app();
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+});
+
 // Beside what else is on the row
+
+Then(
+  'on the row {string} no part of {string} is cut off in the name of the repository, {string}',
+  async (world: TFlowWorld, title: string, words: string, name: string) => {
+    const { repository } = (await boardOf(world)).row(title);
+    await expect(repository).toHaveText(name);
+    await areAllThere(repository, words);
+  },
+);
 
 /** Every mark is there, and each begins where the one before it ends, or after that. */
 Then(
@@ -139,3 +170,51 @@ Then(
     }
   },
 );
+
+// What is drawn again
+
+/** The titles of the rows of which something was changed while the human looked on. */
+class ChangedRows {
+  titles: string[] = [];
+}
+
+When(
+  'the clock of the row {string} goes on {int} times',
+  async (world: TFlowWorld, title: string, times: number) => {
+    const { row } = (await boardOf(world)).row(title);
+    await expect(row).toBeVisible();
+    world.its(ChangedRows).titles = await row.evaluate(changedUntilTheClockGoesOn, times);
+  },
+);
+
+Then(
+  'nothing of the row {string} was changed meanwhile',
+  async (world: TFlowWorld, title: string) => {
+    await expect((await boardOf(world)).row(title).row).toBeVisible();
+    const { titles } = world.its(ChangedRows);
+    expect(titles).not.toEqual([]);
+    expect(titles).not.toContain(title);
+  },
+);
+
+/** Looks at every row until the clock of this one has shown so many other times. Runs in the page. */
+function changedUntilTheClockGoesOn(row: Element, times: number): Promise<string[]> {
+  const timeOn = () => row.textContent?.match(/\d\d:\d\d/)?.[0];
+  const changed = new Set<string>();
+  const seen = new Set([timeOn()]);
+  return new Promise((done) => {
+    const observer = new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        const at = target instanceof Element ? target : target.parentElement;
+        const title = at?.closest('article')?.querySelector('h3')?.textContent;
+        if (title) changed.add(title);
+      }
+      seen.add(timeOn());
+      if (seen.size <= times) return;
+      observer.disconnect();
+      done([...changed]);
+    });
+    const all = { attributes: true, characterData: true, childList: true, subtree: true };
+    observer.observe(document.body, all);
+  });
+}

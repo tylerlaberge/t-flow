@@ -255,16 +255,18 @@
   .tf-empty { padding-top: 20px; gap: 16px; }
 }
 @media (max-height: 599px) and (min-width: 720px) { /* the title, the flow and the marks share a line */
-  .tf-whead { grid-template: "turn title acts flow line" auto / auto minmax(110px, 1fr) auto fit-content(24ch) fit-content(34%); column-gap: 12px; }
+  .tf-whead { grid-template: "turn title acts flow line" auto / fit-content(max(32%, 270px)) minmax(110px, 1fr) auto fit-content(24ch) fit-content(36%); column-gap: 12px; }
   .tf-whead__title { font-size: var(--tf-text-lg); }
-  .tf-whead.has-marks .tf-whead__turn { max-width: 270px; }
+  .tf-whead.has-marks .tf-whead__turn { max-width: none; }
 }
 @media (max-height: 599px) and (min-width: 720px) and (max-width: 959px) { /* the flow stands over the marks there, and leaves the step its name */
-  .tf-whead { grid-template: "turn title acts flow" auto "turn title acts line" auto / auto minmax(110px, 1fr) auto fit-content(max(34%, 272px)); row-gap: 3px; }
+  .tf-whead { grid-template: "turn title acts flow" auto "turn title acts line" auto / fit-content(270px) minmax(110px, 1fr) auto fit-content(max(34%, 272px)); row-gap: 3px; }
 }
-@media (max-height: 599px) and (max-width: 719px) { /* the flow stands before the marks, and these closer */
+@media (max-height: 599px) and (max-width: 719px) { /* the flow stands before the marks */
   .tf-whead { grid-template: "turn turn acts" auto "title title title" auto "flow line line" auto / fit-content(42%) minmax(0, 1fr) auto; column-gap: 10px; }
   .tf-whead__title { -webkit-line-clamp: 1; line-clamp: 1; }
+}
+@media (max-height: 599px) and (max-width: 959px) { /* the marks stand closer there, so that they take no line more for the flow */
   .tf-whead.has-marks .tf-timeline--lg { --tf-link: 4px; }
   .tf-whead.has-marks .tf-step:last-child::after { width: 8px; }
 }
