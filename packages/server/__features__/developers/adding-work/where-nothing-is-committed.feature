@@ -27,6 +27,13 @@ Feature: Work for a repository that has no commits yet is refused, with what to 
       And there is no work on the board
       And the repository has no branch, and no worktree but the human's own
 
+    Scenario: A file that is called HEAD, as git calls the last commit, is not taken for one
+      Given the repository has no commits yet
+      And the repository has the file "HEAD", which says "Meetings with the head of delivery."
+      When the human adds work described as "Say hello"
+      Then the request is refused with status 409 and the code "no_commits"
+      And the repository has no branch, and no worktree but the human's own
+
     Scenario: It is no error of T-Flow's: it has no details, and T-Flow keeps none
       Given the repository has no commits yet
       When the human adds work described as "Say hello"

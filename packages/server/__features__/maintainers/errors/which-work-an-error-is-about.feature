@@ -20,3 +20,7 @@ Feature: The log is told which work an error is about, where whoever tells it kn
       | message                                                            | about  |
       | The work an earlier server left could not all be taken up at once. |        |
       | "Bump Node to 22" could not be taken up.                           | work-1 |
+
+  Scenario: A heavy command that asks for its turn, and T-Flow fails at that
+    When a heavy command of the work "work-1" asks for its turn, and T-Flow fails at looking for the work
+    Then the log of the server is told "T-Flow failed to answer a request.", about "work-1"

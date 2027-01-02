@@ -102,7 +102,7 @@ class FullDisk {
 }
 
 /** Whatever changes something, and what it makes of a link. All else is still read. */
-Given('T-Flow fails from now on with {string}', async (world: TFlowWorld, why: string) => {
+async function failsWith(world: TFlowWorld, why: string): Promise<void> {
   const details = `Error: ${why}\n    at async writeFile (node:internal/fs/promises:1200:14)\n    at async Moves.make (file:///t-flow/packages/server/dist/moves/moves.js:41:5)`;
   world.its(FullDisk).details = details;
   const error = { code: 'internal_error', message: `T-Flow failed to do this: ${why}`, details };
@@ -113,6 +113,14 @@ Given('T-Flow fails from now on with {string}', async (world: TFlowWorld, why: s
     if (request.method() === 'GET' && !isForALink) return route.fallback();
     return route.fulfill({ status: 500, json: { error } });
   });
+}
+
+Given('T-Flow fails from now on with {string}', failsWith);
+
+/** What it says then is that long, in words and with a path that nothing breaks. */
+Given('T-Flow fails from now on with {int} characters', (world: TFlowWorld, length: number) => {
+  const words = `ENOSPC: no space left on device, write '/repo/${'a-long-folder/'.repeat(8)}' `;
+  return failsWith(world, words.repeat(Math.ceil(length / words.length)).slice(0, length));
 });
 
 Then(

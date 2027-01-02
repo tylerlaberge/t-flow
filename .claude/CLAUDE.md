@@ -182,12 +182,14 @@ its tool and input (`identityOf`), which T-Flow keeps with the question as its `
 
 **What goes wrong is said in the app, and not only in the terminal.** What T-Flow foresees is a `Refusal`: it
 says what to do, and is logged nowhere. Of an error that nobody foresaw the answer has the cause and the
-`details`, and `ErrorReplies` gives them only to who showed the key. It goes to the `ErrorLog` too, which writes it to the terminal, whole, and keeps the newest 500 for
-`GET /api/errors`. It keeps them in memory alone, since a full disk or a broken database is one of the
-things it has to tell. Whoever logs an error about a piece of work passes its id. `ErrorWords` writes an error
-for the app: `KeyEraser` takes T-Flow's keys out of it first, and only then is it cut. In the app a store that
-asks for something holds a `WentWrong`, which `WhatWentWrong` draws, and `ErrorsStore` has the count in the
-status bar and the list.
+`details`, and `ErrorReplies` gives them only to who showed the key. It goes to the `ErrorLog` too, which
+writes it to the terminal, whole, and keeps the newest 500 for `GET /api/errors`. It keeps them in memory
+alone, since a full disk or a broken database is one of the things it has to tell. Whoever logs an error about
+a piece of work passes its id. `ErrorWords` writes an error for the app: `KeyEraser` takes T-Flow's keys out
+of it first, and only then is it cut. It takes them out of why work failed as well (`AgentReports`,
+`Workplaces`), since that is kept and told to the agent that is tried again. In the app a store that asks for
+something holds a `WentWrong`, which `WhatWentWrong` draws, and `ErrorsStore` has the count in the status bar
+and the list.
 
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them. A rule is in it only when

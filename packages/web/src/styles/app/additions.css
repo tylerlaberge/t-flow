@@ -964,15 +964,33 @@
   background: var(--tf-bg-0);
   border: 1px solid var(--tf-line-1);
 }
-/* Under the box to write in, and over the decision, there is less room: what is worked with stays in view. */
-.tf-composer .tf-wrong {
-  padding: 0 12px 8px;
+/* Under the box to write in, and over the decision, there is less room, and the buttons there stay in view. The
+   reason and the details share what is left: each scrolls by itself, and a line of it can always be read. */
+.tf-composer .tf-wrong,
+.tf-decide .tf-wrong {
+  max-height: 24vh;
+  overflow-y: auto;
 }
 .tf-composer .tf-wrong__reason,
 .tf-composer .tf-wrong__details,
 .tf-decide .tf-wrong__reason,
 .tf-decide .tf-wrong__details {
-  max-height: 16vh;
+  min-height: 1lh;
+  max-height: none;
+}
+.tf-composer .tf-wrong__details,
+.tf-decide .tf-wrong__details {
+  min-height: calc(1lh + 18px);
+}
+/* In a low window it gives way with the text that it is under, and scrolls once it is too low for its parts. */
+.tf-composer .tf-wrong {
+  flex: 0 1 auto;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+}
+.tf-session > .tf-composer:has(.tf-wrong) {
+  min-height: 154px;
 }
 .tf-errors {
   display: grid;

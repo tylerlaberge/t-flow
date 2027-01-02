@@ -13,6 +13,9 @@ import { StderrLog } from './system/log.js';
 const clock = new SystemClock();
 const ids = new RandomIds();
 const log = new ErrorLog(new StderrLog(), clock, ids);
+// It may be shut, or a file on a disk that is full. The app has the error all the same, and Node would end the
+// server, with every agent, for the line that could not be written.
+process.stderr.on('error', () => undefined);
 // A server keeps its agents' work going: one stray failure is told, and does not end them all.
 process.on('unhandledRejection', (reason) =>
   log.error('T-Flow hit an error nobody handled.', reason),

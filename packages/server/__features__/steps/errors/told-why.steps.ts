@@ -1,11 +1,12 @@
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { Then, When } from 'quickpickle';
 import { expect } from 'vitest';
 import { z } from 'zod';
 import { KeyGuard } from '../../../src/access/key-guard.js';
 import { Passes } from '../../../src/access/passes.js';
 import { ServerKey } from '../../../src/access/server-key.js';
+import { Refusal } from '../../../src/errors/refusal.js';
 import { ErrorReplies } from '../../../src/http/error-replies.js';
 import { HttpServer } from '../../../src/http/http-server.js';
 import { Input } from '../../../src/http/input.js';
@@ -18,14 +19,21 @@ import { TickingClock } from '../../fakes/ticking-clock.js';
 
 const WHY = 'the disk is full';
 
-/** An address where whatever is asked fails. */
+/** An address where whatever is asked fails, once whoever asks has shown the key that it takes itself, if any. */
 class FailingRoutes extends Routes {
-  constructor(private readonly address: string) {
+  constructor(
+    private readonly address: string,
+    private readonly itsOwnKey: ServerKey | null = null,
+  ) {
     super();
   }
 
   register(app: FastifyInstance): void {
-    app.get(this.address, () => {
+    const onRequest = async ({ headers }: FastifyRequest) => {
+      if (this.itsOwnKey && headers.authorization !== `Bearer ${this.itsOwnKey.text}`)
+        throw new Refusal('no_key', 'Only who has the key for heavy commands is let in.');
+    };
+    app.get(this.address, { onRequest }, () => {
       throw new Error(WHY);
     });
   }
@@ -48,7 +56,7 @@ class FailingServer {
     const server = new HttpServer(
       {
         behindTheKey: [new FailingRoutes('/api/fails')],
-        withTheirOwn: [new FailingRoutes('/api/fails-for-commands')],
+        withTheirOwn: [new FailingRoutes('/api/fails-for-commands', this.key.forTurns)],
       },
       errors,
       new WebApp(errors),
@@ -61,7 +69,9 @@ class FailingServer {
     try {
       const asked =
         caller === 'a heavy command'
-          ? fetch(`${url}/api/fails-for-commands`)
+          ? fetch(`${url}/api/fails-for-commands`, {
+              headers: { authorization: `Bearer ${this.key.forTurns.text}` },
+            })
           : fetch(`${url}/api/fails`, { headers: { cookie: this.cookieAt(url) } });
       const response = await asked;
       this.answer = { status: response.status, text: await response.text() };

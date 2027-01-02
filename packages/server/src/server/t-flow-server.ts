@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { KeyEraser } from '../access/key-eraser.js';
 import { KeyGuard } from '../access/key-guard.js';
 import { PassRoutes } from '../access/pass.routes.js';
 import { Passes } from '../access/passes.js';
@@ -154,6 +155,7 @@ export class TFlowServer {
   ): Promise<TFlowServer> {
     const { commands, clock, ids, log } = machine;
     const { limit, model, permissions } = settings.agents;
+    const keys = KeyEraser.of(key);
 
     const database = new Database(home.database);
     database.migrate(MIGRATIONS);
@@ -274,6 +276,7 @@ export class TFlowServer {
       works,
       tell: (work) => announcer.workMoved(work),
       log,
+      keys,
     });
     const agents = new AgentPool({
       runtime,
@@ -305,6 +308,7 @@ export class TFlowServer {
       worktreeFiles: new WorktreeFiles(),
       usage,
       clock,
+      keys,
     };
 
     const newWork = new NewWork(ids, clock);

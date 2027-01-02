@@ -168,7 +168,8 @@ export class Repository implements RepositoryPlace {
 
   /** The commit that is checked out: where the branch of new work starts. */
   async headCommit(): Promise<string> {
-    return PrintedLine.parse(await this.git.read('rev-parse', 'HEAD'));
+    // `--verify`: where there is no commit, git would take a file that is called HEAD for an answer.
+    return PrintedLine.parse(await this.git.read('rev-parse', '--verify', 'HEAD'));
   }
 
   /**

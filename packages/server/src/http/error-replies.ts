@@ -78,10 +78,11 @@ export class ErrorReplies {
 
   private refusalOf(error: unknown, { words, work }: Asker): Refusal {
     if (error instanceof Refusal) {
+      if (words === null) return error;
       const { code, message, issues, cause } = error;
-      if (cause === undefined || words === null) return error;
-      // It repeats what the error behind it says.
-      return new Refusal(code, words.sentence(message), issues, { cause });
+      // It may repeat what another program printed.
+      const said = issues.map((issue) => words.sentence(issue));
+      return new Refusal(code, words.sentence(message), said, { cause });
     }
     const blamesRequest = RequestError.safeParse(error);
     if (blamesRequest.success) return new Refusal('invalid_input', blamesRequest.data.message);

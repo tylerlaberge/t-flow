@@ -19,3 +19,13 @@ export async function clipboardHas(world: TFlowWorld, text: string): Promise<voi
   const app = await world.app();
   await expect.poll(() => app.clipboard()).toBe(text);
 }
+
+/** Has the page told of these errors, in place of those that T-Flow keeps. */
+export async function saysOfErrors(
+  world: TFlowWorld,
+  errors: ServerError[],
+  dropped: number,
+): Promise<void> {
+  const { page } = await world.app();
+  await page.route('**/api/errors', (route) => route.fulfill({ json: { errors, dropped } }));
+}

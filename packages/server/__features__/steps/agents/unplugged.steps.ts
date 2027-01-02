@@ -1,6 +1,7 @@
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given, Then, When } from 'quickpickle';
 import { expect } from 'vitest';
+import { KeyEraser } from '../../../src/access/key-eraser.js';
 import { AgentReports, type ReportParts } from '../../../src/agents/agent-reports.js';
 import type { Instruction } from '../../../src/agents/agent-runtime.js';
 import type { Work } from '../../../src/work/work.js';
@@ -25,6 +26,7 @@ class Stop {
     return Object.assign(Object.create(null), {
       moves: { make: async (decide: (move: object) => unknown) => decide({ work: () => work }) },
       works: { find: () => work.record },
+      keys: KeyEraser.ofNone,
       repositories: {
         isReady: async () => {
           this.timesLooked += 1;

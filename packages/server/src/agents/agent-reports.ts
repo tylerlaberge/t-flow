@@ -1,4 +1,5 @@
 import type { Attachment, ContextUsage, Question, Usage } from '@t-flow/contract';
+import type { KeyEraser } from '../access/key-eraser.js';
 import type { Attachments, StagedFile } from '../attachments/attachments.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
@@ -31,6 +32,8 @@ export interface ReportParts {
   worktreeFiles: WorktreeFiles;
   usage: UsageRepository;
   clock: Clock;
+  /** Takes T-Flow's keys out of why an agent failed: that is kept, and told to the agent that is tried again. */
+  keys: Pick<KeyEraser, 'erase'>;
 }
 
 /**
@@ -138,13 +141,13 @@ export class AgentReports extends AgentListener {
    * the agent was to be told is kept until then.
    */
   async failed(message: string, untold?: Instruction): Promise<void> {
-    const { repositories, works, moves } = this.parts;
+    const { repositories, works, moves, keys } = this.parts;
     const repository = works.find(this.work)?.repository;
     if (repository !== undefined && !(await repositories.isReady(repository))) {
       if (untold) await this.couldNotHear(untold);
       return;
     }
-    await moves.make((move) => move.work(this.work).fail(message, untold));
+    await moves.make((move) => move.work(this.work).fail(keys.erase(message), untold));
   }
 
   couldNotHear(untold: Instruction): Promise<void> {

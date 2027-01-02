@@ -54,6 +54,8 @@ declare module 'fastify' {
 }
 
 const NamedWork = z.object({ id: z.string() });
+/** A heavy command names its work in what it sends. */
+const SentWork = z.object({ work: z.string() });
 /** The routes whose address names a piece of work. */
 const OF_A_WORK = '/api/work/:id';
 
@@ -170,11 +172,16 @@ export class HttpServer {
     request.hasShownKey = true;
   };
 
-  private readonly askerOf = ({ hasShownKey, routeOptions, params }: FastifyRequest): Asker => ({
+  private readonly askerOf = ({
+    hasShownKey,
+    routeOptions,
+    params,
+    body,
+  }: FastifyRequest): Asker => ({
     words: hasShownKey ? this.words : null,
     work: routeOptions.url?.startsWith(OF_A_WORK)
       ? NamedWork.safeParse(params).data?.id
-      : undefined,
+      : SentWork.safeParse(body).data?.work,
   });
 
   private readonly checkChange = async (request: FastifyRequest): Promise<void> => {

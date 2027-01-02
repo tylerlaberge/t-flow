@@ -5,7 +5,7 @@ import { type DataTable, Given, Then, When } from 'quickpickle';
 import { expect as expectThat } from 'vitest';
 import { timeOf, timeOfDay, timeOfDayExactly } from '../../../src/stores/time/spans';
 import { colorCalled } from '../board/colors';
-import { clipboardHas, onlyErrorOf } from './kept';
+import { clipboardHas, onlyErrorOf, saysOfErrors } from './kept';
 
 // The errors of T-Flow as the app has them: their count in the status bar, and the list that it opens. "The
 // error" is the only one in the list.
@@ -164,11 +164,6 @@ Then(
 );
 
 // What T-Flow says of its errors, where a scenario cannot wait for so many
-
-async function saysOfErrors(world: TFlowWorld, errors: ServerError[], dropped: number) {
-  const { page } = await world.app();
-  await page.route('**/api/errors', (route) => route.fulfill({ json: { errors, dropped } }));
-}
 
 const errorNumbered = (number: number): ServerError => ({
   id: `e${number}`,

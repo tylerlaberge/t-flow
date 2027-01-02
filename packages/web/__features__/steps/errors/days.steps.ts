@@ -3,6 +3,7 @@ import type { ServerError } from '@t-flow/testing/api/types';
 import type { TFlowWorld } from '@t-flow/testing/features/t-flow-world';
 import { Given, Then } from 'quickpickle';
 import { startOfDay, timeOfDayExactly } from '../../../src/stores/time/spans';
+import { saysOfErrors } from './kept';
 
 // Errors of a T-Flow that has run for long. No scenario can wait for that: the page is told of them.
 
@@ -16,11 +17,6 @@ const errorAt = (message: string, at: number): ServerError => ({
   details: null,
   work: null,
 });
-
-async function saysOfErrors(world: TFlowWorld, errors: ServerError[], dropped: number) {
-  const { page } = await world.app();
-  await page.route('**/api/errors', (route) => route.fulfill({ json: { errors, dropped } }));
-}
 
 /** The last second of yesterday, and the first of today. */
 const times = () => {
@@ -44,6 +40,30 @@ Given(
       Array.from({ length: count }, (_, at) => errorAt(`Error ${at + 1}.`, Date.now() - at)),
       1,
     ),
+);
+
+/** All else that it says of itself is so. */
+Given(
+  'T-Flow will say that it was started in the last minute of yesterday',
+  async (world: TFlowWorld) => {
+    const { page } = await world.app();
+    const startedAt = new Date(times().yesterday).toISOString();
+    await page.route('**/api/project*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), startedAt } });
+    });
+  },
+);
+
+Then(
+  'the list says that it has what went wrong since 23:59 of yesterday, with that day',
+  async (world: TFlowWorld) => {
+    const { errors } = await world.app();
+    const day = new Date(times().yesterday).toDateString();
+    await expect(errors.dialog).toContainText(
+      `What went wrong in T-Flow since it started at 23:59 on ${day}, newest first.`,
+    );
+  },
 );
 
 /** All that the list has in the place of the time. */
