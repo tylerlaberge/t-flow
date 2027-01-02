@@ -156,6 +156,11 @@ export class WorkReading {
     return `${this.work.stage ?? ''} · ${this.work.step ?? ''}`;
   }
 
+  /** Which flow it follows, or followed once it is done: "Follows the flow Quick fix". */
+  get flowInWords(): string {
+    return `${this.isDone ? 'Followed' : 'Follows'} the flow ${this.work.flow.name}`;
+  }
+
   /** What it is linked to. */
   get links(): WorkLinks {
     return new WorkLinks(this.work.links);

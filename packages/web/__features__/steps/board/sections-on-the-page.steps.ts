@@ -40,3 +40,20 @@ Then('no row is to be seen under {string}', async (world: TFlowWorld, name: stri
   await expect(section).toBeVisible();
   await expect(section.getByRole('article')).toHaveCount(0);
 });
+
+// What was finished on an earlier day
+
+const A_DAY = 24 * 60 * 60 * 1000;
+
+/** The day after the scenario runs, by the clock of the browser. */
+Given('the human opened the board on the day after', async (world: TFlowWorld) => {
+  const app = await world.app();
+  await app.page.clock.setFixedTime(new Date(Date.now() + A_DAY));
+  await app.openBoard();
+});
+
+When('the human presses "show all" beside "Done today"', async (world: TFlowWorld) => {
+  const { showEarlier } = (await world.app()).board;
+  await expect(showEarlier).toBeVisible();
+  await showEarlier.click();
+});

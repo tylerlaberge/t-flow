@@ -76,6 +76,13 @@ export class RepositoriesStore {
     return isShared ? `${name} · ${id}` : name;
   }
 
+  /** The same in two parts, for where there is no room for all of it: whose it is says less than what it is called. */
+  labelPartsOf(repository: KnownRepository): { owner: string; name: string } {
+    const label = this.labelOf(repository);
+    const at = Math.max(0, repository.name.lastIndexOf('/'));
+    return { owner: label.slice(0, at), name: label.slice(at) };
+  }
+
   /** The id to name a repository by to the server. `null` while there is one: it need not be told. */
   naming(id: string | null): string | null {
     return this.areSeveral ? id : null;

@@ -197,7 +197,8 @@ approve. Claude writes the flow and the app draws it. Say what to change as ofte
 nothing is saved until you press **Add flow**.
 
 **Or write one** in `~/.t-flow/flows.yaml`, which T-Flow reads again whenever you save it. Work
-already on the board keeps the flow it started with.
+already on the board keeps the flow it started with. Its row and its page name that flow, also once
+the work is done.
 
 ```yaml
 flows:

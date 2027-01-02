@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { useRef } from 'react';
 import { useStores } from '../../app/app-context';
+import { FlowMark } from '../../components/flow-mark/flow-mark';
 import { Icon } from '../../components/icon/icon';
 import { LinkList } from '../../components/links/link-list';
 import { UsageMeter } from '../../components/meter/usage-meter';
@@ -61,6 +62,7 @@ export const WorkHeader = observer(function WorkHeader() {
           <MoreMenu />
         </div>
         <div className="tf-whead__refs">
+          <FlowMark name={work.flow.name} inWords={reading.flowInWords} />
           <LinkList links={first} asChips />
           {more && (
             <button
