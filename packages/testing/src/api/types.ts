@@ -472,6 +472,30 @@ export interface AddWork {
 
 export interface ServerEvent {
   id: string;
-  type: 'work' | 'removed' | 'session' | 'project' | 'flows' | 'repositories';
+  type: 'work' | 'removed' | 'session' | 'project' | 'flows' | 'repositories' | 'server-error';
   data: unknown;
+}
+
+// What went wrong in T-Flow itself
+
+/** An error that T-Flow wrote to its terminal. */
+export interface ServerError {
+  id: string;
+  at: string;
+  /** What T-Flow could not do. */
+  message: string;
+  /** What the error itself said. `null`: there is nothing but the message. */
+  cause: string | null;
+  /** All that is known of the error: what it said, and where in T-Flow it came from. */
+  details: string | null;
+  /** The id of the work that it is about. `null`: it is about none. */
+  work: string | null;
+}
+
+/** The errors of this T-Flow since it was started. */
+export interface ServerErrors {
+  /** The newest first. */
+  errors: ServerError[];
+  /** How many older ones it had to let go. */
+  dropped: number;
 }

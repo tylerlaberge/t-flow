@@ -24,6 +24,20 @@ Feature: Before there is any work, the board says how to begin
       | git worktrees ready            |
       | up to 4 agents at once         |
 
+  Scenario: A repository that had no commits is ready once it has one, with no restart of T-Flow
+    Given the repository has no commits yet
+    And the human is on the board
+    And the board shows these checks, in this order:
+      | puppet agents, driven by tests                       |
+      | git worktrees need a first commit in this repository |
+      | up to 4 agents at once                               |
+    And the human made a first commit
+    When the human loads the page again
+    Then the board shows these checks, in this order:
+      | puppet agents, driven by tests |
+      | git worktrees ready            |
+      | up to 4 agents at once         |
+
   Scenario: The first piece of work takes the place of all this, with no need to load the page again
     Given the human is on the board
     And the page has the heading "The line is clear."

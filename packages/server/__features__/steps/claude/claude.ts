@@ -36,6 +36,8 @@ export class Claude {
   readonly heard = new RecordingListener();
   /** What went to the log. */
   readonly logged: string[] = [];
+  /** The work that each of those is about, as the log was told. `null`: it was told of none. */
+  readonly loggedAbout: (string | null)[] = [];
   /** The settings, and what the agent is started on, for a step to change before there is an agent. */
   permissions: Permissions = 'auto';
   heavy: HeavySetting | null = null;
@@ -65,7 +67,12 @@ export class Claude {
       {
         ids: new NumberedIds(),
         clock: this.time,
-        log: { error: (message) => void this.logged.push(message) },
+        log: {
+          error: (message: string, _cause?: unknown, work?: string) => {
+            this.logged.push(message);
+            this.loggedAbout.push(work ?? null);
+          },
+        },
         commands: new NoPrograms(),
       },
       '/',

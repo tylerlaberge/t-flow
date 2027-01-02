@@ -5,6 +5,7 @@ import { AddFlowDialog } from './add-flow-dialog.js';
 import { AddRepositoryDialog } from './add-repository-dialog.js';
 import { AddWorkDialog } from './add-work-dialog.js';
 import { BoardPage } from './board-page.js';
+import { ErrorsDialog } from './errors-dialog.js';
 import { FlowsPage } from './flows-page.js';
 import { WorkPage } from './work-page.js';
 
@@ -19,6 +20,7 @@ export class TFlowApp {
   readonly addWork: AddWorkDialog;
   readonly addFlow: AddFlowDialog;
   readonly addRepository: AddRepositoryDialog;
+  readonly errors: ErrorsDialog;
 
   constructor(
     readonly page: Page,
@@ -30,6 +32,7 @@ export class TFlowApp {
     this.addWork = new AddWorkDialog(page);
     this.addFlow = new AddFlowDialog(page);
     this.addRepository = new AddRepositoryDialog(page);
+    this.errors = new ErrorsDialog(page);
   }
 
   /** Gives the browser the key, as the address that `t-flow start` opens does. */
@@ -154,6 +157,11 @@ export class TFlowApp {
   /** What agents may do without asking, in the status bar: `permissions auto`. */
   get permissions(): Locator {
     return this.statusBar.getByRole('status', { name: 'Permissions' });
+  }
+
+  /** How many errors T-Flow keeps, in the status bar: `1 error`. It opens the list of them. */
+  get errorCount(): Locator {
+    return this.statusBar.getByRole('button', { name: /^\d+ errors?$/ });
   }
 
   /** The page shown in place of the app, in a browser that does not have the key. */

@@ -226,6 +226,7 @@ export class World {
       '/api/flows': this.flows,
       '/api/models': this.models,
       '/api/work': { work: this.works },
+      '/api/errors': { errors: [], dropped: 0 },
       ...perWork,
     };
   }

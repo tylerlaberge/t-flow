@@ -17,6 +17,7 @@ import type {
   OpenedRepository,
   Project,
   QueuedMessage,
+  ServerErrors,
   Session,
   Upload,
   Work,
@@ -30,6 +31,8 @@ export class ApiRefusal extends Error {
     message: string,
     /** Each thing wrong with the input, when there are several. */
     readonly issues: string[] = [],
+    /** All that is known of an error that T-Flow did not foresee. `null`: it told nothing of that. */
+    readonly details: string | null = null,
   ) {
     super(`${status} ${code}: ${message}`);
   }
@@ -70,6 +73,11 @@ export class ApiClient {
 
   project(): Promise<Project> {
     return this.get(this.scoped('/api/project'));
+  }
+
+  /** What went wrong in T-Flow since it was started, the newest first. */
+  errors(): Promise<ServerErrors> {
+    return this.get('/api/errors');
   }
 
   /** Every repository T-Flow knows, whether it is there now or not. */
@@ -325,6 +333,7 @@ export class ApiClient {
         error.code ?? 'unknown',
         error.message ?? text,
         error.issues,
+        error.details,
       );
     }
     return body as Body;
