@@ -4,6 +4,7 @@ import { Refusal } from '../errors/refusal.js';
 import { isFolder, isLink, isThere, readAsItLies } from '../system/what-is-there.js';
 import { asDisksSeeIt } from '../text/free-id.js';
 import { BranchName } from './branch-name.js';
+import { GitTookTooLong } from './git.js';
 import { onDisk } from './on-disk.js';
 import { type ListedWorktree, NO_REPOSITORY, type Repository } from './repository.js';
 import type { Claims, Workspace } from './workspace.js';
@@ -239,9 +240,22 @@ export class WorktreeKeeper {
 
   /** Makes a branch from the commit that is checked out, and its worktree. */
   private async begun(branch: string): Promise<Workspace> {
-    const baseCommit = await this.repository.headCommit();
+    const baseCommit = await this.repository.headCommit().catch(async (error: unknown) => {
+      if (error instanceof GitTookTooLong) throw error;
+      throw (await this.noCommits()) ?? error;
+    });
     const worktree = await this.added(branch, null, ['-b', branch], baseCommit);
     return { branch, worktree, baseCommit };
+  }
+
+  /** Says that there is no commit to start a branch from, and what to do. `null`: that is not what is wrong. */
+  private async noCommits(): Promise<Refusal | null> {
+    const branch = await this.repository.branchWithoutCommits();
+    if (branch === null) return null;
+    const why = (await this.repository.hasCommits())
+      ? `The branch ${branch} has no commits yet, and an agent's branch has to start from one. Make a first commit on it or check out another branch, then add the work again.`
+      : "This repository has no commits yet, and an agent's branch has to start from one. Make a first commit, then add the work again.";
+    return new Refusal('no_commits', why);
   }
 
   /** Adds a worktree in a folder of its own, and gives where. `before`: where the work had one. */

@@ -1,8 +1,8 @@
 import type { KnownRepository, OpenedRepository } from '@t-flow/contract';
 import { makeAutoObservable, when } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { AddWorkStore } from '../add-work/add-work-store';
+import { WentWrong } from '../errors/went-wrong';
 import type { LinkStore } from '../link/link-store';
 import type { HereStore } from '../repositories/here-store';
 import type { RepositoriesStore } from '../repositories/repositories-store';
@@ -25,8 +25,8 @@ export class AddRepositoryStore {
   /** The folder, as typed. */
   folder = '';
   isAdding = false;
-  /** Why the folder was not taken, in the server's words. */
-  refusal: string | null = null;
+  /** Why the folder was not taken. */
+  readonly wentWrong = new WentWrong();
   /** The repository that was added, while there is something to be read about it. */
   private added: OpenedRepository | null = null;
   /** Which opening of the question this is: an answer to one that was shut opens nothing. */
@@ -43,7 +43,7 @@ export class AddRepositoryStore {
   open(likely = ''): void {
     this.isOpen = true;
     this.folder = `${this.beside}${likely}`;
-    this.refusal = null;
+    this.wentWrong.clear();
     this.added = null;
     this.opening += 1;
   }
@@ -60,7 +60,7 @@ export class AddRepositoryStore {
 
   write(folder: string): void {
     this.folder = folder;
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 
   get canAdd(): boolean {
@@ -88,7 +88,7 @@ export class AddRepositoryStore {
     try {
       this.take(await this.api.openRepository(this.folder.trim()), opening);
     } catch (error) {
-      if (opening === this.opening) this.refused(error);
+      if (opening === this.opening) this.wentWrong.take(error);
     } finally {
       this.adding(false);
     }
@@ -136,10 +136,6 @@ export class AddRepositoryStore {
 
   private adding(isAdding: boolean): void {
     this.isAdding = isAdding;
-    if (isAdding) this.refusal = null;
-  }
-
-  private refused(error: unknown): void {
-    this.refusal = error instanceof ApiRefusal ? error.message : 'The server could not be reached.';
+    if (isAdding) this.wentWrong.clear();
   }
 }

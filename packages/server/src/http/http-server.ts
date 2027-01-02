@@ -3,9 +3,10 @@ import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { z } from 'zod';
 import type { KeyGuard } from '../access/key-guard.js';
 import { CannotStart } from '../errors/cannot-start.js';
+import { ErrorWords } from '../errors/error-words.js';
 import { Refusal } from '../errors/refusal.js';
 import type { ChangeAbout, ChangeGuard } from '../repositories/change-guard.js';
-import type { ErrorReplies } from './error-replies.js';
+import type { Asker, ErrorReplies } from './error-replies.js';
 import type { Input } from './input.js';
 import type { OwnAddress } from './own-address.js';
 import type { Routes } from './routes.js';
@@ -45,13 +46,23 @@ declare module 'fastify' {
     /** What a request to the route changes. Every route that is no plain reading has to say. */
     about?: ChangeAbout;
   }
+
+  interface FastifyRequest {
+    /** Whether it has shown T-Flow's key, so that it comes from the human and from no agent. */
+    hasShownKey: boolean;
+  }
 }
 
 const NamedWork = z.object({ id: z.string() });
+/** A heavy command names its work in what it sends. */
+const SentWork = z.object({ work: z.string() });
+/** The routes whose address names a piece of work. */
+const OF_A_WORK = '/api/work/:id';
 
 /** The one address T-Flow serves: its API, the stream of events, and the app. */
 export class HttpServer {
   private readonly app: FastifyInstance;
+  private readonly words: ErrorWords;
 
   constructor(
     routes: ServedRoutes,
@@ -62,6 +73,7 @@ export class HttpServer {
     private readonly changes: Pick<ChangeGuard, 'check'>,
     private readonly input: Input,
   ) {
+    this.words = new ErrorWords(keyGuard.eraser);
     // Open event streams never end by themselves: closing the server closes them.
     this.app = fastify({
       forceCloseConnections: true,
@@ -72,11 +84,12 @@ export class HttpServer {
         errors.answer(error, reply);
       },
     });
+    this.app.decorateRequest('hasShownKey', false);
     this.protectEveryAnswer();
     this.letInOnlyThisMachine();
     this.takeTheKeyFromPages();
     this.app.register(multipart, { limits: { fileSize: MOST_FILE_BYTES, files: 1 } });
-    errors.register(this.app);
+    errors.register(this.app, this.askerOf);
     this.serve(routes.behindTheKey, this.checkKey, this.checkChange);
     this.serve(routes.withTheirOwn, this.checkChange);
     webApp.register(this.app, this.checkKey);
@@ -156,7 +169,20 @@ export class HttpServer {
   private readonly checkKey = (request: FastifyRequest): void => {
     const { cookie } = Asking.parse(request.headers);
     this.keyGuard.check({ cookie, port: portOf(request) });
+    request.hasShownKey = true;
   };
+
+  private readonly askerOf = ({
+    hasShownKey,
+    routeOptions,
+    params,
+    body,
+  }: FastifyRequest): Asker => ({
+    words: hasShownKey ? this.words : null,
+    work: routeOptions.url?.startsWith(OF_A_WORK)
+      ? NamedWork.safeParse(params).data?.id
+      : SentWork.safeParse(body).data?.work,
+  });
 
   private readonly checkChange = async (request: FastifyRequest): Promise<void> => {
     const { about } = request.routeOptions.config;

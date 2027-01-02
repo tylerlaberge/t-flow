@@ -21,6 +21,8 @@ type Ending = () => Promise<void>;
 export class PoolByItself {
   readonly happened: string[] = [];
   readonly logged: string[] = [];
+  /** The work that each of those is about, as the log was told. `null`: it was told of none. */
+  readonly loggedAbout: (string | null)[] = [];
   /** What each agent was started with. */
   readonly assignments: AgentAssignment[] = [];
   /** How often T-Flow looked for the worktree of some work. */
@@ -56,7 +58,12 @@ export class PoolByItself {
     },
     introductionOf: () => ({ text: this.introduction, holdsOutsideText: false }),
     listenerOf: (id) => this.listenerOf(id),
-    log: { error: (message) => void this.logged.push(message) },
+    log: {
+      error: (message: string, _cause?: unknown, work?: string) => {
+        this.logged.push(message);
+        this.loggedAbout.push(work ?? null);
+      },
+    },
   });
 
   carryOut(order: AgentOrder): Promise<void> {

@@ -72,7 +72,8 @@ export class Move {
   /** Takes a piece of work off the board for good, with everything kept of it. `files`: their ids. */
   remove(work: Work, files: string[]): void {
     work.leave();
-    this.followUpsIn(work.record.repository).add({ kind: 'discard-files', files });
+    const left = this.followUpsIn(work.record.repository);
+    left.add({ kind: 'discard-files', work: work.id, files });
     this.inHand.delete(work.id);
     this.parts.works.delete(work.id);
     this.news.gone(work.id);

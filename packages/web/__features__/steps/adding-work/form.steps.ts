@@ -88,6 +88,13 @@ When('the human adds/added for the agent {string}', async (world: TFlowWorld, no
   await (await formOf(world)).note.fill(note);
 });
 
+Then(
+  'the box "Anything to add for the agent \\(optional)" of the form says {string}',
+  async (world: TFlowWorld, note: string) => {
+    await expect((await formOf(world)).note).toHaveValue(note);
+  },
+);
+
 When('the human picks/picked the flow {string}', async (world: TFlowWorld, flow: string) => {
   await (await formOf(world)).flow(flow).check();
 });
@@ -151,7 +158,7 @@ Then('the box for the branch says {string}', async (world: TFlowWorld, branch: s
 
 // Starting
 
-When('the human starts the work', async (world: TFlowWorld) => {
+When('the human starts/started the work', async (world: TFlowWorld) => {
   await (await formOf(world)).start.click();
 });
 

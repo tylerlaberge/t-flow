@@ -118,3 +118,21 @@ Feature: Long names and many things at once put nothing out of reach, at any siz
       And at each size every control of the page can be reached
       And at each size neither the page nor what is open on it scrolls sideways
       And at each size no words lie over other words
+
+    Scenario: All of it at once, and errors too
+      Given the settings give agents the permissions "bypass", and whoever starts T-Flow allows it
+      And only 1 command that begins with "check all" may run at once
+      And there is room for 2 agents at once
+      And the human discarded the work "Drop the old log", and T-Flow failed to delete its files
+      And work "Bump Node to 22" whose agent is paused
+      And an agent runs "check all unit", and another waits to run "check all types"
+      And Claude said that 28% of the 5-hour limit is used, and 40% of the weekly one
+      When the human opens the board
+      Then the status bar says "1 error" in the amber of the human
+      And the status bar says "permissions bypass"
+      And the status bar says of heavy commands "heavy 1/1 · 1 waiting"
+      And both limits are wholly in view
+      And at each size every control of the page can be reached
+      And at each size the count of errors is wholly in view
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words

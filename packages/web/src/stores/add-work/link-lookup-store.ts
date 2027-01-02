@@ -1,8 +1,8 @@
 import type { LinkPreview, LinkRepository } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { Clock } from '../../services/time/clock';
+import { WentWrong } from '../errors/went-wrong';
 import { type DrawnLink, drawnLink } from '../links/work-links';
 
 /** How long to wait after a key before asking the server what the link is. */
@@ -15,8 +15,8 @@ const PAUSE_BEFORE_LOOKUP = 250;
 export class LinkLookupStore {
   /** The link, as typed. */
   typed = '';
-  /** Why no work can start from it, in the server's words. */
-  problem: string | null = null;
+  /** Why no work can start from it. */
+  readonly wentWrong = new WentWrong();
   /** The branch that work from it would get. `null`: that is not known, or not known yet. */
   branch: string | null = null;
 
@@ -31,6 +31,11 @@ export class LinkLookupStore {
     private readonly goesTo: () => string | null,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  /** Why no work can start from it, in the server's words. */
+  get problem(): string | null {
+    return this.wentWrong.reason;
   }
 
   /** The link that work can start from. `null`: none was typed, or it is still being looked at. */
@@ -79,7 +84,7 @@ export class LinkLookupStore {
       const preview = await this.api.link(this.typed.trim(), this.goesTo());
       if (asked === this.asked) this.answered(preview);
     } catch (error) {
-      if (asked === this.asked) this.refused(error);
+      if (asked === this.asked) this.wentWrong.take(error);
     }
   };
 
@@ -88,14 +93,10 @@ export class LinkLookupStore {
     this.branch = preview.branch;
   }
 
-  private refused(error: unknown): void {
-    this.problem = error instanceof ApiRefusal ? error.message : 'The server could not be reached.';
-  }
-
   /** Whatever was answered, and whatever is still to be, is not about this any more. */
   private forgetAnswer(): void {
     this.asked += 1;
     this.branch = null;
-    this.problem = null;
+    this.wentWrong.clear();
   }
 }

@@ -122,10 +122,10 @@ export class Journey {
   }
 
   private giveUpWorktree(discardBranch: boolean): void {
-    const { branch, worktree, baseCommit } = this.record;
+    const { id: work, branch, worktree, baseCommit } = this.record;
     if (worktree === null) return;
     this.record.worktree = null;
     const workspace = { branch, worktree, baseCommit };
-    this.followUps.add({ kind: 'release-worktree', workspace, discardBranch });
+    this.followUps.add({ kind: 'release-worktree', work, workspace, discardBranch });
   }
 }

@@ -1,5 +1,6 @@
 import { Refusal } from '../errors/refusal.js';
 import { KeyCookie } from './key-cookie.js';
+import { KeyEraser } from './key-eraser.js';
 import type { Passes } from './passes.js';
 import type { ServerKey } from './server-key.js';
 
@@ -28,6 +29,11 @@ export class KeyGuard {
     private readonly key: ServerKey,
     private readonly passes: Passes,
   ) {}
+
+  /** Keeps the key that it asks for out of what is answered. */
+  get eraser(): KeyEraser {
+    return KeyEraser.of(this.key);
+  }
 
   /** Refuses a request to the API that does not show the key. */
   check({ cookie, port }: Shown): void {

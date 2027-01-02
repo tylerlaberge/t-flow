@@ -193,6 +193,16 @@ export class TFlowServer {
     await this.startAndAsk();
   }
 
+  /** Nobody reads what it prints any more, and whatever it writes there from now on fails. */
+  async shutTerminal(): Promise<void> {
+    const { stdout, stderr } = this.process ?? {};
+    for (const printed of [stdout, stderr]) {
+      if (!printed) throw new Error('The T-Flow server has not started.');
+      printed.destroy();
+      if (!printed.closed) await once(printed, 'close');
+    }
+  }
+
   /** A clean stop: the server is asked to end, and ends. */
   async stop(): Promise<void> {
     await this.end('SIGTERM');

@@ -8,6 +8,7 @@ const EVENT_TYPES: Record<ServerEventType, true> = {
   project: true,
   flows: true,
   repositories: true,
+  'server-error': true,
 };
 
 /** What a reader of the stream hears: that it opened, each event, and that it dropped. */

@@ -3,6 +3,7 @@ import type { ClipboardEvent, FormEvent } from 'react';
 import { useStores } from '../../app/app-context';
 import { Modal } from '../../components/dialog/modal';
 import { Icon } from '../../components/icon/icon';
+import { WhatWentWrong } from '../../components/went-wrong/what-went-wrong';
 import { BranchLine } from './branch-line';
 import { FilesField } from './files-field';
 import { FlowPicker } from './flow-picker';
@@ -69,11 +70,7 @@ export const AddWorkDialog = observer(function AddWorkDialog() {
           <FilesField />
           <ModelField />
           <BranchLine />
-          {addWork.refusal && (
-            <p className="tf-add__refusal" role="alert">
-              {addWork.refusal}
-            </p>
-          )}
+          <WhatWentWrong of={addWork.wentWrong} />
         </div>
         <footer className="tf-dialog__foot">
           <p className="tf-dialog__foot-note" role="status">

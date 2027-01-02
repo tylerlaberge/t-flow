@@ -30,6 +30,17 @@ Feature: Every dialog and every list that opens can be used, however wide and hi
       And at each size neither the page nor what is open on it scrolls sideways
       And at each size no words lie over other words
 
+    Scenario: Adding work that T-Flow failed at, with the details of that open
+      Given there is a branch "tf" already
+      And the human is in the Add work form
+      And the human described the work as "Bump Node to 22"
+      And the human started the work
+      When the human presses "Details" beside what went wrong
+      Then the details of what went wrong are in view, with "'refs/heads/tf' exists" and the places in the code of T-Flow
+      And at each size every control of the open dialog can be reached
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words
+
     Scenario: Adding a repository, where the folder that was given is none
       Given a folder "notes" beside "switchyard", which is in no repository
       And the human is in the Add work form
@@ -109,6 +120,24 @@ Feature: Every dialog and every list that opens can be used, however wide and hi
       Then at each size every control of the list of what waits can be reached
       And at each size no words of the list of what waits go beyond its sides
       And at each size neither the page nor what is open on it scrolls sideways
+
+    Scenario: The list of errors, with the details of one open
+      Given the human discarded the work "CSV export", and T-Flow failed to delete its files
+      And the human is on the board
+      And the human opened the list of errors
+      When the human presses "Details" on the error
+      Then the details of the error are in view, as T-Flow keeps them
+      And at each size every control of the open dialog can be reached
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words
+
+    Scenario: The list of as many errors as T-Flow keeps
+      Given T-Flow will say that it keeps 500 errors, and that it let 3 older ones go
+      And the human is on the board
+      When the human opens the list of errors
+      Then the list has 500 errors
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words
 
     Scenario: The sheet of keys
       Given the human is on the board

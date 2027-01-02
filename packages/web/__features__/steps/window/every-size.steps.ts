@@ -67,6 +67,14 @@ Then(
   },
 );
 
+Then('at each size the count of errors is wholly in view', async (world: TFlowWorld) => {
+  await expect((await world.app()).errorCount).toBeVisible();
+  const amiss = await world
+    .its(EverySize)
+    .amiss(async ({ errorCount }) => ((await isWhollyInView(errorCount)) ? [] : ['it is not']));
+  expectThat(amiss).toEqual([]);
+});
+
 // The decision under the handoff, and the summary over it
 
 Then(

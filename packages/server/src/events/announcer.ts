@@ -1,4 +1,4 @@
-import type { Flows } from '@t-flow/contract';
+import type { Flows, ServerError } from '@t-flow/contract';
 import type { WorkRepository } from '../board/work.repository.js';
 import type { WorkViews } from '../board/work-views.js';
 import type { News } from '../moves/news.js';
@@ -46,6 +46,11 @@ export class Announcer {
 
   flowsChanged(flows: Flows): void {
     this.stream.publish({ type: 'flows', data: flows });
+  }
+
+  /** Tells of an error that was written to the terminal. */
+  wentWrong(error: ServerError): void {
+    this.stream.publish({ type: 'server-error', data: error });
   }
 
   /** Tells of every repository there is. Those of `otherwise` have their work on hold now, or no more. */

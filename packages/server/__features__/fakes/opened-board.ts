@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { KeyEraser } from '../../src/access/key-eraser.js';
 import { FileStore } from '../../src/attachments/file-store.js';
 import { WorkRepository } from '../../src/board/work.repository.js';
 import { UsageRepository } from '../../src/project/usage.repository.js';
@@ -130,6 +131,7 @@ export class OpenedBoard {
       works,
       tell: () => {},
       log: { error: () => {} },
+      keys: KeyEraser.ofNone,
     });
     const openings = new Openings({
       home,

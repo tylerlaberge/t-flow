@@ -43,7 +43,8 @@ export class FollowThrough {
       try {
         await this.do(followUp, repository, place);
       } catch (error) {
-        this.log.error(`T-Flow could not follow a move through (${followUp.kind}).`, error);
+        const { kind, work } = followUp;
+        this.log.error(`T-Flow could not follow a move through (${kind}).`, error, work);
       }
     }
   }

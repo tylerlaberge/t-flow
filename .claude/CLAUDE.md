@@ -180,6 +180,17 @@ nothing of a call may be left out, only a long text cut with its count. The app 
 with `PlainText`, where no character can hide. An allowance is for one call, known by a hash of
 its tool and input (`identityOf`), which T-Flow keeps with the question as its `reference`.
 
+**What goes wrong is said in the app, and not only in the terminal.** What T-Flow foresees is a `Refusal`: it
+says what to do, and is logged nowhere. Of an error that nobody foresaw the answer has the cause and the
+`details`, and `ErrorReplies` gives them only to who showed the key. It goes to the `ErrorLog` too, which
+writes it to the terminal, whole, and keeps the newest 500 for `GET /api/errors`. It keeps them in memory
+alone, since a full disk or a broken database is one of the things it has to tell. Whoever logs an error about
+a piece of work passes its id. `ErrorWords` writes an error for the app: `KeyEraser` takes T-Flow's keys out
+of it first, and only then is it cut. It takes them out of why work failed as well (`AgentReports`,
+`Workplaces`), since that is kept and told to the agent that is tried again. In the app a store that asks for
+something holds a `WentWrong`, which `WhatWentWrong` draws, and `ErrorsStore` has the count in the status bar
+and the list.
+
 **The contract is the API.** `packages/contract` holds every shape the API takes and answers
 with. The server fills them and the app reads them. A rule is in it only when
 both have to go by the same.
@@ -240,6 +251,7 @@ packages/server     the server and the `t-flow` command
   src/links         what a link leads to, by its address; one file for each site that is known
   src/store         SQLite and its numbered migrations
   src/access        the key: its file, its cookie, and the guard that asks for it
+  src/errors        what T-Flow refuses, and what went wrong in it: kept, and in words for the app
   src/repositories  the repositories of the board: how each stands, opening one, which one a new copy may
                     be, where agents work in them, and what a request may change
   src/trust         which copies the human trusts, and what a repository brings for them to judge

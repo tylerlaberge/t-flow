@@ -2,6 +2,7 @@ import type { Upload } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
 import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
+import { WentWrong } from '../errors/went-wrong';
 import type { LinkStore } from '../link/link-store';
 import type { WorkReading } from '../works/work-reading';
 
@@ -19,8 +20,8 @@ export class ComposerStore {
   isSending = false;
   /** True while the cursor is in the box. */
   private hasCursor = false;
-  /** Why the last message was refused, in the server's words. */
-  refusal: string | null = null;
+  /** Why the last message was refused, or the agent not stopped. */
+  readonly wentWrong = new WentWrong();
 
   constructor(
     private readonly workId: string,
@@ -173,17 +174,14 @@ export class ComposerStore {
     this.files = [];
   }
 
-  private refused(message: string | null): void {
-    this.refusal = message;
-  }
-
   /** Asks the server for something, keeping its words when it says no. */
   private async attempt<Answer>(ask: () => Promise<Answer>): Promise<Answer | null> {
-    this.refused(null);
+    this.wentWrong.clear();
     try {
       return await ask();
     } catch (error) {
-      this.refused(error instanceof ApiRefusal ? error.message : null);
+      // That the link is lost is said over the whole page.
+      if (error instanceof ApiRefusal) this.wentWrong.take(error);
       return null;
     }
   }

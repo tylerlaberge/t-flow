@@ -11,6 +11,7 @@ const READS: Record<string, (caller: ApiClient, work: () => string) => Promise<u
   'the session of the work': (caller, work) => caller.session(work()),
   'the repository': (caller) => caller.project(),
   'whether T-Flow is well': (caller) => caller.health(),
+  'the errors': (caller) => caller.errors(),
 };
 
 for (const [what, read] of Object.entries(READS)) {

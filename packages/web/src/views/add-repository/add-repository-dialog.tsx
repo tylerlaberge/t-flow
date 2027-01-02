@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite';
 import { type FormEvent, useEffect, useRef } from 'react';
 import { useStores } from '../../app/app-context';
 import { Modal } from '../../components/dialog/modal';
+import { WhatWentWrong } from '../../components/went-wrong/what-went-wrong';
 
 /** The question which folder to put on the board. It stands over the Add work form, which waits for it. */
 export const AddRepositoryDialog = observer(function AddRepositoryDialog() {
@@ -56,7 +57,7 @@ export const AddRepositoryDialog = observer(function AddRepositoryDialog() {
 });
 
 const FolderField = observer(function FolderField() {
-  const { folder, refusal, write } = useStores().addRepository;
+  const { folder, wentWrong, write } = useStores().addRepository;
   const box = useRef<HTMLInputElement>(null);
 
   // The box opens with the beginning of a path in it, and one types on from there.
@@ -71,7 +72,9 @@ const FolderField = observer(function FolderField() {
         Folder
       </label>
       <input
-        className={refusal ? 'tf-input tf-input--mono is-invalid' : 'tf-input tf-input--mono'}
+        className={
+          wentWrong.reason ? 'tf-input tf-input--mono is-invalid' : 'tf-input tf-input--mono'
+        }
         id="add-repository-folder"
         autoComplete="off"
         spellCheck={false}
@@ -84,11 +87,7 @@ const FolderField = observer(function FolderField() {
         Where the repository is on this machine. T-Flow asks whether you trust it before any agent
         runs there.
       </span>
-      {refusal && (
-        <p className="tf-add__refusal tf-add__refusal--lines" role="alert">
-          {refusal}
-        </p>
-      )}
+      <WhatWentWrong of={wentWrong} />
     </div>
   );
 });

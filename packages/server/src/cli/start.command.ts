@@ -1,3 +1,4 @@
+import { KeyEraser } from '../access/key-eraser.js';
 import { KeyFile } from '../access/key-file.js';
 import { FlowsFile } from '../flows/flows-file.js';
 import { FlowsReader } from '../flows/flows-reader.js';
@@ -7,7 +8,7 @@ import { HomeFolder } from '../server/home-folder.js';
 import { HomeLock } from '../server/home-lock.js';
 import { type RunningServer, ServerFinder } from '../server/running-server.js';
 import { ServerFile } from '../server/server-file.js';
-import { type Machine, TFlowServer } from '../server/t-flow-server.js';
+import { type ServerMachine, TFlowServer } from '../server/t-flow-server.js';
 import type { Settings } from '../settings/settings.js';
 import { SettingsFile } from '../settings/settings-file.js';
 import { StartConsent } from '../settings/start-consent.js';
@@ -45,7 +46,7 @@ export class StartCommand {
 
   constructor(
     private readonly setting: CommandSetting,
-    private readonly machine: Machine,
+    private readonly machine: ServerMachine,
   ) {
     this.home = HomeFolder.of(setting.environment, setting.userHome);
   }
@@ -119,6 +120,7 @@ export class StartCommand {
     const flows = new FlowsFile(home.flowsFile, flowsName, new FlowsReader(flowsName));
     flows.load();
     const key = await new KeyFile(home.keyFile).readOrMake();
+    machine.log.keepOut(KeyEraser.of(key));
 
     const server = await TFlowServer.start(
       { home, key, settings, flows },

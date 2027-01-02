@@ -7,6 +7,7 @@ import { Refusal } from '../errors/refusal.js';
 import type { FlowsFile } from '../flows/flows-file.js';
 import type { Input } from '../http/input.js';
 import { Routes } from '../http/routes.js';
+import type { Log } from '../system/log.js';
 import type { Openings } from './openings.js';
 import type { Repositories } from './repositories.js';
 import { wholePathOf } from './typed-folder.js';
@@ -26,6 +27,7 @@ export class RepositoryRoutes extends Routes {
     private readonly flows: Pick<FlowsFile, 'lacking'>,
     private readonly userHome: string,
     private readonly input: Input,
+    private readonly log: Log,
   ) {
     super();
   }
@@ -61,8 +63,11 @@ export class RepositoryRoutes extends Routes {
     try {
       return await this.openings.open(directory);
     } catch (error) {
-      if (error instanceof CannotStart) throw new Refusal('cannot_open', error.message);
-      throw error;
+      if (!(error instanceof CannotStart)) throw error;
+      const { message, cause } = error;
+      // What T-Flow refuses by itself has nothing behind it, and is no error.
+      if (cause !== undefined) this.log.error('T-Flow could not open a repository.', cause);
+      throw new Refusal('cannot_open', message, [], { cause });
     }
   }
 }

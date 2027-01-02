@@ -140,7 +140,10 @@ export class RepositoryOnBoard {
     return this.silence !== null && this.silence.for < SILENT_FOR_MS;
   }
 
-  /** Whether agents can work in it, as was found when it was opened or the server started. */
+  /**
+   * Whether agents can work in it, as was found when it was opened or the server started. Where they cannot,
+   * it is asked again whenever the repository is shown: all that it takes is a first commit.
+   */
   get gitCheck(): StartupCheck {
     return this.canHaveWorktrees
       ? { id: 'git', ok: true, text: 'git worktrees ready' }
@@ -156,11 +159,13 @@ export class RepositoryOnBoard {
 
   /**
    * Reads anew what is shown of it and may have changed: the branch that is checked out, and what it
-   * brings, for as long as the human has not said that they trust it.
+   * brings, for as long as the human has not said that they trust it. So is whether worktrees can be made in
+   * it, where they could not.
    */
   async readAnew(): Promise<void> {
     const { baseBranch, inventory } = this.tools;
     await Promise.all([
+      this.canHaveWorktrees ? undefined : this.checkGit(),
       this.read(() => baseBranch.read()),
       this.read(async () => {
         this.brought = this.trust.isGiven ? null : await inventory.take();

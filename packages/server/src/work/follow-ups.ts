@@ -13,8 +13,8 @@ export type AgentOrder =
 /** What a move leaves to be done once it is saved. */
 export type FollowUp =
   | AgentOrder
-  | { kind: 'release-worktree'; workspace: Workspace; discardBranch: boolean }
-  | { kind: 'discard-files'; files: string[] };
+  | { kind: 'release-worktree'; work: string; workspace: Workspace; discardBranch: boolean }
+  | { kind: 'discard-files'; work: string; files: string[] };
 
 /**
  * What must be done in one repository once a move is saved, in the order it was decided. The rules

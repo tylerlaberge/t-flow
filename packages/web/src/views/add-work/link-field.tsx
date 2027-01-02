@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
 import { Icon } from '../../components/icon/icon';
+import { WhatWentWrong } from '../../components/went-wrong/what-went-wrong';
 import type { DrawnLink } from '../../stores/links/work-links';
 import { LinkNote } from './link-note';
 
@@ -30,11 +31,7 @@ export const LinkField = observer(function LinkField() {
         <span className="tf-field__hint">An issue, a ticket, or any other page.</span>
       )}
       <LinkNote />
-      {lookup.problem && (
-        <p className="tf-add__refusal" role="alert">
-          {lookup.problem}
-        </p>
-      )}
+      <WhatWentWrong of={lookup.wentWrong} />
     </div>
   );
 });

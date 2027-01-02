@@ -7,6 +7,7 @@ import { AddWorkDialog } from '../views/add-work/add-work-dialog';
 import { BoardView } from '../views/board/board-view';
 import { FlowsView } from '../views/flows/flows-view';
 import { Banners } from '../views/shell/banners';
+import { ErrorsDialog } from '../views/shell/errors-dialog';
 import { KeysSheet } from '../views/shell/keys-sheet';
 import { NoKeyPage } from '../views/shell/no-key-page';
 import { StatusBar } from '../views/shell/status-bar';
@@ -57,6 +58,7 @@ export const App = observer(function App({ stores }: { stores: AppStores }) {
           <AddWorkDialog />
           <AddRepositoryDialog />
           <AddFlowDialog />
+          <ErrorsDialog />
           <KeysSheet />
         </>
       )}

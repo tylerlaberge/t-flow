@@ -1,13 +1,14 @@
 import { observer } from 'mobx-react-lite';
 import { useStores } from '../../app/app-context';
+import { Icon } from '../../components/icon/icon';
 import { UsageMeter } from '../../components/meter/usage-meter';
 
 /**
- * The bar along the bottom: the link to the server, what agents may do without asking, the plan's
- * limits, the day's cost, the version.
+ * The bar along the bottom: the link to the server, what went wrong in it, what agents may do without
+ * asking, the plan's limits, the day's cost, the version.
  */
 export const StatusBar = observer(function StatusBar() {
-  const { link, shell } = useStores();
+  const { errors, link, shell } = useStores();
   const usage = shell.usageToday;
   const { heavyCommands: heavy, permissions } = shell;
   return (
@@ -17,6 +18,16 @@ export const StatusBar = observer(function StatusBar() {
         <b>{link.word}</b> <span className="tf-status__host">{link.host}</span>
         {link.isLost && link.lastHeard && ` · last heard ${link.lastHeard}`}
       </span>
+      {errors.count && (
+        <button
+          className={errors.isNews ? 'tf-status__item is-news' : 'tf-status__item'}
+          type="button"
+          title="What went wrong in T-Flow since it was started"
+          onClick={errors.open}
+        >
+          <Icon name="warning" size="xs" /> {errors.count}
+        </button>
+      )}
       {permissions && (
         <output
           className={permissions.isWarning ? 'tf-status__item is-warning' : 'tf-status__item'}

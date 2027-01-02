@@ -1,7 +1,7 @@
 import type { DescribeFlow, FlowDraft } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
+import { WentWrong } from '../errors/went-wrong';
 import { FlowDrawing } from '../flows/flow-drawing';
 import type { LinkStore } from '../link/link-store';
 import type { ModelsStore } from '../models/models-store';
@@ -9,12 +9,6 @@ import { FLOW_EXAMPLES, type FlowExample } from './flow-examples';
 
 /** The most the server takes of a description, or of what to change. */
 export const MOST_CHARACTERS = 4_000;
-
-/** What went wrong, and each thing that was wrong with the flow, when that was it. */
-export interface AddFlowProblem {
-  message: string;
-  issues: string[];
-}
 
 interface AddFlowStores {
   link: Pick<LinkStore, 'canAct'>;
@@ -35,7 +29,8 @@ export class AddFlowStore {
   /** What to change in the draft. */
   changes = '';
   isAdding = false;
-  problem: AddFlowProblem | null = null;
+  /** What went wrong, and each thing that was wrong with the flow, when that was it. */
+  readonly wentWrong = new WentWrong();
   /** The request Claude is at work on, while it is: letting go of it ends the wait. */
   private asking: AbortController | null = null;
 
@@ -44,6 +39,11 @@ export class AddFlowStore {
     private readonly stores: AddFlowStores,
   ) {
     makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  /** What went wrong, in the server's words. */
+  get problem(): string | null {
+    return this.wentWrong.reason;
   }
 
   // Opening and shutting
@@ -130,7 +130,7 @@ export class AddFlowStore {
     this.stopAsking();
     this.draft = null;
     this.changes = '';
-    this.problem = null;
+    this.wentWrong.clear();
   }
 
   get canAdd(): boolean {
@@ -144,7 +144,7 @@ export class AddFlowStore {
       await this.api.addFlow({ yaml: this.draft.yaml });
       this.close();
     } catch (error) {
-      this.wentWrong(error);
+      this.failed(error);
     } finally {
       this.adding(false);
     }
@@ -165,18 +165,18 @@ export class AddFlowStore {
   private async askFor(described: DescribeFlow): Promise<void> {
     const asking = new AbortController();
     this.asking = asking;
-    this.problem = null;
+    this.wentWrong.clear();
     try {
       const draft = await this.api.draftFlow(described, asking.signal);
       if (!asking.signal.aborted) this.take(draft);
     } catch (error) {
-      if (!asking.signal.aborted) this.wentWrong(error);
+      if (!asking.signal.aborted) this.failed(error);
     }
   }
 
   private adding(isAdding: boolean): void {
     this.isAdding = isAdding;
-    if (isAdding) this.problem = null;
+    if (isAdding) this.wentWrong.clear();
   }
 
   private take(draft: FlowDraft): void {
@@ -185,12 +185,9 @@ export class AddFlowStore {
     this.changes = '';
   }
 
-  private wentWrong(error: unknown): void {
+  private failed(error: unknown): void {
     this.asking = null;
-    this.problem =
-      error instanceof ApiRefusal
-        ? { message: error.message, issues: error.issues }
-        : { message: 'The server could not be reached.', issues: [] };
+    this.wentWrong.take(error);
   }
 
   private stopAsking(): void {

@@ -1,4 +1,5 @@
 import type { WorkState } from '@t-flow/contract';
+import type { KeyEraser } from '../access/key-eraser.js';
 import { NotNow } from '../agents/not-now.js';
 import type { WorkRepository } from '../board/work.repository.js';
 import { Refusal } from '../errors/refusal.js';
@@ -27,6 +28,8 @@ export interface WorkplaceParts {
   /** Tells that a piece of work is in another place now, which no move is behind. */
   tell: (work: string) => void;
   log: Log;
+  /** Takes T-Flow's keys out of what git says: why work is lost is kept, and its agent is told of it. */
+  keys: Pick<KeyEraser, 'erase'>;
 }
 
 /**
@@ -118,7 +121,7 @@ export class Workplaces {
       // The repository went just now. Its work is taken up once that is back.
       if (error instanceof NotNow) return { kind: 'there' };
       if (!(error instanceof GitFailure)) throw error;
-      return { kind: 'lost', why: `Its worktree could not be seen: ${error.message}` };
+      return this.lost(`Its worktree could not be seen: ${error.message}`);
     }
     if (fate === 'ours') return { kind: 'there' };
     try {
@@ -128,11 +131,15 @@ export class Workplaces {
       }
       return { kind: 'lost', why: await this.toldOf(work, fate) };
     } catch (error) {
-      if (error instanceof Refusal) return { kind: 'lost', why: `${gone(work)} ${error.message}` };
+      if (error instanceof Refusal) return this.lost(`${gone(work)} ${error.message}`);
       if (!(error instanceof GitFailure)) throw error;
-      log.error(`The worktree of "${work.title}" could not be made anew.`, error);
-      return { kind: 'lost', why: `${gone(work)} It could not be made anew: ${error.message}` };
+      log.error(`The worktree of "${work.title}" could not be made anew.`, error, work.id);
+      return this.lost(`${gone(work)} It could not be made anew: ${error.message}`);
     }
+  }
+
+  private lost(why: string): Workplace {
+    return { kind: 'lost', why: this.parts.keys.erase(why) };
   }
 
   /** Why the agent of this work cannot go on. `null`: it can, its worktree is there. */

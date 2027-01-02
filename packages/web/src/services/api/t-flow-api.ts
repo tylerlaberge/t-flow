@@ -17,6 +17,7 @@ import type {
   OpenRepository,
   Project,
   SendMessage,
+  ServerErrors,
   Session,
   TrustAnswer,
   Upload,
@@ -42,6 +43,11 @@ export class TFlowApi {
   /** Asks the server for a sign of life. */
   health(): Promise<void> {
     return this.http.get('/api/health');
+  }
+
+  /** What went wrong in T-Flow since it was started, the newest first. */
+  errors(): Promise<ServerErrors> {
+    return this.http.get('/api/errors');
   }
 
   // The repositories, and the flows. `repository` is the id of the one that is asked about: `null` is

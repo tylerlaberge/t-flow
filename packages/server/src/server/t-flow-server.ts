@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { KeyEraser } from '../access/key-eraser.js';
 import { KeyGuard } from '../access/key-guard.js';
 import { PassRoutes } from '../access/pass.routes.js';
 import { Passes } from '../access/passes.js';
@@ -24,6 +25,8 @@ import { Restoration } from '../board/restoration.js';
 import { WorkRepository } from '../board/work.repository.js';
 import { WorkRoutes } from '../board/work.routes.js';
 import { WorkViews } from '../board/work-views.js';
+import { ErrorRoutes } from '../errors/error.routes.js';
+import type { ErrorLog } from '../errors/error-log.js';
 import { Announcer } from '../events/announcer.js';
 import { EventStream } from '../events/event-stream.js';
 import { EventRoutes } from '../events/events.routes.js';
@@ -102,6 +105,11 @@ export interface Machine {
   log: Log;
 }
 
+/** The same for a server, whose log keeps what went wrong for the app. */
+export interface ServerMachine extends Machine {
+  log: ErrorLog;
+}
+
 /** What a server serves, with the settings and the flows read and found valid. */
 export interface Served {
   /** The developer's folder, which this server alone has. */
@@ -140,13 +148,14 @@ export class TFlowServer {
 
   static async start(
     { home, key, settings, flows }: Served,
-    machine: Machine,
+    machine: ServerMachine,
     port: number,
     /** The checkout of the repository it is started in. `null`: it is started in none. */
     startedIn: string | null,
   ): Promise<TFlowServer> {
     const { commands, clock, ids, log } = machine;
     const { limit, model, permissions } = settings.agents;
+    const keys = KeyEraser.of(key);
 
     const database = new Database(home.database);
     database.migrate(MIGRATIONS);
@@ -267,6 +276,7 @@ export class TFlowServer {
       works,
       tell: (work) => announcer.workMoved(work),
       log,
+      keys,
     });
     const agents = new AgentPool({
       runtime,
@@ -298,6 +308,7 @@ export class TFlowServer {
       worktreeFiles: new WorktreeFiles(),
       usage,
       clock,
+      keys,
     };
 
     const newWork = new NewWork(ids, clock);
@@ -308,7 +319,7 @@ export class TFlowServer {
       behindTheKey: [
         new ProjectRoutes(project, repositories, input),
         new TrustRoutes(repositories, answers, project, input),
-        new RepositoryRoutes(repositories, openings, flows, home.userHome, input),
+        new RepositoryRoutes(repositories, openings, flows, home.userHome, input, log),
         new PassRoutes(passes),
         new FlowsRoutes(flows, new FlowDrafts(runtime, flows, model), input),
         new ModelsRoutes(new ModelCatalog(runtime, model), repositories, input),
@@ -334,6 +345,7 @@ export class TFlowServer {
         ),
         new AttachmentRoutes(new AttachmentDesk(moves, works, attachments, uploads), files, input),
         new EventRoutes(stream, input),
+        new ErrorRoutes(log),
         ...(puppets ? [new PuppetRoutes(puppets, board, input)] : []),
       ],
       withTheirOwn: [new HeavyRoutes(heavy, input, key.forTurns, changes)],
@@ -377,6 +389,7 @@ export class TFlowServer {
         .catch((error) => log.error('The agents that waited for a limit could not go on.', error));
     });
     flows.follow((reading) => announcer.flowsChanged(reading));
+    log.follow((error) => announcer.wentWrong(error));
     plan.follow(runtime, () => announcer.projectIfChanged());
     heavy.follow((moved) => announcer.heavyMoved(moved));
     const url = await http.listen(port);

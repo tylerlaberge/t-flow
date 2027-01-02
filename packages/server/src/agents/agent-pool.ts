@@ -136,7 +136,7 @@ export class AgentPool {
   }
 
   private couldNotStop(work: string, error: unknown): void {
-    this.parts.log.error(`The agent of "${work}" could not be stopped.`, error);
+    this.parts.log.error(`The agent of "${work}" could not be stopped.`, error, work);
   }
 
   /** Ends the agent of a piece of work, and waits for nothing. */

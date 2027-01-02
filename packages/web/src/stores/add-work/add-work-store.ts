@@ -1,8 +1,8 @@
 import type { AddWork, FlowInput, Upload } from '@t-flow/contract';
 import { makeAutoObservable, reaction } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
 import type { Clock } from '../../services/time/clock';
+import { WentWrong } from '../errors/went-wrong';
 import { fileSize } from '../files/file-size';
 import type { FlowsStore } from '../flows/flows-store';
 import type { LinkStore } from '../link/link-store';
@@ -47,8 +47,8 @@ export class AddWorkStore {
   /** The branch as the human named it. Empty: the server names it. */
   branchTyped = '';
   isStarting = false;
-  /** Why the work could not be added, in the server's words. */
-  refusal: string | null = null;
+  /** Why the work could not be added, or a file not attached. */
+  readonly wentWrong = new WentWrong();
   private stops: (() => void)[] = [];
 
   constructor(
@@ -150,7 +150,7 @@ export class AddWorkStore {
       try {
         this.keep(await this.api.upload(file));
       } catch (error) {
-        this.refused(error);
+        this.wentWrong.take(error);
       }
     }
   }
@@ -212,7 +212,7 @@ export class AddWorkStore {
       await this.api.addWork(this.request, this.repositoryChoice.naming);
       this.close();
     } catch (error) {
-      this.refused(error);
+      this.wentWrong.take(error);
     } finally {
       this.starting(false);
     }
@@ -240,11 +240,7 @@ export class AddWorkStore {
 
   private starting(isStarting: boolean): void {
     this.isStarting = isStarting;
-    if (isStarting) this.refusal = null;
-  }
-
-  private refused(error: unknown): void {
-    this.refusal = error instanceof ApiRefusal ? error.message : 'The server could not be reached.';
+    if (isStarting) this.wentWrong.clear();
   }
 
   private reset(): void {
@@ -256,6 +252,6 @@ export class AddWorkStore {
     this.modelChoice.clear();
     this.files = [];
     this.branchTyped = '';
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 }

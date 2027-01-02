@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { CannotStart } from '../errors/cannot-start.js';
-import type { Machine } from '../server/t-flow-server.js';
+import type { ServerMachine } from '../server/t-flow-server.js';
 import type { CommandSetting, Outcome } from './command.js';
 import { SettingsCommand } from './settings.command.js';
 import { StartCommand } from './start.command.js';
@@ -26,7 +26,7 @@ const Port = z.coerce.number({ error: '--port takes a number' }).int().min(0).ma
 export class CommandLine {
   constructor(
     private readonly setting: CommandSetting,
-    private readonly machine: Machine,
+    private readonly machine: ServerMachine,
   ) {}
 
   /** Runs what was typed after `t-flow`. A reason not to start is said, and ends with 1. */

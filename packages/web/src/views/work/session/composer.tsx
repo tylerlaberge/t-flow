@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useId, useRef } from 'react';
 import { Icon } from '../../../components/icon/icon';
+import { WhatWentWrong } from '../../../components/went-wrong/what-went-wrong';
 import { useWork } from '../work-context';
 
 /**
@@ -72,7 +73,7 @@ export const Composer = observer(function Composer() {
             onBlur={leave}
           />
         </div>
-        {composer.refusal && <p className="tf-composer__refusal">{composer.refusal}</p>}
+        <WhatWentWrong of={composer.wentWrong} />
         <div className="tf-composer__bar">
           <button
             className="tf-btn tf-btn--sm tf-btn--icon tf-btn--quiet"

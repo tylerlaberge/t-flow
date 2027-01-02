@@ -1,7 +1,7 @@
 import type { Brought, KnownAs, Project } from '@t-flow/contract';
 import { makeAutoObservable } from 'mobx';
-import { ApiRefusal } from '../../services/api/api-refusal';
 import type { TFlowApi } from '../../services/api/t-flow-api';
+import { WentWrong } from '../errors/went-wrong';
 import type { LinkStore } from '../link/link-store';
 import { PermissionsReading } from '../project/permissions-reading';
 import type { ProjectStore } from '../project/project-store';
@@ -25,8 +25,8 @@ interface TrustStores {
  */
 export class TrustStore {
   isGiving = false;
-  /** Why the answer was not taken, in the server's words. */
-  refusal: string | null = null;
+  /** Why the answer was not taken. */
+  readonly wentWrong = new WentWrong();
   /** True once the question about the repository the app was opened in was left for later. */
   private isLeft = false;
   /** The repository elsewhere that the human wants to be asked about, with what is told of it. */
@@ -42,6 +42,11 @@ export class TrustStore {
   /** True while the question is open. Nothing else in the app may be done then. */
   get isAsked(): boolean {
     return this.isAskedElsewhere || (this.isUntrustedHere && !this.isLeft);
+  }
+
+  /** Why the answer was not taken, in the server's words. */
+  get refusal(): string | null {
+    return this.wentWrong.reason;
   }
 
   /** True while it is still to be answered for the one the app was opened in, and is not open. */
@@ -110,7 +115,7 @@ export class TrustStore {
       const project = await this.api.project(this.stores.repositories.naming(id));
       if (this.picked?.id === id) this.pick({ id, project });
     } catch (error) {
-      if (this.picked?.id === id) this.refused(error);
+      if (this.picked?.id === id) this.wentWrong.take(error);
     }
   }
 
@@ -118,7 +123,7 @@ export class TrustStore {
   askAgain(): void {
     this.picked = null;
     this.isLeft = false;
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 
   /** Leaves the question for later. Nothing runs in the repository until it is answered. */
@@ -126,7 +131,7 @@ export class TrustStore {
     if (!this.canPutOff) return;
     if (this.isAskedElsewhere) this.picked = null;
     else this.isLeft = true;
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 
   /** Trusts the repository, as one of its own. The question goes when the server says that it is so. */
@@ -147,7 +152,7 @@ export class TrustStore {
     try {
       await this.api.trust(naming, as);
     } catch (error) {
-      this.refused(error);
+      this.wentWrong.take(error);
     } finally {
       this.giving(false);
     }
@@ -172,15 +177,11 @@ export class TrustStore {
 
   private pick(picked: { id: string; project: Project | null }): void {
     this.picked = picked;
-    this.refusal = null;
+    this.wentWrong.clear();
   }
 
   private giving(isGiving: boolean): void {
     this.isGiving = isGiving;
-    if (isGiving) this.refusal = null;
-  }
-
-  private refused(error: unknown): void {
-    this.refusal = error instanceof ApiRefusal ? error.message : 'The server could not be reached.';
+    if (isGiving) this.wentWrong.clear();
   }
 }
