@@ -61,6 +61,37 @@ Feature: Long names and many things at once put nothing out of reach, at any siz
       And at each size neither the page nor what is open on it scrolls sideways
       And at each size no words lie over other words
 
+  Rule: A flow of twelve stages that has a long name itself, and work on it that is finished or not
+
+    Background:
+      Given the flow "Performance verification of every service that answers a customer" of 12 stages, each with a step of the agent's and then a gate
+      And the work "Fix timezone drift" on the flow "Performance verification of every service that answers a customer"
+      And the work was finished
+      And the work "Bump Node to 22" on the flow "Performance verification of every service that answers a customer"
+      And the work came to the step "Run the load profile 7"
+
+    Scenario: On the board
+      Given the human is on the board
+      When the human unfolds "Done today"
+      Then at each size the flow on each of these rows can be scrolled wholly into view:
+        | Bump Node to 22    |
+        | Fix timezone drift |
+      And at each size every control of the page can be reached
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words
+
+    Scenario Outline: On the page of <work>
+      When the human opens the page of "<title>"
+      Then at each size the flow "Performance verification of every service that answers a customer" in the head of the page is wholly in view
+      And at each size every control of the page can be reached
+      And at each size neither the page nor what is open on it scrolls sideways
+      And at each size no words lie over other words
+
+      Examples:
+        | work            | title              |
+        | unfinished work | Bump Node to 22    |
+        | finished work   | Fix timezone drift |
+
   Rule: Everything that the top bar and the status bar can hold
 
     Scenario: All of it at once
